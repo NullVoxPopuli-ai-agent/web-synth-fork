@@ -485,6 +485,15 @@ export function newPreset(name = "Init"): SerumFile {
 
 export const isDefaultTable = (path: string) => /(^|\/)Default Shapes\.wav$/i.test(path);
 
+/* What only this app has */
+
+/** The preset that this one morphs into, which is inside of it */
+export function morphState(state: CborMap) {
+  const morph = childOf(state, "wsMorph0");
+
+  return morph && childOf(morph, "state");
+}
+
 /** Takes out what only this app knows, so that Serum gets a file with nothing strange in it */
 export function forSerum(value: CborMap): CborMap {
   for (const [key, child] of Object.entries(value)) {

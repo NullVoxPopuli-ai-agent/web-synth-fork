@@ -1,3 +1,4 @@
+import { crossGain, newCross } from "./cross.ts";
 import { readTable } from "./curve.ts";
 import { levelGain } from "./effects/effect.ts";
 import { Envelope, type EnvelopeSettings, newEnvelopeSettings } from "./envelope.ts";
@@ -79,6 +80,7 @@ export class Program {
       arpSlots: many("ArpClip", 12),
       clipPlayer: layout.module("ClipPlayer", 0),
       clips: many("MidiClip", 12),
+      cross: many("wsCross", OSCILLATORS),
       quantizer: layout.module("PitchQuantizer", 0),
     };
   }
@@ -186,6 +188,7 @@ const newOscillatorSettings = (unison: Unison): OscillatorSettings => ({
   variations: [0, 0],
   unisonWarps: [0, 0],
   graph: silent,
+  cross: newCross(),
   playhead: {
     start: 0,
     end: 1,
@@ -223,6 +226,10 @@ const newOscillatorSettings = (unison: Unison): OscillatorSettings => ({
   isLocked: false,
   isReleased: false,
 });
+
+/** The settings of the sources, and the names of their sounds */
+const CROSS_NAMES = ["wsOscA", "wsOscB", "wsOscC", "wsSub", "wsNoise"];
+const CROSS_SOUNDS = ["0", "1", "2", "sub", "noise"];
 
 const randomStep = () => Math.floor(Math.random() * 8) / 7;
 
@@ -457,6 +464,12 @@ export class Voice {
         if (!("source" in warp)) continue;
         if (warp.source === "OSC") needed.add(i === 0 ? 1 : 0);
         if (warp.source === "OSC2") needed.add(i === 2 ? 1 : 2);
+      }
+
+      const cross = program.ids.cross[i]!;
+
+      for (let other = 0; other < OSCILLATORS; other++) {
+        if (other !== i && this.values[cross[CROSS_NAMES[other]!]!]! > 0) needed.add(other);
       }
 
       return needed;
@@ -865,7 +878,12 @@ export class Voice {
     this.#route(program, performance, NOISE, this.#noisePair, from, target);
 
     for (const i of this.#order) {
-      if (!this.#isPlaying(program, i)) continue;
+      if (!this.#isPlaying(program, i)) {
+        // so that the others do not keep hearing its last block
+        this.#raw[i]!.fill(0);
+        continue;
+      }
+
       this.#renderOscillator(program, performance, i);
 
       const { left, right, raw } = this.#oscillators[i]!;
@@ -898,6 +916,28 @@ export class Voice {
     history.set(raw, HISTORY - BLOCK);
   }
 
+  /** Mixes what the other sources do to an oscillator */
+  #readCross({ ids }: Program, i: number) {
+    const { cross } = this.#settings[i]!;
+    const id = ids.cross[i]!;
+
+    cross.mode = Math.round(this.values[id.wsMode!]!);
+    cross.total = 0;
+    cross.input.fill(0);
+
+    for (let source = 0; source < CROSS_NAMES.length; source++) {
+      const amount = this.values[id[CROSS_NAMES[source]!]!]! / 100;
+
+      if (source === i || amount <= 0) continue;
+
+      const gain = crossGain(cross.mode, amount);
+      const sound = this.#raw[CROSS_SOUNDS[source]!]!;
+
+      cross.total += amount;
+      for (let n = 0; n < BLOCK; n++) cross.input[n]! += sound[n]! * gain;
+    }
+  }
+
   #renderOscillator(program: Program, performance: Performance, i: number) {
     const oscillator = this.#oscillators[i]!;
     const settings = this.#settings[i]!;
@@ -906,6 +946,7 @@ export class Voice {
     const pitch = this.#sourcePitch(program, performance, i);
 
     this.#readOscillator(program, i);
+    this.#readCross(program, i);
     settings.note = pitch;
     settings.hz = this.#hz(program, pitch, i);
 

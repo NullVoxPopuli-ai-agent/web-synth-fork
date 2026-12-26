@@ -9,7 +9,7 @@ import { Button } from "nvp.ui/button";
 import { Icon } from "#components/icon.gts";
 import { labelOf } from "#serum/compile.ts";
 import { MOD_SLOT_COUNT, type ModSlot } from "#serum/document.ts";
-import { MODULES, type ModuleType, type Specs } from "#synth/params.ts";
+import { crossSources, MODULES, type ModuleType, type Specs } from "#synth/params.ts";
 import { SOURCE_NAMES, SOURCES } from "#synth/patch.ts";
 
 import type PatchService from "#services/patch.ts";
@@ -48,6 +48,8 @@ export class MatrixPage extends Component {
       ...many("LFO", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
       ...many("RoutingSlot", [0, 1, 2, 3, 4, 5, 6]),
       ...many("Macro", [0, 1, 2, 3, 4, 5, 6, 7]),
+      ...many("wsCross", [0, 1, 2]),
+      ...(this.patch.morphName ? many("wsMorph", [0]) : []),
       ...many("Global", [0]),
       ...many("Arp", [0]),
       ...many("ClipPlayer", [0]),
@@ -64,6 +66,7 @@ export class MatrixPage extends Component {
         label: `${labelOf(type, id)}${suffix ?? ""}`,
         targets: Object.entries(specs)
           .filter(([, spec]) => !spec.options && !spec.isToggle)
+          .filter(([name]) => type !== "wsCross" || crossSources(id).includes(name))
           .map(([name, { label }]) => ({ key: keyOf({ type, id, name }), label })),
       };
     });
@@ -88,7 +91,7 @@ export class MatrixPage extends Component {
     this.targets.some(({ targets }) => targets.some(({ key }) => key === keyOf(slot)));
 
   describe = (slot: ModSlot) =>
-    `${labelOf(slot.type, slot.id)}: ${slot.name.replace(/^kParam/, "")}`;
+    `${labelOf(slot.type, slot.id)}: ${slot.name.replace(/^(kParam|ws)/, "")}`;
 
   #change(event: Event, change: (value: string) => Partial<ModSlot>, slot: ModSlot) {
     const { target } = event;

@@ -9,6 +9,7 @@ import { fromDrop } from "#utils/pick.ts";
 
 import { EffectsPage } from "./effects-page.gts";
 import { EnvelopePanel } from "./envelope-panel.gts";
+import { ExtrasPage } from "./extras-page.gts";
 import { FilterPanel } from "./filter-panel.gts";
 import { GlobalPage } from "./global-page.gts";
 import { Keyboard } from "./keyboard.gts";
@@ -22,7 +23,7 @@ import { TopBar } from "./top-bar.gts";
 
 import type LibraryService from "#services/library.ts";
 
-const PAGES = ["Oscillators", "Effects", "Matrix", "Arp & clips", "Global"] as const;
+const PAGES = ["Oscillators", "Effects", "Matrix", "Arp & clips", "Global", "Extras"] as const;
 
 type Page = (typeof PAGES)[number];
 
@@ -93,6 +94,8 @@ export class Synth extends Component {
         <MatrixPage />
       {{else if (eq this.page "Arp & clips")}}
         <SequencePage />
+      {{else if (eq this.page "Extras")}}
+        <ExtrasPage />
       {{else}}
         <GlobalPage />
       {{/if}}

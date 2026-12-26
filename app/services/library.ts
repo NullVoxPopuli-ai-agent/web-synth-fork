@@ -1,7 +1,9 @@
 import { cached, tracked } from "@glimmer/tracking";
+import { registerDestructor } from "@ember/destroyable";
 import Service, { service } from "@ember/service";
 
 import { type DiskFile } from "#files/folder.ts";
+import { fromLink, isSoundLink } from "#files/share.ts";
 import { storage, type StoredPreset } from "#files/storage.ts";
 import { STARTERS } from "#presets/starters.ts";
 import { asText } from "#serum/cbor.ts";
@@ -52,6 +54,13 @@ const PRESET_FILE = /\.serumpreset$/i;
 const AT_ONCE = 24;
 /** A longer one is not from Serum */
 const LONGEST_HEADER = 1024 * 1024;
+
+/** Else a reload would bring the sound of the link back */
+function forgetLink() {
+  const { hash, pathname, search } = window.location;
+
+  if (isSoundLink(hash)) window.history.replaceState(window.history.state, "", pathname + search);
+}
 
 const texts = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
 
@@ -146,14 +155,27 @@ export default class LibraryService extends Service {
 
     if (this.isDestroying) return;
 
+    window.addEventListener("hashchange", this.#onHash);
+    registerDestructor(this, () => window.removeEventListener("hashchange", this.#onHash));
+
     const last = localStorage.getItem(OPEN_KEY);
     const isThere = last !== null && this.entries.some(({ id }) => id === last);
 
-    this.open(isThere ? last : (STARTERS[1]?.id ?? ""));
+    const isOpen = await this.openLink();
 
-    if (last?.startsWith(DISK)) {
-      this.#waitingFor = last;
-      localStorage.setItem(OPEN_KEY, last);
+    if (this.isDestroying) return;
+
+    if (!isOpen) {
+      const { problem } = this;
+
+      this.open(isThere ? last : (STARTERS[1]?.id ?? ""));
+      // what is wrong with the link
+      this.problem = problem;
+
+      if (last?.startsWith(DISK)) {
+        this.#waitingFor = last;
+        localStorage.setItem(OPEN_KEY, last);
+      }
     }
 
     // not awaited: a large folder takes a moment, and the synth already plays
@@ -218,6 +240,46 @@ export default class LibraryService extends Service {
     return stored && readSerumFile(stored.bytes);
   }
 
+  /** Reads a preset without opening it */
+  async read(id: string) {
+    const onDisk = this.onDisk.find(({ entry }) => entry.id === id);
+
+    return onDisk
+      ? readSerumFile(new Uint8Array(await (await onDisk.open()).arrayBuffer()))
+      : this.#read(id);
+  }
+
+  #onHash = () => void this.openLink();
+
+  /** Opens the sound that is in the address of the page. Returns whether there was one. */
+  openLink = async () => {
+    const { hash } = window.location;
+
+    if (!isSoundLink(hash)) return false;
+
+    const turn = ++this.#turn;
+
+    try {
+      const file = await fromLink(hash);
+
+      // this fails here, and not in the synth, when the link has something strange in it
+      compile(file.state);
+      if (this.isDestroying || turn !== this.#turn) return false;
+      this.problem = "";
+      this.#waitingFor = undefined;
+      learnSettingNumbers(file.state);
+      this.patch.open(file);
+
+      return true;
+    } catch (error) {
+      if (this.isDestroying || turn !== this.#turn) return false;
+      this.problem = error instanceof Error ? error.message : String(error);
+      forgetLink();
+
+      return false;
+    }
+  };
+
   open = (id: string) => {
     const turn = ++this.#turn;
     const onDisk = this.onDisk.find(({ entry }) => entry.id === id);
@@ -253,6 +315,7 @@ export default class LibraryService extends Service {
   #show(file: SerumFile, id: string) {
     learnSettingNumbers(file.state);
     this.patch.open(file, id);
+    forgetLink();
     localStorage.setItem(OPEN_KEY, id);
   }
 

@@ -32,6 +32,8 @@ export class Report extends Component {
       missing > 0 && `${missing} sound ${missing === 1 ? "file is" : "files are"} missing`,
       this.different > 0 &&
         `${this.different} ${this.different === 1 ? "thing" : "things"} not played here`,
+      this.patch.beyondSerum.length > 0 && "has extras that Serum lacks",
+      this.patch.lostInExport.length > 0 && "an export loses something",
     ];
 
     return parts.filter(Boolean).join(", ");
@@ -60,6 +62,23 @@ export class Report extends Component {
             <FolderPicker />
             <ul>
               {{#each this.synth.missing as |file|}}<li><code>{{file.path}}</code></li>{{/each}}
+            </ul>
+          {{/if}}
+          {{#if this.patch.beyondSerum.length}}
+            <h3>Serum does not have this</h3>
+            <p>
+              The export is off while the preset uses it. You can still save the preset here, or
+              share it as a link. Turn these off on the Extras page to export.
+            </p>
+            <ul data-test-beyond>
+              {{#each this.patch.beyondSerum as |feature|}}<li>{{feature}}</li>{{/each}}
+            </ul>
+          {{/if}}
+          {{#if this.patch.lostInExport.length}}
+            <h3>Not in an export</h3>
+            <p>Serum has this too, but how it writes it to a file is not known yet.</p>
+            <ul>
+              {{#each this.patch.lostInExport as |setting|}}<li>{{setting}}</li>{{/each}}
             </ul>
           {{/if}}
           {{#if this.different}}

@@ -5,6 +5,7 @@ import { addNote, setClipLength, STEP } from "#serum/clips.ts";
 import { compile, soundId } from "#serum/compile.ts";
 import { addEffect, newPreset, writeModSlot, writeValue } from "#serum/document.ts";
 import { Engine } from "#synth/engine.ts";
+import { Morpher } from "#synth/morph.ts";
 import { EFFECT_NAMES, fromKnob, MODULES, SHAPES, toKnob } from "#synth/params.ts";
 import { SOURCES } from "#synth/patch.ts";
 import { buildWavetable, defaultShapes } from "#synth/wavetable.ts";
@@ -349,5 +350,103 @@ module("Unit | engine", function () {
         );
       }
     }
+  });
+
+  /** How loud one frequency is, over one second */
+  const levelAt = (samples: Float32Array, hz: number) => {
+    let a = 0;
+    let b = 0;
+
+    for (let i = 0; i < SAMPLE_RATE; i++) {
+      a += samples[i]! * Math.cos((2 * Math.PI * hz * i) / SAMPLE_RATE);
+      b += samples[i]! * Math.sin((2 * Math.PI * hz * i) / SAMPLE_RATE);
+    }
+
+    return (2 * Math.hypot(a, b)) / SAMPLE_RATE;
+  };
+
+  /** Oscillator A as a sine, which a silent oscillator B moves from a fifth above */
+  const crossed = (mode: number) =>
+    load((state) => {
+      writeValue(state, "Oscillator", 1, "kParamEnable", 1);
+      writeValue(state, "Oscillator", 1, "kParamVolume", 0);
+      writeValue(state, "Oscillator", 1, "kParamPitch", 7);
+      writeValue(state, "wsCross", 0, "wsMode", mode);
+      writeValue(state, "wsCross", 0, "wsOscB", 100);
+    });
+
+  test("one oscillator multiplies another", function (assert) {
+    const engine = crossed(2);
+
+    play(engine, 69);
+
+    const sound = render(engine, 1);
+    const fifth = 440 * 2 ** (7 / 12);
+
+    assert.true(levelAt(sound, 440) < 0.005, "the tone itself is gone");
+    assert.true(levelAt(sound, fifth - 440) > 0.05, "the difference");
+    assert.true(levelAt(sound, fifth + 440) > 0.05, "the sum");
+  });
+
+  test("one oscillator syncs another", function (assert) {
+    const engine = crossed(3);
+
+    play(engine, 69);
+
+    const sound = render(engine, 1);
+
+    assert.true(levelAt(sound, 440) < 0.005);
+    assert.true(levelAt(sound, 440 * 2 ** (7 / 12)) > 0.05);
+  });
+
+  test("a preset morphs into another one", function (assert) {
+    const first = newPreset().state;
+    const second = newPreset().state;
+
+    writeValue(second, "Oscillator", 0, "kParamOctave", 1);
+    writeValue(first, "VoiceFilter", 0, "kParamEnable", 1);
+    writeValue(second, "VoiceFilter", 0, "kParamEnable", 1);
+    writeValue(first, "VoiceFilter", 0, "kParamFreq", 1);
+    writeValue(second, "VoiceFilter", 0, "kParamFreq", 0.9);
+    first.wsMorph0 = { name: "Second", plainParams: {}, state: second };
+
+    const { patch, files, layout } = compile(first);
+    const morpher = new Morpher(SAMPLE_RATE);
+    const move = (value: number) =>
+      morpher.handle({ type: "value", index: layout.at("wsMorph", 0, "wsPosition"), value });
+    const listen = () => {
+      // the volumes take a moment
+      morpher.process(new Float32Array(9600), new Float32Array(9600));
+
+      const left = new Float32Array(SAMPLE_RATE);
+
+      morpher.process(left, new Float32Array(left.length));
+
+      return [levelAt(left, 440), levelAt(left, 880)] as const;
+    };
+
+    morpher.handle({ type: "patch", patch, isNew: true });
+
+    for (const file of files) {
+      morpher.handle({ type: "sound", id: soundId(file), sound: { kind: "wavetable", wavetable } });
+    }
+
+    morpher.handle({ type: "note-on", note: 69, velocity: 0.8 });
+
+    const [low, noHigh] = listen();
+
+    move(100);
+
+    const [noLow, high] = listen();
+
+    move(50);
+
+    const [some, both] = listen();
+
+    assert.true(low > 0.05, "at first there is the first one");
+    assert.true(noHigh < 0.005, "and not the second");
+    assert.true(noLow < 0.005, "at the end the first one is gone");
+    assert.true(high > 0.05, "and there is the second");
+    assert.true(Math.min(some, both) > 0.05, "in the middle there are both");
   });
 });

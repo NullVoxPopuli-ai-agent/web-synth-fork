@@ -10,6 +10,7 @@ A wavetable synthesizer for the browser that opens Serum 2 presets, and exports 
 - An arpeggiator and clips with 12 slots each, drawn patterns, swing, and a scale that notes snap to
 - MIDI input with bend, mod wheel, aftertouch and sustain pedal, and MPE
 - `.SerumPreset` import and export
+- Three things that Serum does not have: see [Extras](#extras)
 
 It is not made by or connected to Xfer Records. The sound is our own code, so a preset sounds close
 to Serum and not the same.
@@ -43,6 +44,19 @@ For each preset, the app lists the settings and modulations that it does not kno
 
 Where Serum follows the song of a DAW, there is none here. The first note after a silence is beat 1.
 
+### Extras
+
+These are on the Extras page. While a preset uses one of the first two, the export to Serum is off, and
+the app says which one it is. You can still save the preset, or share it.
+
+- **Oscillators into oscillators**: any mix of the other oscillators, the sub and the noise moves the
+  phase or the frequency of an oscillator, multiplies it, or syncs it. Two oscillators can also move
+  each other. One of them then hears the other 32 samples late.
+- **Morph**: one knob, the mod wheel or any other source turns the preset into another one. Two engines
+  play, and while one fades into the other, the knobs of both move from the first preset to the second.
+- **Share**: a link has the whole sound in it, behind the `#`, which browsers do not send to a server.
+  Wavetables and samples from your folder are not in it, only their names.
+
 ### MPE
 
 The app notices an MPE controller by itself, when it announces MPE or when two notes at a time come in
@@ -68,5 +82,7 @@ pnpm build
 - `app/synth` is the engine. It has no browser code, so it also runs in tests and in Node.
   `sequence.ts`, `arp.ts` and `clips.ts` turn keys into patterns and play clips. `params.ts` lists every setting with its range, its default and the curve of its knob.
 - `app/synth/processor.ts` runs the engine in an `AudioWorklet`.
+- `cross.ts` and `morph.ts` in `app/synth` are the engine of the Extras. In a preset, their settings
+  start with `ws`, and `forSerum` in `app/serum/document.ts` takes them out of an export.
 - `app/files` reads WAV and SFZ files, and opens folders on the disk, and stores the rest in IndexedDB.
 - `app/services` connects these to the app, and `app/routes/index` is the interface.
