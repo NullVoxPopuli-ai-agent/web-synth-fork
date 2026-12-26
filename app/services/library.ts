@@ -1,15 +1,22 @@
 import { cached, tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 
+import { type DiskFile } from "#files/folder.ts";
 import { storage, type StoredPreset } from "#files/storage.ts";
 import { STARTERS } from "#presets/starters.ts";
 import { asText } from "#serum/cbor.ts";
 import { compile } from "#serum/compile.ts";
-import { readSerumFile, type SerumFile } from "#serum/container.ts";
+import {
+  headerEnd,
+  PREFIX_SIZE,
+  readSerumFile,
+  readSerumHeader,
+  type SerumFile,
+} from "#serum/container.ts";
 import { learnSettingNumbers } from "#serum/document.ts";
 
 import type FilesService from "./files.ts";
-import type { UploadedFile } from "./files.ts";
+import type { PickedFile } from "./files.ts";
 import type PatchService from "./patch.ts";
 
 export interface PresetEntry {
@@ -19,16 +26,32 @@ export interface PresetEntry {
   folder: string;
   tags: string[];
   isStarter: boolean;
+  /** It is a file in the user's folder, and not in the storage of the browser */
+  isOnDisk?: boolean;
 }
 
-export interface UploadResult {
+interface DiskPreset {
+  entry: PresetEntry;
+  /** Of its contents, as the file says */
+  hash: string;
+  open: DiskFile["open"];
+}
+
+export interface AddResult {
   presets: PresetEntry[];
   sounds: number;
   problems: { name: string; reason: string }[];
 }
 
+/** The start of the id of a preset in the user's folder */
+const DISK = "disk:";
 const OPEN_KEY = "web-synth:open";
 const STARTER_FOLDER = "Built in";
+const PRESET_FILE = /\.serumpreset$/i;
+/** How many files are read at the same time */
+const AT_ONCE = 24;
+/** A longer one is not from Serum */
+const LONGEST_HEADER = 1024 * 1024;
 
 const texts = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
 
@@ -41,12 +64,56 @@ const toEntry = ({ id, name, author, folder, tags }: StoredPreset): PresetEntry 
   isStarter: false,
 });
 
-/** The uploaded and saved presets */
+/** Reads the name and tags of a preset, and not its sound */
+async function readEntry({ path, open }: DiskFile): Promise<DiskPreset> {
+  const parts = path.split("/");
+  const entry = {
+    id: `${DISK}${path}`,
+    name: (parts.at(-1) ?? path).replace(PRESET_FILE, ""),
+    author: "",
+    folder: parts.at(-2) ?? "",
+    tags: [] as string[],
+    isStarter: false,
+    isOnDisk: true,
+  };
+
+  let hash = "";
+
+  try {
+    const file = await open();
+    const read = async (end: number) => new Uint8Array(await file.slice(0, end).arrayBuffer());
+    const end = headerEnd(await read(PREFIX_SIZE));
+
+    if (end > LONGEST_HEADER) return { entry, hash, open };
+
+    const header = readSerumHeader(await read(end));
+
+    entry.name = asText(header?.presetName) || entry.name;
+    entry.author = asText(header?.presetAuthor);
+    entry.tags = texts(header?.tags);
+    hash = asText(header?.hash);
+  } catch {
+    // it is in the list by its file name, and opening it says what is wrong
+  }
+
+  return { entry, hash, open };
+}
+
+/** The presets in the user's folder, the ones that were added or saved here, and our own */
 export default class LibraryService extends Service {
   @service declare files: FilesService;
   @service declare patch: PatchService;
 
   @tracked stored: readonly StoredPreset[] = [];
+  /** The presets in the user's folder. They are only read when they are opened. */
+  @tracked onDisk: readonly DiskPreset[] = [];
+  /** What is wrong with the preset that did not open */
+  @tracked problem = "";
+
+  /** Goes up with each preset that is opened, so that a slow one does not come after a newer one */
+  #turn = 0;
+  /** The preset of the last visit, while its folder is not open yet */
+  #waitingFor: string | undefined;
 
   @cached
   get entries(): PresetEntry[] {
@@ -58,9 +125,14 @@ export default class LibraryService extends Service {
       tags,
       isStarter: true,
     }));
-    const mine = this.stored
-      .map(toEntry)
-      .sort((a, b) => a.folder.localeCompare(b.folder) || a.name.localeCompare(b.name));
+    const hashes = new Set(this.onDisk.map(({ hash }) => hash).filter(Boolean));
+    // a copy of a file in the folder is not shown twice, and one that was changed here is
+    const stored = this.stored.filter(
+      ({ bytes }) => hashes.size === 0 || !hashes.has(asText(readSerumHeader(bytes)?.hash)),
+    );
+    const mine = [...stored.map(toEntry), ...this.onDisk.map(({ entry }) => entry)].sort(
+      (a, b) => a.folder.localeCompare(b.folder) || a.name.localeCompare(b.name),
+    );
 
     return [...mine, ...starters];
   }
@@ -78,7 +150,63 @@ export default class LibraryService extends Service {
     const isThere = last !== null && this.entries.some(({ id }) => id === last);
 
     this.open(isThere ? last : (STARTERS[1]?.id ?? ""));
+
+    if (last?.startsWith(DISK)) {
+      this.#waitingFor = last;
+      localStorage.setItem(OPEN_KEY, last);
+    }
+
+    // not awaited: a large folder takes a moment, and the synth already plays
+    void this.files.openLast().then(this.#useFolder).catch(this.#onLostFolder);
   }
+
+  /** The folder of the last visit, after the browser asked the user */
+  unlockFolder = async () => {
+    try {
+      await this.#useFolder(await this.files.unlock());
+    } catch {
+      this.#onLostFolder();
+    }
+  };
+
+  #onLostFolder = () => {
+    if (this.isDestroying) return;
+
+    this.files.lockedFolder = undefined;
+    this.problem = "Your Serum folder is not where it was. Open it again to use it.";
+  };
+
+  /** Lets the user pick their folder. Returns how many presets are in it, or undefined. */
+  pickFolder = async () => this.#useFolder(await this.files.pick());
+
+  #useFolder = async (files: DiskFile[] | undefined) => {
+    if (!files || this.isDestroying) return;
+
+    const presets = files.filter(({ path }) => PRESET_FILE.test(path));
+    const found: DiskPreset[] = [];
+
+    // sounds that were missing can be there now
+    this.patch.reload();
+
+    for (let i = 0; i < presets.length; i += AT_ONCE) {
+      const some = presets.slice(i, i + AT_ONCE);
+      const read = await Promise.all(some.map(readEntry));
+
+      if (this.isDestroying) return;
+      found.push(...read);
+    }
+
+    this.onDisk = found;
+
+    const wanted = this.#waitingFor;
+
+    this.#waitingFor = undefined;
+    // only when the user did nothing else in the meantime
+    if (wanted && !this.patch.isChanged && found.some(({ entry }) => entry.id === wanted))
+      this.open(wanted);
+
+    return presets.length;
+  };
 
   #read(id: string): SerumFile | undefined {
     const starter = STARTERS.find((other) => other.id === id);
@@ -91,13 +219,42 @@ export default class LibraryService extends Service {
   }
 
   open = (id: string) => {
+    const turn = ++this.#turn;
+    const onDisk = this.onDisk.find(({ entry }) => entry.id === id);
+
+    this.problem = "";
+    this.#waitingFor = undefined;
+
+    if (onDisk) {
+      void this.#openFromDisk(onDisk, turn);
+
+      return;
+    }
+
     const file = this.#read(id);
 
-    if (!file) return;
+    if (file) this.#show(file, id);
+  };
+
+  async #openFromDisk({ entry, open }: DiskPreset, turn: number) {
+    try {
+      const file = readSerumFile(new Uint8Array(await (await open()).arrayBuffer()));
+
+      if (!this.isDestroying && turn === this.#turn) this.#show(file, entry.id);
+    } catch (error) {
+      if (this.isDestroying || turn !== this.#turn) return;
+
+      const reason = error instanceof Error ? error.message : String(error);
+
+      this.problem = `${entry.name}: ${reason}`;
+    }
+  }
+
+  #show(file: SerumFile, id: string) {
     learnSettingNumbers(file.state);
     this.patch.open(file, id);
     localStorage.setItem(OPEN_KEY, id);
-  };
+  }
 
   /** The next or the previous one in the list */
   step = (by: number) => {
@@ -109,13 +266,13 @@ export default class LibraryService extends Service {
   };
 
   /** Takes presets and sound files, in any mix */
-  async upload(uploads: UploadedFile[]): Promise<UploadResult> {
-    const result: UploadResult = { presets: [], sounds: 0, problems: [] };
+  async add(picked: PickedFile[]): Promise<AddResult> {
+    const result: AddResult = { presets: [], sounds: 0, problems: [] };
     const added: StoredPreset[] = [];
 
-    this.files.add(uploads);
+    this.files.add(picked);
 
-    for (const { path, file } of uploads) {
+    for (const { path, file } of picked) {
       if (!/\.(serumpreset|fxp)$/i.test(path)) {
         result.sounds++;
         continue;
@@ -138,7 +295,7 @@ export default class LibraryService extends Service {
           id: `${path}:${String(header.hash)}`,
           name: asText(header.presetName) || name,
           author: asText(header.presetAuthor),
-          folder: folder || "Uploads",
+          folder: folder || "Added",
           tags: texts(header.tags),
           addedAt: Date.now(),
           bytes,

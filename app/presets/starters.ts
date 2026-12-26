@@ -273,7 +273,7 @@ export interface Starter {
   make: () => SerumFile;
 }
 
-/** Presets of our own, so that there is something to play before the first upload */
+/** Presets of our own, so that there is something to play before the user adds their own */
 export const STARTERS: Starter[] = RECIPES.map((recipe) => ({
   id: `starter:${recipe.name}`,
   name: recipe.name,

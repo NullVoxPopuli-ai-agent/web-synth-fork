@@ -6,10 +6,10 @@ import FolderSvg from "@material-symbols/svg-600/outlined/folder_open.svg";
 import { Icon } from "#components/icon.gts";
 import { loadSound } from "#files/sounds.ts";
 import { type FileKind, isDefaultTable, oscillatorFile } from "#serum/document.ts";
-import { fromFiles } from "#utils/upload.ts";
+import { fromFiles } from "#utils/pick.ts";
 
 import type FilesService from "#services/files.ts";
-import type { UploadedFile } from "#services/files.ts";
+import type { PickedFile } from "#services/files.ts";
 import type PatchService from "#services/patch.ts";
 import type SynthService from "#services/synth.ts";
 
@@ -65,14 +65,14 @@ export class SoundPicker extends Component<Signature> {
     if (event.target instanceof HTMLSelectElement) await this.#use(event.target.value);
   };
 
-  upload = async (event: Event) => {
+  pick = async (event: Event) => {
     if (!(event.target instanceof HTMLInputElement)) return;
 
-    const uploads: UploadedFile[] = fromFiles(event.target.files ?? []);
+    const picked: PickedFile[] = fromFiles(event.target.files ?? []);
 
     event.target.value = "";
-    this.files.add(uploads);
-    if (uploads[0]) await this.#use(uploads[0].path);
+    this.files.add(picked);
+    if (picked[0]) await this.#use(picked[0].path);
   };
 
   async #use(path: string) {
@@ -106,13 +106,13 @@ export class SoundPicker extends Component<Signature> {
           <option value={{path}} selected={{this.isCurrent path}}>{{nameOf path}}</option>
         {{/each}}
       </select>
-      <label class="upload" title="Use a file from your computer">
+      <label class="pick" title="Use a file from your computer">
         <Icon @svg={{FolderSvg}} />
         <input
           type="file"
           aria-label="Use a file from your computer"
           accept=".wav,.aif,.aiff,.flac,.mp3,.ogg"
-          {{on "change" this.upload}}
+          {{on "change" this.pick}}
         />
       </label>
     </div>
@@ -141,7 +141,7 @@ export class SoundPicker extends Component<Signature> {
         border-color: #ffb454;
       }
 
-      .upload {
+      .pick {
         display: grid;
         place-items: center;
         width: 1.7rem;
@@ -150,7 +150,7 @@ export class SoundPicker extends Component<Signature> {
         border-radius: 0.3rem;
       }
 
-      .upload:focus-within {
+      .pick:focus-within {
         outline: 2px solid var(--app-accent);
       }
 

@@ -12,19 +12,22 @@ import { Button } from "nvp.ui/button";
 import { Dialog } from "nvp.ui/dialog";
 
 import { Icon } from "#components/icon.gts";
+import { saveToDisk } from "#files/folder.ts";
 import { asText } from "#serum/cbor.ts";
-import { download } from "#utils/upload.ts";
+import { download } from "#utils/pick.ts";
 
 import { Control } from "./control.gts";
 import { PresetBrowser } from "./preset-browser.gts";
 import { Report } from "./report.gts";
 
+import type FilesService from "#services/files.ts";
 import type LibraryService from "#services/library.ts";
 import type MidiService from "#services/midi.ts";
 import type PatchService from "#services/patch.ts";
 import type SynthService from "#services/synth.ts";
 
 export class TopBar extends Component {
+  @service declare files: FilesService;
   @service declare library: LibraryService;
   @service declare midi: MidiService;
   @service declare patch: PatchService;
@@ -42,10 +45,18 @@ export class TopBar extends Component {
     await this.library.save(name);
   };
 
-  export = () => {
+  export = async () => {
     const name = this.patch.name.replace(/[\\/:*?"<>|]/g, "-") || "Preset";
 
-    download(this.patch.toSerumBytes(), `${name}.SerumPreset`);
+    const fileName = `${name}.SerumPreset`;
+    const bytes = this.patch.toSerumBytes();
+
+    try {
+      if (!(await saveToDisk(bytes, fileName, this.files.folder))) download(bytes, fileName);
+    } catch {
+      // the browser does not let the page write there
+      download(bytes, fileName);
+    }
   };
 
   get midiText() {
@@ -114,10 +125,18 @@ export class TopBar extends Component {
         </d.Dialog>
       </Dialog>
 
-      <Button data-test-export @tooltip="Download as a .SerumPreset file" @onClick={{this.export}}>
+      <Button data-test-export @tooltip="Save as a .SerumPreset file" @onClick={{this.export}}>
         <:start><Icon @svg={{DownloadSvg}} /></:start>
         <:text>Export</:text>
       </Button>
+
+      {{#if this.files.lockedFolder}}
+        <Button @variant="primary" data-test-unlock @onClick={{this.library.unlockFolder}}>
+          Open
+          {{this.files.lockedFolder.name}}
+          again
+        </Button>
+      {{/if}}
 
       <Report />
 

@@ -62,7 +62,7 @@ export class EffectsPage extends Component {
     return fileReference(isMap(module) ? module : undefined, "impulse")?.path;
   };
 
-  uploadImpulse = async (id: number, event: Event) => {
+  pickImpulse = async (id: number, event: Event) => {
     if (!(event.target instanceof HTMLInputElement)) return;
 
     const [file] = event.target.files ?? [];
@@ -146,7 +146,7 @@ export class EffectsPage extends Component {
                     <input
                       type="file"
                       accept="audio/*,.wav"
-                      {{on "change" (fn this.uploadImpulse effect.id)}}
+                      {{on "change" (fn this.pickImpulse effect.id)}}
                     />
                   </label>
                 {{/let}}
