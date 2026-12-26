@@ -1,0 +1,185 @@
+import { click, fillIn, find, findAll, triggerEvent, visit, waitUntil } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import { setupApplicationTest } from "ember-qunit";
+
+import { storage } from "#files/storage.ts";
+import { readSerumFile, writeSerumFile } from "#serum/container.ts";
+import { addEffect, newPreset, oscillatorFile, readValue, writeValue } from "#serum/document.ts";
+import { sine, wavBytes } from "#test-helpers/audio.ts";
+import { setupController } from "#test-helpers/midi.ts";
+
+const TABLE = "Analog/Test Table.wav";
+
+/** A preset like one from Serum, with a wavetable from the user's folder */
+function presetFile(name = "My Bass") {
+  const file = newPreset(name);
+
+  writeValue(file.state, "VoiceFilter", 0, "kParamEnable", 1);
+  writeValue(file.state, "VoiceFilter", 0, "kParamReso", 42);
+  addEffect(file.state, 0, "FXReverb");
+  Object.assign((file.state.Oscillator0 as Record<string, object>).WTOsc0!, {
+    relativePathToWT: `/${TABLE}`,
+  });
+  // something that this app knows nothing about
+  file.state.FutureModule0 = { plainParams: { kParamSecret: 7 } };
+
+  return file;
+}
+
+async function choose(selector: string, files: File[]) {
+  const input = find(selector) as HTMLInputElement;
+  const data = new DataTransfer();
+
+  for (const file of files) data.items.add(file);
+  input.files = data.files;
+  await triggerEvent(input, "change");
+}
+
+const chooseFolder = (files: [path: string, bytes: Uint8Array<ArrayBuffer>][]) =>
+  choose(
+    "[data-test-folder]",
+    files.map(([name, bytes]) => new File([bytes], name)),
+  );
+
+const presetNames = () =>
+  findAll("ul[aria-label=Presets] strong").map(({ textContent }) => textContent.trim());
+
+const openList = () => click("[title='Open the preset list']");
+
+module("Application | synth", function (hooks) {
+  setupApplicationTest(hooks);
+
+  const send = setupController(hooks);
+  let downloads: Blob[] = [];
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- it is only put back
+  const original = URL.createObjectURL;
+
+  const clear = async () => {
+    localStorage.clear();
+    await storage.presets.clear();
+    await storage.files.clear();
+  };
+
+  hooks.beforeEach(async function () {
+    downloads = [];
+
+    URL.createObjectURL = (blob: Blob) => {
+      downloads.push(blob);
+
+      return "data:,";
+    };
+
+    await clear();
+  });
+
+  hooks.afterEach(async function () {
+    URL.createObjectURL = original;
+    await clear();
+  });
+
+  const exported = async () => {
+    await click("[data-test-export]");
+
+    return readSerumFile(new Uint8Array(await downloads.at(-1)!.arrayBuffer()));
+  };
+
+  test("a Serum 2 preset can be uploaded, and the export is the same", async function (assert) {
+    const original = presetFile();
+
+    await visit("/");
+    await openList();
+    await choose("input[accept*=SerumPreset]", [
+      new File([writeSerumFile(original)], "My Bass.SerumPreset"),
+    ]);
+    await waitUntil(() => presetNames().includes("My Bass"));
+    await waitUntil(() => find("[title='Open the preset list'] strong")?.textContent === "My Bass");
+
+    assert.dom("[aria-label='Filter 1'] [aria-label=Res]").hasAttribute("aria-valuenow", "42");
+    assert.deepEqual((await exported()).state, original.state);
+  });
+
+  test("the Serum folder brings the missing wavetable", async function (assert) {
+    await visit("/");
+    await openList();
+    await choose("input[accept*=SerumPreset]", [
+      new File([writeSerumFile(presetFile())], "My Bass.SerumPreset"),
+    ]);
+    await waitUntil(() => find("[data-test-report]"));
+    assert.dom("[data-test-report]").hasText("1 sound file is missing");
+
+    await chooseFolder([["Test Table.wav", wavBytes(sine(2048 * 3, 3))]]);
+    await waitUntil(() => !find("[data-test-report]"));
+    assert.dom("[data-test-frames]").hasText("3 frames");
+  });
+
+  test("a change is in the export, and Save keeps it", async function (assert) {
+    await visit("/");
+
+    const knob = "[aria-label='Filter 1'] [aria-label=Res]";
+
+    await triggerEvent(knob, "keydown", { key: "End" });
+    assert.dom(knob).hasAttribute("aria-valuenow", "100");
+    assert.strictEqual(readValue((await exported()).state, "VoiceFilter", 0, "kParamReso"), 100);
+
+    await click("[data-test-save]");
+    await fillIn("[name=name]", "Mine");
+    await triggerEvent("#save-preset", "submit");
+    await waitUntil(() => find("[title='Open the preset list'] strong")?.textContent === "Mine");
+    await openList();
+    assert.true(presetNames().includes("Mine"));
+
+    const [stored] = await storage.presets.all();
+
+    assert.strictEqual(
+      readValue(readSerumFile(stored!.bytes).state, "VoiceFilter", 0, "kParamReso"),
+      100,
+    );
+  });
+
+  test("a MIDI controller plays the synth", async function (assert) {
+    await visit("/");
+    assert.dom("[data-test-midi]").hasText("Test Controller");
+
+    await send(0x90, 60, 100);
+    assert.dom("[data-note='60']").hasAttribute("data-held");
+    await waitUntil(() => find("[data-test-voices]")?.textContent.startsWith("1"), {
+      timeout: 5000,
+    });
+
+    await send(0x80, 60, 0);
+    assert.dom("[data-note='60']").doesNotHaveAttribute("data-held");
+
+    await send(0xb0, 1, 127);
+    assert.dom("[data-test-mod]").hasValue("1");
+  });
+
+  test("effects and modulations can be added and removed", async function (assert) {
+    await visit("/");
+    await openList();
+    await click(findAll("ul[aria-label=Presets] button")[0]!);
+    await click("dialog[open] [aria-label=Close]");
+
+    await click(findAll("nav button")[1]!);
+    await click(findAll("aside li button").find((b) => b.textContent.trim() === "Chorus")!);
+    assert.dom("[aria-label='Remove Chorus']").exists();
+
+    await click(findAll("nav button")[2]!);
+    await click(findAll("button").find((b) => b.textContent.trim() === "Add a row")!);
+    await fillIn("[aria-label='Goes to']", "FXChorus.0.kParamWet");
+    assert.dom("tbody tr").exists({ count: 1 });
+
+    await click(findAll("nav button")[1]!);
+    await click("[aria-label='Remove Chorus']");
+    await click(findAll("nav button")[2]!);
+    assert.dom("tbody").containsText("Nothing is modulated");
+  });
+
+  test("the file of an oscillator can be changed", async function (assert) {
+    await visit("/");
+    await choose("[aria-label='Osc A'] input[type=file]", [
+      new File([wavBytes(sine(4096, 2))], "Own.wav"),
+    ]);
+    await waitUntil(() => /^\s*2\s+frames/.test(find("[data-test-frames]")?.textContent ?? ""));
+    assert.strictEqual(oscillatorFile((await exported()).state, 0)?.path, "Own.wav");
+  });
+});
