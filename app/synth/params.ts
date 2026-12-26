@@ -374,6 +374,25 @@ const Macro: Specs = {
 const ModSlot: Specs = {
   kParamAmount: percent("Amount", 0, -100),
   kParamBipolar: toggle("Bipolar"),
+  kParamOut: percent("Output", 100),
+  kParamBypass: toggle("Bypass"),
+};
+
+/** Moves one or more points of LFOs. The patch says which ones. */
+const LFOPointModBus: Specs = {
+  // Serum has 0 to 1 here, but a modulation can also move a point the other way
+  kParamValue: knob("Move", -1, 1, 0),
+};
+
+/** The other settings of the voice panel are not in the engine yet */
+const VoicePanel: Specs = {
+  kParamVoiceCount: knob("Steps", 1, 8, 8, { whole: true }),
+  ...Object.fromEntries(
+    Array.from({ length: 8 }, (_, i) => [
+      [`kParamVoice${i + 1}Mod1`, percent(`Step ${i + 1} mod 1`, 0, -100)],
+      [`kParamVoice${i + 1}Mod2`, percent(`Step ${i + 1} mod 2`, 0, -100)],
+    ]).flat() as [string, ParamSpec][],
+  ),
 };
 
 /** Slots 0 to 2 are the oscillators, 3 the noise, 4 the sub, 5 and 6 the filters */
@@ -386,13 +405,15 @@ const RoutingSlot: Specs = {
   ]),
   kParamFXBus1Level: percent("Bus 1", 0),
   kParamFXBus2Level: percent("Bus 2", 0),
-  wsFilterBalance: percent("Filter 1-2", 0),
+  // files have values close to -100 but never -100 itself, so that must be the default
+  kParamFilterBalance: percent("Filter 1-2", -100, -100),
 };
 
 const Global: Specs = {
   // 70% is -9.3 dB
   kParamMasterVolume: knob("Main", 0, 1, 0.7),
-  kParamMasterTuning: knob("Tune", -64, 64, 0, { unit: "st" }),
+  // from 64 semitones down to 64 up
+  kParamMasterTuning: knob("Tune", 0, 1, 0.5),
   kParamGlobalTuning: knob("A4", 400, 480, 440, { unit: "Hz" }),
   kParamTranspose: knob("Transpose", -24, 24, 0, { whole: true, unit: "st" }),
   kParamMonoToggle: toggle("Mono"),
@@ -405,6 +426,11 @@ const Global: Specs = {
   kParamPortaScaled: toggle("Scaled"),
   kParamBendRangeUp: knob("Bend up", -24, 24, 2, { unit: "st" }),
   kParamBendRangeDn: knob("Bend down", -24, 24, -2, { unit: "st" }),
+  // where the second half of each pair of steps starts
+  kParamSwing: knob("Swing", 12.5, 87.5, 50, { unit: "%" }),
+  // the numbers are our reading
+  kParamSwingDiv: choice("Swing on", ["0", "1", "2", "3", "4", "5", "6"], "3"),
+  kParamNoteLatch: toggle("Latch"),
   kParamModWheel: percent("Mod wheel", 0),
   kParamDirectVol: knob("Direct", 0, 2, 1),
   kParamFXBus1Vol: knob("Bus 1", 0, 2, 1),
@@ -682,18 +708,166 @@ export const EFFECT_LABELS: Record<EffectName, string> = {
   FXSplitMS: "Split mid / side",
 };
 
-/** Our own arpeggiator. How Serum stores its arpeggiator is not known yet. */
-const wsArp: Specs = {
-  kParamEnable: toggle("On"),
-  shape: choice("Shape", ["Up", "Down", "Up-down", "Played", "Random", "Chord"]),
-  rate: choice("Rate", ["1/1", "1/2", "1/4", "1/8", "1/16", "1/32"], "1/16"),
-  feel: choice("Feel", ["Straight", "Dotted", "Triplet"]),
-  octaves: knob("Octaves", 1, 4, 1, { whole: true }),
-  gate: percent("Gate", 50, 5, 200),
-  chance: percent("Chance", 100),
-  repeats: knob("Repeats", 1, 8, 1, { whole: true }),
-  swing: percent("Swing", 0, 0, 75),
-  hold: toggle("Hold"),
+export const SHAPES = [
+  "Up",
+  "Down",
+  "UpDown",
+  "DownUp",
+  "UpAndDown",
+  "DownAndUp",
+  "ThumbUp",
+  "ThumbUD",
+  "PinkyUp",
+  "PinkyUD",
+  "Converge",
+  "Diverge",
+  "ConvAndDiv",
+  "Played",
+  "Chord",
+  "Rand",
+  "RandNoDup",
+  "RandDrift",
+  "RandOnce",
+  "Pattern",
+] as const;
+
+/** How a playhead moves over a clip or a drawn pattern. Only some names are seen in files. */
+export const PLAY_MODES = [
+  "Normal",
+  "Reverse",
+  "Pendulum",
+  "Random",
+  "RandomNoDup",
+  "RandomStart",
+  "RandomEnd",
+  "OneShot",
+  "Static",
+] as const;
+
+const wholeNumbers = (count: number) => Array.from({ length: count }, (_, i) => String(i));
+
+/** The number is the place in this list, in beats */
+export const LAUNCH_GRID = [
+  0,
+  32,
+  16,
+  8,
+  4,
+  2,
+  4 / 3,
+  1,
+  2 / 3,
+  1 / 2,
+  1 / 3,
+  1 / 4,
+  1 / 6,
+  1 / 8,
+] as const;
+
+const launchGrid = () => choice("Start on", wholeNumbers(LAUNCH_GRID.length), "11");
+
+/** In beats */
+export const RETRIGGER_GRID = [0.25, 0.5, 1, 2, 2, 4, 8, 16, 32] as const;
+
+const offset = (label: string) => percent(label, 0, -100);
+
+/** Notes 0 to 11 choose a slot. The number of the octave is our reading. */
+const triggerOctave = () => knob("Trigger octave", -3, 8, -2, { whole: true });
+
+/** The names that are also in ArpClip are added to the value there, for modulations */
+const Arp: Specs = {
+  kParamEnabled: toggle("On"),
+  kParamActiveClipID: knob("Slot", 0, 11, 0, { whole: true }),
+  kParamLaunchQuantize: launchGrid(),
+  kParamKeyZoneMin: knob("Lowest key", 0, 127, 0, { whole: true }),
+  kParamKeyZoneMax: knob("Highest key", 0, 127, 127, { whole: true }),
+  kParamMidiSelectOctave: triggerOctave(),
+  kParamRate: offset("Rate"),
+  kParamTransposeShift: offset("Shift"),
+  kParamTransposeRange: offset("Range"),
+  kParamOffset: offset("Offset"),
+  kParamRepeats: offset("Repeats"),
+  kParamGate: offset("Gate"),
+  kParamChance: offset("Chance"),
+  kParamRetrigRate: offset("Retrigger rate"),
+  kParamVeloDecay: offset("Velocity decay"),
+  kParamVeloTarget: offset("Velocity target"),
+  kParamTranspose: offset("Transpose"),
+  kParamWrapTranspose: offset("Wrap pitch"),
+  kParamWrapRange: offset("Wrap range"),
+  kParamWrapPhantomNote: offset("Phantom note"),
+};
+
+/** One of the 12 slots of the arpeggiator */
+const ArpClip: Specs = {
+  kParamShape: choice("Shape", SHAPES),
+  kParamRate: knob("Rate", 0, 1, 0.5),
+  kParamBeatSync: toggle("BPM", true),
+  kParamDotted: toggle("Dot"),
+  kParamTriplets: toggle("Trip"),
+  kParamTranspose: knob("Transpose", -24, 24, 0, { whole: true, unit: "st" }),
+  kParamTransposeShift: knob("Shift", -24, 24, 12, { whole: true, unit: "st" }),
+  kParamTransposeRange: knob("Range", 0, 8, 0, { whole: true }),
+  kParamTransposeShape: choice(
+    "Range shape",
+    SHAPES.filter((name) => name !== "Pattern" && name !== "Played"),
+  ),
+  kParamOffset: knob("Offset", -16, 16, 0, { whole: true }),
+  // 0 goes on for as long as the keys are down
+  kParamRepeats: knob("Repeats", 0, 32, 0, { whole: true }),
+  kParamGate: percent("Gate", 100, 0, 200),
+  kParamChance: percent("Chance", 100),
+  kParamThru: toggle("Thru"),
+  kParamLaunchRetrig: toggle("On launch", true),
+  kParamBeatRetrig: toggle("On rate"),
+  kParamRetrigRate: choice("Retrigger rate", wholeNumbers(RETRIGGER_GRID.length), "5"),
+  kParamNoteRetrig: toggle("On note"),
+  kParamFirstNoteRetrig: toggle("On first note"),
+  kParamVeloEnabled: toggle("Velocity"),
+  kParamVeloRetrig: toggle("Velocity retrigger"),
+  kParamVeloDecay: seconds("Decay", 1),
+  kParamVeloTarget: percent("Target", 0),
+  // for drawn patterns
+  kParamPlaybackMode: choice("Mode", PLAY_MODES),
+  kParamPlaybackModeTime: knob("Mode time", 0, 16, 1),
+  kParamStepAction: choice("Step mode", ["Normal", "NewOnly", "Chord", "ChordNew"]),
+  kParamRangeWrapMode: choice("Wrap", ["wsTranspose", "Phantom"]),
+  kParamWrapRange: knob("Wrap range", 0, 12, 0, { whole: true }),
+  kParamWrapTranspose: knob("Wrap pitch", 0, 24, 12, { whole: true, unit: "st" }),
+  kParamWrapPhantomNote: knob("Phantom note", 0, 127, 60),
+};
+
+const ClipPlayer: Specs = {
+  kParamEnabled: toggle("On"),
+  // Mono: one clip at a time
+  kParamMonoClipTrigger: toggle("One at a time", true),
+  kParamSpanKeyboardClip: knob("Clip for the keys", -1, 11, -1, { whole: true }),
+  kParamMidiSelectOctave: triggerOctave(),
+  kParamRate: offset("Rate"),
+  kParamTranspose: offset("Transpose"),
+  kParamRegionOffset: offset("Start"),
+};
+
+const MidiClip: Specs = {
+  kParamPlaybackMode: choice("Mode", PLAY_MODES),
+  kParamPlaybackModeTime: knob("Mode time", 0, 16, 1),
+  kParamRate: knob("Rate", 0, 1, 0.5),
+  kParamBeatSync: toggle("BPM", true),
+  kParamDotted: toggle("Dot"),
+  kParamTriplets: toggle("Trip"),
+  kParamTranspose: knob("Transpose", -24, 24, 0, { whole: true, unit: "st" }),
+  kParamSpanKeyboardMode: choice("Keys", ["wsOff", "Mono", "Poly", "Offset"]),
+  kParamLaunchQuantize: launchGrid(),
+  kParamLaunchRetrig: toggle("Retrigger"),
+  kParamVelocityTrigger: toggle("Key velocity"),
+  kParamNoteGate: toggle("Note gate"),
+};
+
+const PitchQuantizer: Specs = {
+  // 0 is off
+  kParamKey: choice("Key", wholeNumbers(13)),
+  // the notes themselves are next to the settings, so nothing here reads this number
+  kParamScale: knob("Scale", 0, 127, 0, { whole: true }),
 };
 
 export const MODULES = {
@@ -710,9 +884,15 @@ export const MODULES = {
   LFO,
   Macro,
   ModSlot,
+  LFOPointModBus,
+  VoicePanel,
   RoutingSlot,
   Global,
-  wsArp,
+  Arp,
+  ArpClip,
+  ClipPlayer,
+  MidiClip,
+  PitchQuantizer,
   ...EFFECTS,
 } satisfies Record<string, Specs>;
 
@@ -755,6 +935,8 @@ export function initialValue(type: ModuleType, id: number, name: string): number
   return specs[name]?.initial ?? 0;
 }
 
+const range = (count: number) => Array.from({ length: count }, (_, i) => i);
+
 /** How many there are of each module. The effects are not here, because each preset has its own. */
 const COUNTS: [type: ModuleType, ids: number[]][] = [
   ["Oscillator", [0, 1, 2, 3, 4]],
@@ -771,10 +953,20 @@ const COUNTS: [type: ModuleType, ids: number[]][] = [
   ["Macro", [0, 1, 2, 3, 4, 5, 6, 7]],
   ["RoutingSlot", [0, 1, 2, 3, 4, 5, 6]],
   ["Global", [0]],
-  ["wsArp", [0]],
+  ["LFOPointModBus", range(16)],
+  ["VoicePanel", [0]],
+  ["Arp", [0]],
+  ["ArpClip", range(12)],
+  ["ClipPlayer", [0]],
+  ["MidiClip", range(12)],
+  ["PitchQuantizer", [0]],
 ];
 
-export type Racks = readonly (readonly EffectName[])[];
+/** An effect that this app does not know is undefined, so that the others keep their slots */
+export type Racks = readonly (readonly (EffectName | undefined)[])[];
+
+/** Modulations of an effect name it by its place */
+export const effectId = (rack: number, slot: number) => rack * 100 + slot;
 
 /**
  * Gives every setting a number, so that the engine can keep them all in one array.
@@ -793,14 +985,11 @@ export class Layout {
       for (const id of ids) this.#add(type, id);
     }
 
-    const counts = new Map<EffectName, number>();
-
-    for (const name of racks.flat()) {
-      const id = counts.get(name) ?? 0;
-
-      counts.set(name, id + 1);
-      this.#add(name, id);
-    }
+    racks.forEach((names, rack) => {
+      names.forEach((name, slot) => {
+        if (name) this.#add(name, effectId(rack, slot));
+      });
+    });
   }
 
   #add(type: ModuleType, id: number) {

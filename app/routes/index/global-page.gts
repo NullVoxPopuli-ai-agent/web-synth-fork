@@ -1,6 +1,8 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 
+import { SCALES } from "#synth/scales.ts";
+
 import { Control } from "./control.gts";
 
 import type PatchService from "#services/patch.ts";
@@ -19,6 +21,20 @@ export class GlobalPage extends Component {
     const bpm = Number(event.target.value);
 
     if (bpm >= 20 && bpm <= 400) this.synth.setTempo(bpm);
+  };
+
+  /** With the one of the preset, which can be one of the user's own */
+  get scales() {
+    return [...new Set([this.patch.scaleName || "---", ...Object.keys(SCALES)])];
+  }
+
+  setScale = (event: Event) => {
+    if (!(event.target instanceof HTMLSelectElement)) return;
+
+    const name = event.target.value;
+    const steps = SCALES[name];
+
+    if (steps) this.patch.setScale(name, steps);
   };
 
   nameOf = (id: number) => this.patch.macroName(id);
@@ -67,24 +83,15 @@ export class GlobalPage extends Component {
       </section>
 
       <section class="panel">
-        <h2>Arpeggiator</h2>
-        <p>
-          This one belongs to this app. Serum's own arpeggiator patterns stay in your presets, but
-          they do not play here yet.
-        </p>
+        <h2>Scale</h2>
+        <p>Keys, clips and the arpeggiator go to the nearest note of the scale.</p>
         <div class="controls">
-          <Control @type="wsArp" @name="kParamEnable" />
-          <Control @type="wsArp" @name="hold" />
-          <Control @type="wsArp" @name="shape" />
-          <Control @type="wsArp" @name="rate" />
-          <Control @type="wsArp" @name="feel" />
-        </div>
-        <div class="controls">
-          <Control @type="wsArp" @name="octaves" />
-          <Control @type="wsArp" @name="gate" />
-          <Control @type="wsArp" @name="repeats" />
-          <Control @type="wsArp" @name="chance" />
-          <Control @type="wsArp" @name="swing" />
+          <Control @type="PitchQuantizer" @name="kParamKey" />
+          <select aria-label="Scale" {{on "change" this.setScale}}>
+            {{#each this.scales as |scale|}}
+              <option value={{scale}} selected={{eq scale this.patch.scaleName}}>{{scale}}</option>
+            {{/each}}
+          </select>
         </div>
       </section>
 
@@ -152,6 +159,16 @@ export class GlobalPage extends Component {
         align-items: center;
         font-size: 0.8rem;
         white-space: nowrap;
+      }
+
+      select {
+        height: 1.5rem;
+        font: inherit;
+        font-size: 0.72rem;
+        color: #b7c7ea;
+        background: #131c33;
+        border: 1px solid var(--app-line);
+        border-radius: 0.3rem;
       }
 
       input {

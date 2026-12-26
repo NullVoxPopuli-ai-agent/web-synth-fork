@@ -54,7 +54,9 @@ export class TopBar extends Component {
     if (status === "unsupported") return "This browser has no MIDI";
     if (status === "denied") return "MIDI is blocked";
 
-    return deviceNames.length > 0 ? deviceNames.join(", ") : "No MIDI controller";
+    if (deviceNames.length === 0) return "No MIDI controller";
+
+    return deviceNames.join(", ") + (this.midi.isMpe ? " (MPE)" : "");
   }
 
   get meter() {

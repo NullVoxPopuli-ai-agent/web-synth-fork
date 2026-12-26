@@ -16,12 +16,13 @@ import { LfoPanel } from "./lfo-panel.gts";
 import { Macros } from "./macros.gts";
 import { MatrixPage } from "./matrix-page.gts";
 import { OscillatorPanel } from "./oscillator-panel.gts";
+import { SequencePage } from "./sequence-page.gts";
 import { SidePanel } from "./side-panel.gts";
 import { TopBar } from "./top-bar.gts";
 
 import type LibraryService from "#services/library.ts";
 
-const PAGES = ["Oscillators", "Effects", "Matrix", "Global"] as const;
+const PAGES = ["Oscillators", "Effects", "Matrix", "Arp & clips", "Global"] as const;
 
 type Page = (typeof PAGES)[number];
 
@@ -90,6 +91,8 @@ export class Synth extends Component {
         <EffectsPage />
       {{else if (eq this.page "Matrix")}}
         <MatrixPage />
+      {{else if (eq this.page "Arp & clips")}}
+        <SequencePage />
       {{else}}
         <GlobalPage />
       {{/if}}

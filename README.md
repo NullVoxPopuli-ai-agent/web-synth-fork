@@ -5,8 +5,10 @@ A wavetable synthesizer for the browser that opens Serum 2 presets, and exports 
 - 3 oscillators (wavetable, multisample, sample, granular, spectral), a sub and a noise source
 - 2 voice filters with all of Serum 2's filter types by name, 4 envelopes, 10 LFOs, 8 macros and a
   modulation matrix with 64 rows
+- LFOs that draw a curve or follow a path over a square, with points that can be modulated
 - 16 effects in a main rack and two buses
-- MIDI input with bend, mod wheel, aftertouch and sustain pedal
+- An arpeggiator and clips with 12 slots each, drawn patterns, swing, and a scale that notes snap to
+- MIDI input with bend, mod wheel, aftertouch and sustain pedal, and MPE
 - `.SerumPreset` import and export
 
 It is not made by or connected to Xfer Records. The sound is our own code, so a preset sounds close
@@ -23,12 +25,20 @@ file, so a preset that you import and export without a change has the same conte
 
 ### What does not work yet
 
-- Serum's arpeggiator patterns, clips and pitch quantizer do not play. They stay in the preset. The
-  arpeggiator on the Global page is our own, and an export to Serum leaves it out.
-- LFOs with a drawn path play as a normal curve.
-- Modulations of LFO points and a few sources that we could not identify do not play. The app lists
-  them for each preset.
-- MPE.
+- In clips: bends and fades of single notes, and strummed chords.
+- Mapping the three directions of an MPE controller to macros.
+- The random and scaling settings of the voice panel.
+- New links from a bus to a point of an LFO can't be made here. The ones in a preset do play.
+
+For each preset, the app lists the settings and modulations that it does not know.
+
+Where Serum follows the song of a DAW, there is none here. The first note after a silence is beat 1.
+
+### MPE
+
+The app notices an MPE controller by itself, when it announces MPE or when two notes at a time come in
+on channels of their own. The bend range comes from the preset, which is 48 semitones in most of them.
+Set the controller to the same range.
 
 ## Development
 
@@ -47,7 +57,7 @@ pnpm build
 - `app/serum` reads and writes `.SerumPreset` files, and `compile.ts` turns one into a patch for the
   engine, with a report of what the engine cannot play.
 - `app/synth` is the engine. It has no browser code, so it also runs in tests and in Node.
-  `params.ts` lists every setting with its range, its default and the curve of its knob.
+  `sequence.ts`, `arp.ts` and `clips.ts` turn keys into patterns and play clips. `params.ts` lists every setting with its range, its default and the curve of its knob.
 - `app/synth/processor.ts` runs the engine in an `AudioWorklet`.
 - `app/files` reads WAV and SFZ files, and stores uploads in IndexedDB.
 - `app/services` connects these to the app, and `app/routes/index` is the interface.

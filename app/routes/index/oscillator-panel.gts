@@ -200,7 +200,7 @@ export class OscillatorPanel extends Component<{ Args: { id: number } }> {
 
       <div class="routing">
         <Control @type="RoutingSlot" @id={{@id}} @name="kParamRoutingDest" />
-        <Control @type="RoutingSlot" @id={{@id}} @name="wsFilterBalance" />
+        <Control @type="RoutingSlot" @id={{@id}} @name="kParamFilterBalance" />
         <Control @type="RoutingSlot" @id={{@id}} @name="kParamFXBus1Level" />
         <Control @type="RoutingSlot" @id={{@id}} @name="kParamFXBus2Level" />
       </div>

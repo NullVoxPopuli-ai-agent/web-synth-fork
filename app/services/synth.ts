@@ -2,7 +2,13 @@ import { tracked } from "@glimmer/tracking";
 import { registerDestructor } from "@ember/destroyable";
 import Service, { service } from "@ember/service";
 
-import { defaultTable, type LoadedSound, loadSound } from "#files/sounds.ts";
+import {
+  defaultTable,
+  embeddedTable,
+  type LoadedSound,
+  loadInstrument,
+  loadSound,
+} from "#files/sounds.ts";
 import { soundId } from "#serum/compile.ts";
 import { type FileReference, isDefaultTable } from "#serum/document.ts";
 import processorUrl from "#synth/processor.ts?worker&url";
@@ -18,6 +24,8 @@ const idle: EngineStatus = {
   targets: new Int32Array(0),
   positions: new Float32Array(0),
   peak: 0,
+  arpPosition: -1,
+  clipPositions: new Float32Array(12).fill(-1),
 };
 
 /** The audio engine, which runs on its own thread, and the sound files that it uses */
@@ -139,6 +147,12 @@ export default class SynthService extends Service {
 
   async #load(file: FileReference, missing: FileReference[]) {
     try {
+      if (file.samples) return embeddedTable(file.samples);
+
+      if (file.sfz) {
+        return await loadInstrument(file.sfz, (path) => this.files.findNext(file.path, path));
+      }
+
       const found = await this.files.find(file.path);
 
       if (found) {
@@ -161,15 +175,21 @@ export default class SynthService extends Service {
     this.sounds = new Map([...this.sounds].filter(([id]) => !ids.has(id)));
   }
 
-  press = (note: number, velocity = 0.8) => {
+  /** `channel` is only there for a note of an MPE controller */
+  press = (note: number, velocity = 0.8, channel = 0) => {
     this.resume();
     this.held = new Set([...this.held, note]);
-    this.send({ type: "note-on", note, velocity });
+    this.send({ type: "note-on", note, velocity, channel });
   };
 
-  release = (note: number, velocity = 0.5) => {
+  release = (note: number, velocity = 0.5, channel = 0) => {
     this.held = new Set([...this.held].filter((other) => other !== note));
-    this.send({ type: "note-off", note, velocity });
+    this.send({ type: "note-off", note, velocity, channel });
+  };
+
+  toggleClip = (id: number) => {
+    this.resume();
+    this.send({ type: "clip", id });
   };
 
   setBend = (value: number) => {

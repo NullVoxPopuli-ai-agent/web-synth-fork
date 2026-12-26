@@ -19,7 +19,7 @@ export default [
     files: [
       "app/synth/**/*.ts",
       "app/serum/md5.ts",
-      "app/routes/index/{envelope-panel,filter-view,lfo-editor,sound-view}.gts",
+      "app/routes/index/{envelope-panel,filter-view,lfo-editor,path-editor,sound-view}.gts",
       "tests/**/*.ts",
     ],
     rules: { "@typescript-eslint/no-non-null-assertion": "off" },

@@ -2,7 +2,14 @@ import { cached, tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 
 import { asText, type CborMap, decodeCbor, encodeCbor, isMap } from "#serum/cbor.ts";
-import { compile, type Compiled, lfoCurve, writeCurve } from "#serum/compile.ts";
+import {
+  compile,
+  type Compiled,
+  lfoCurve,
+  lfoPath,
+  writeCurve,
+  writePath,
+} from "#serum/compile.ts";
 import { type SerumFile, writeSerumFile } from "#serum/container.ts";
 import {
   addEffect,
@@ -14,11 +21,13 @@ import {
   moveEffect,
   newPreset,
   readModSlots,
+  readScaleName,
   readValue,
   removeEffect,
   setImpulseFile,
   setOscillatorFile,
   writeModSlot,
+  writeScale,
   writeValue,
 } from "#serum/document.ts";
 import {
@@ -35,6 +44,8 @@ import {
 import type SynthService from "./synth.ts";
 import type { SoundInfo } from "#files/sounds.ts";
 import type { Curve } from "#synth/curve.ts";
+import type { Path } from "#synth/lfo-shape.ts";
+import type { NoteClip } from "#synth/sequence.ts";
 
 /** One setting of the preset, for a knob, a switch or a menu */
 export class Setting {
@@ -96,6 +107,12 @@ export class Setting {
 
   reset = () => this.set(this.initial);
 }
+
+const moduleOf = (state: CborMap, key: string): CborMap => {
+  const module = state[key];
+
+  return isMap(module) ? module : (state[key] = { plainParams: "default" });
+};
 
 /** These change which sound files the preset needs */
 const changesFiles = ({ type, name }: Setting) =>
@@ -251,13 +268,48 @@ export default class PatchService extends Service {
 
   setLfoCurve = (id: number, curve: Curve) =>
     this.#edit((state) => {
-      const key = `LFO${id}`;
-      const lfo = state[key];
-      const module: CborMap = isMap(lfo) ? lfo : (state[key] = { plainParams: "default" });
+      const module = moduleOf(state, `LFO${id}`);
       const old = isMap(module.curveData) ? module.curveData : {};
 
       module.curveData = { ...old, ...writeCurve(curve) };
     });
+
+  lfoPath(id: number): Path {
+    void this.revision;
+
+    return lfoPath(this.file.state, id);
+  }
+
+  setLfoPath = (id: number, path: Path) =>
+    this.#edit((state) => {
+      const module = moduleOf(state, `LFO${id}`);
+      const old = isMap(module.pathData) ? module.pathData : {};
+
+      module.pathData = { ...old, ...writePath(path) };
+    });
+
+  /** A drawn pattern of the arpeggiator, or a clip */
+  clip(type: "ArpClip" | "MidiClip", id: number): NoteClip {
+    const { arpPatterns, clips } = this.compiled.patch;
+
+    const clip = (type === "ArpClip" ? arpPatterns : clips)[id];
+
+    if (!clip) throw new Error(`No ${type} ${id}`);
+
+    return clip;
+  }
+
+  editClip = (type: "ArpClip" | "MidiClip", id: number, change: (module: CborMap) => void) =>
+    this.#edit((state) => change(moduleOf(state, `${type}${id}`)));
+
+  get scaleName() {
+    void this.revision;
+
+    return readScaleName(this.file.state);
+  }
+
+  setScale = (name: string, steps: readonly number[]) =>
+    this.#edit((state) => writeScale(state, name, steps));
 
   macroName(id: number) {
     void this.revision;
