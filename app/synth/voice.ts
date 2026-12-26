@@ -2,7 +2,8 @@ import { readTable } from "./curve.ts";
 import { levelGain } from "./effects/effect.ts";
 import { Envelope, type EnvelopeSettings, newEnvelopeSettings } from "./envelope.ts";
 import { Filter, newFilterSettings } from "./filter.ts";
-import { Lfo, LFO_MODES, type LfoSettings, syncedRate } from "./lfo.ts";
+import { Lfo, LFO_MODES, type LfoSettings, syncedRate, syncedSeconds } from "./lfo.ts";
+import { makeShape } from "./lfo-shape.ts";
 import { Noise, NOISE_TYPES } from "./noise.ts";
 import {
   type Modulators,
@@ -23,6 +24,7 @@ const SUB = 4;
 const SOUND_SOURCES = 5;
 const FILTERS = 2;
 const HISTORY = 2048;
+const POINT_BUSES = 16;
 
 const TO_FILTER = 1;
 const TO_DIRECT = 2;
@@ -71,6 +73,13 @@ export class Program {
       macros: many("Macro", 8),
       routing: many("RoutingSlot", SOUND_SOURCES + FILTERS),
       global: layout.module("Global", 0),
+      pointBuses: many("LFOPointModBus", POINT_BUSES),
+      voicePanel: layout.module("VoicePanel", 0),
+      arp: layout.module("Arp", 0),
+      arpSlots: many("ArpClip", 12),
+      clipPlayer: layout.module("ClipPlayer", 0),
+      clips: many("MidiClip", 12),
+      quantizer: layout.module("PitchQuantizer", 0),
     };
   }
 
@@ -98,6 +107,14 @@ function addInto(out: Pair, [left, right]: Pair, gain: number) {
   }
 }
 
+/** What the finger on a key does. Without an MPE controller, all notes share the first one. */
+export interface Expression {
+  bend: number;
+  x: number;
+  y: number;
+  z: number;
+}
+
 /** What a voice gets from the engine */
 export interface Performance {
   sampleRate: number;
@@ -107,6 +124,12 @@ export interface Performance {
   pressure: number;
   notePressure: Float32Array;
   activeVoices: number;
+  /** By MIDI channel, from 1. The one at 0 is for notes without a channel of their own. */
+  expressions: Expression[];
+  /** What clips do to the macros, 0 to 1, or -1 */
+  macros: Float32Array;
+  /** Counts the notes */
+  noteCount: number;
   /** The phase of each LFO in free mode, which runs on without notes */
   freePhases: Float64Array;
   sounds: Map<string, Sound>;
@@ -146,8 +169,8 @@ const lfoSettings: LfoSettings = {
   smooth: 0,
   phase: 0,
   direction: 0,
-  table: new Float32Array(2),
-  loopFrom: 1,
+  shape: makeShape({ xs: [0, 1], ys: [0, 0], bends: [0.5] }, 1),
+  buses: [],
 };
 
 const newOscillatorSettings = (unison: Unison): OscillatorSettings => ({
@@ -201,7 +224,7 @@ const newOscillatorSettings = (unison: Unison): OscillatorSettings => ({
   isReleased: false,
 });
 
-let alternate = 0;
+const randomStep = () => Math.floor(Math.random() * 8) / 7;
 
 /** One note: its oscillators, filters, envelopes and LFOs */
 export class Voice {
@@ -214,6 +237,8 @@ export class Voice {
   /** Counts up with each note, so the engine can find the oldest */
   startedAt = 0;
   index = 0;
+  /** The MIDI channel, for a note of an MPE controller, or 0 */
+  channel = 0;
 
   /** All settings, with the modulations of this note */
   values = new Float32Array(0);
@@ -222,6 +247,10 @@ export class Voice {
 
   #sampleRate: number;
   #sources = new Float32Array(SOURCE_COUNT);
+  #expression: Expression = { bend: 0, x: 0, y: 0, z: 0 };
+  #pointBuses = new Float32Array(POINT_BUSES);
+  /** For the source that is another random number for each modulation */
+  #randoms = new Float32Array(0);
   #sums = new Float64Array(0);
   /** What modulations add to the amounts of other modulations */
   #extra = new Float64Array(0);
@@ -244,6 +273,7 @@ export class Voice {
   #glideFrom = 60;
   #glideProgress = 1;
   #order = [0, 1, 2];
+  #mpeBendRange = 48;
 
   /** The last output of each source, for the oscillators that use it as a modulator */
   #raw: Record<string, Float32Array> = {
@@ -296,8 +326,12 @@ export class Voice {
 
   load(program: Program) {
     this.values = Float32Array.from(program.patch.values);
+    this.#mpeBendRange = program.patch.mpeBendRange;
     this.#sums = new Float64Array(program.targets.length);
     this.#extra = new Float64Array(program.patch.modulations.length);
+
+    if (this.#randoms.length !== program.patch.modulations.length)
+      this.#randoms = Float32Array.from(program.patch.modulations, randomStep);
   }
 
   /** Keeps the envelopes going, for the next note of a legato line */
@@ -323,17 +357,23 @@ export class Voice {
     this.#choke = 0;
     this.#startGlide(program, from ?? note, note);
 
-    alternate++;
+    const { noteCount } = performance;
+    const steps = Math.max(1, Math.round(values[ids.voicePanel.kParamVoiceCount!]!));
+    const step = noteCount % steps;
+
+    for (let i = 0; i < this.#randoms.length; i++) this.#randoms[i] = randomStep();
     sources[SOURCES.velocity] = readTable(patch.velocityCurve, velocity);
     sources[SOURCES.note] = readTable(patch.noteCurve, note / 127);
     sources[SOURCES.random1] = Math.random();
     sources[SOURCES.random2] = Math.random();
-    sources[SOURCES.randomSteps] = Math.floor(Math.random() * 8) / 7;
-    sources[SOURCES.alternate1] = alternate % 2;
-    sources[SOURCES.alternate2] = Math.floor(alternate / 2) % 2;
+    sources[SOURCES.alternate1] = noteCount % 2;
+    sources[SOURCES.alternate2] = 1 - (noteCount % 2);
+    for (let i = 0; i < 2; i++)
+      sources[SOURCES.voiceMod + i] =
+        values[ids.voicePanel[`kParamVoice${step + 1}Mod${i + 1}`]!]! / 100;
     sources[SOURCES.releaseVelocity] = 0;
     sources[SOURCES.fixed] = 1;
-    sources[SOURCES.voiceIndex] = this.index / 31;
+    sources[SOURCES.voiceIndex] = step / steps;
 
     this.#envelopes.forEach((envelope, i) => {
       envelope.start(isFresh ? values[ids.envelopes[i]!.kParamStart!]! : envelope.value);
@@ -560,6 +600,9 @@ export class Voice {
       );
     });
 
+    // these are from the block before, because the LFOs come first
+    ids.pointBuses.forEach((id, i) => (this.#pointBuses[i] = values[id.kParamValue!]!));
+
     this.lfos.forEach((lfo, i) => {
       const id = ids.lfos[i]!;
       const stored = values[id.kParamRate!]!;
@@ -577,27 +620,48 @@ export class Voice {
         : stored * (values[id.kParamRate10x!]! > 0.5 ? 10 : 1);
       lfoSettings.delay = values[id.kParamDelay!]!;
       lfoSettings.rise = values[id.kParamRise!]!;
+
+      if (isSynced) {
+        lfoSettings.delay = syncedSeconds(lfoSettings.delay, performance.bpm);
+        lfoSettings.rise = syncedSeconds(lfoSettings.rise, performance.bpm);
+      }
+
       lfoSettings.smooth = values[id.kParamSmooth!]! / 100;
       lfoSettings.phase = values[id.kParamPhase!]! / 360;
       lfoSettings.direction = values[id.kParamDirection!]!;
-      lfoSettings.table = patch.lfos[i]!.table;
-      lfoSettings.loopFrom = patch.lfos[i]!.loopFrom;
+      lfoSettings.shape = patch.lfos[i]!;
+      lfoSettings.buses = this.#pointBuses;
       sources[SOURCES.lfo + i] = lfo.advance(seconds, lfoSettings);
+      sources[SOURCES.lfoY + i] = lfo.second;
     });
 
     for (let i = 0; i < 8; i++) {
-      sources[SOURCES.macro + i] = values[ids.macros[i]!.kParamValue!]! / 100;
+      const moved = performance.macros[i]!;
+
+      sources[SOURCES.macro + i] = moved >= 0 ? moved : values[ids.macros[i]!.kParamValue!]! / 100;
     }
 
     sources[SOURCES.modWheel] = performance.modWheel;
     sources[SOURCES.pitchBend] = performance.bend;
     sources[SOURCES.aftertouch] = performance.pressure;
     sources[SOURCES.polyAftertouch] = performance.notePressure[this.note]!;
+
+    const expression = this.#expression;
+
+    // a finger that is off the key does not change the note that fades out
+    if (this.isHeld || this.isSustained || !this.isActive)
+      Object.assign(expression, performance.expressions[this.channel]);
+
+    sources[SOURCES.expressionX] = expression.x;
+    sources[SOURCES.expressionY] = expression.y;
     sources[SOURCES.expressionZ] = Math.max(
+      expression.z,
       performance.pressure,
       performance.notePressure[this.note]!,
     );
-    sources[SOURCES.activeVoices] = performance.activeVoices / 32;
+    if (this.channel > 0) sources[SOURCES.aftertouch] = sources[SOURCES.expressionZ]!;
+    sources[SOURCES.activeVoices] =
+      performance.activeVoices / Math.max(1, values[ids.global.kParamPolyCount!]!);
     sources[SOURCES.noise] = this.#raw.noise![BLOCK - 1]!;
     for (let i = 0; i < 3; i++) sources[SOURCES.oscillator + i] = this.#raw[i]![BLOCK - 1]!;
     sources[SOURCES.sub] = this.#raw.sub![BLOCK - 1]!;
@@ -609,7 +673,7 @@ export class Voice {
 
     for (let i = 0; i < patch.modulations.length; i++) {
       const modulation = patch.modulations[i]!;
-      const value = this.#valueOf(modulation, modulation.amount + this.#extra[i]!);
+      const value = this.#valueOf(modulation, modulation.amount + this.#extra[i]!, i);
 
       if (modulation.target >= 0) this.#sums[slots[i]!]! += value;
       // the amount goes from -1 to 1, so its knob covers 2
@@ -624,13 +688,16 @@ export class Voice {
     }
   }
 
-  #valueOf({ source, aux, isBipolar }: Modulation, amount: number) {
-    const value = this.#sources[source] ?? 0;
+  #valueOf({ source, aux, isBipolar }: Modulation, amount: number, place: number) {
+    const value =
+      source === SOURCES.randomSteps ? this.#randoms[place]! : (this.#sources[source] ?? 0);
     const scale = aux ? (this.#sources[aux] ?? 0) : 1;
     // these go below 0 by themselves
     const isCentered =
       source === SOURCES.pitchBend ||
       source === SOURCES.noise ||
+      source === SOURCES.voiceMod ||
+      source === SOURCES.voiceMod + 1 ||
       (source >= SOURCES.oscillator && source < SOURCES.activeVoices);
 
     return amount * scale * (isBipolar ? (isCentered ? value / 2 : value - 0.5) : value);
@@ -759,9 +826,11 @@ export class Voice {
       values[id.kParamPitch!]! +
       values[id.kParamCoarsePit!]! +
       values[id.kParamFine!]! / 100 +
-      values[global.kParamMasterTuning!]! +
+      (values[global.kParamMasterTuning!]! - 0.5) * 128 +
       values[global.kParamTranspose!]! +
-      (values[id.kParamPitchBendTrack!]! > 0.5 ? Math.abs(bend) * range : 0)
+      (values[id.kParamPitchBendTrack!]! > 0.5
+        ? Math.abs(bend) * range + this.#expression.bend * this.#mpeBendRange
+        : 0)
     );
   }
 
@@ -1007,7 +1076,8 @@ export class Voice {
     if (target === TO_FILTER) {
       const hasFirst = values[ids.filters[0]!.kParamEnable!]! > 0.5;
       const hasSecond = values[ids.filters[1]!.kParamEnable!]! > 0.5;
-      const balance = values[routing.wsFilterBalance!]! / 100;
+      // from only the first filter at -100% to only the second at 100%
+      const balance = (values[routing.kParamFilterBalance!]! + 100) / 200;
       const second = hasSecond ? (hasFirst ? balance : 1) : 0;
 
       addInto(filterInput[0], scaled, 1 - second);

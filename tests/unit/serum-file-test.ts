@@ -1,7 +1,7 @@
 import { module, test } from "qunit";
 
 import { STARTERS } from "#presets/starters.ts";
-import { decodeCbor, encodeCbor } from "#serum/cbor.ts";
+import { type CborMap, decodeCbor, encodeCbor } from "#serum/cbor.ts";
 import { compile } from "#serum/compile.ts";
 import { readSerumFile, writeSerumFile } from "#serum/container.ts";
 import {
@@ -10,9 +10,11 @@ import {
   forSerum,
   moveEffect,
   newPreset,
+  oscillatorFile,
   readModSlots,
   readValue,
   removeEffect,
+  setOscillatorFile,
   writeModSlot,
   writeValue,
 } from "#serum/document.ts";
@@ -80,20 +82,23 @@ module("Unit | Serum files", function () {
 
     state.VoiceFilter0 = { plainParams: { kParamType: "FutureFilter", kParamNew: 1 } };
     state.ModSlot0 = {
-      source: [41, 0],
+      source: [61, 0],
       destModuleTypeString: "Oscillator",
       destModuleID: 0,
       destModuleParamName: "kParamPan",
       plainParams: { kParamAmount: 50 },
     };
-    state.ArpClip0 = { clip: { notes: [1] }, plainParams: "default" };
+    state.MidiClip0 = {
+      clip: { notes: [{ noteNum: 60, expressionEvents: [{ timeStamps: [0], values: [1] }] }] },
+      plainParams: "default",
+    };
 
     const before = encodeCbor(state);
     const { report } = compile(state);
 
     assert.deepEqual(report.settings, ['Filter 1: Type "FutureFilter"', "Filter 1: New"]);
-    assert.deepEqual(report.modulations, ["Source 41 to Osc A Pan"]);
-    assert.deepEqual(report.parts, ["Serum's arpeggiator patterns"]);
+    assert.deepEqual(report.modulations, ["Source 61 to Osc A Pan"]);
+    assert.deepEqual(report.parts, ["Bends and fades of single notes inside of clips"]);
     assert.deepEqual(encodeCbor(state), before);
   });
 
@@ -121,11 +126,32 @@ module("Unit | Serum files", function () {
     );
   });
 
+  test("wavetables and instruments are found under the names that Serum uses", function (assert) {
+    const { state } = newPreset();
+    const osc = state.Oscillator0 as Record<string, CborMap>;
+
+    writeValue(state, "Oscillator", 0, "kParamType", 2);
+    osc.SampleOsc0!.samplePathRelative = "Factory/One.flac";
+    assert.deepEqual(oscillatorFile(state, 0), { kind: "sample", path: "Factory/One.flac" });
+
+    writeValue(state, "Oscillator", 0, "kParamType", 1);
+    osc.MultiSampleOsc0!.sfzPathRelative = "Factory/Keys/Piano.sfz";
+    assert.strictEqual(oscillatorFile(state, 0)?.path, "Factory/Keys/Piano.sfz");
+
+    writeValue(state, "Oscillator", 0, "kParamType", 0);
+    osc.WTOsc0!.embeddedWTData = Array.from({ length: 2048 }, (_, i) => i / 2048);
+    assert.strictEqual(oscillatorFile(state, 0)?.samples?.length, 2048);
+
+    setOscillatorFile(state, 0, "Own.wav", { frames: 2048, channels: 1, sampleRate: 44100 });
+    assert.deepEqual(oscillatorFile(state, 0), { kind: "wavetable", path: "Own.wav" });
+  });
+
   test("an export has nothing that only this app knows", function (assert) {
     const { state } = newPreset();
 
-    writeValue(state, "wsArp", 0, "kParamEnable", 1);
-    writeValue(state, "RoutingSlot", 0, "wsFilterBalance", 50);
+    // from before this app played Serum's own arpeggiator
+    state.wsArp0 = { plainParams: { kParamEnable: 1 } };
+    state.RoutingSlot0 = { plainParams: { wsFilterBalance: 50 } };
     writeValue(state, "Oscillator", 0, "kParamLoopMode", 1);
     writeValue(state, "Oscillator", 0, "kParamVolume", 0.5);
     forSerum(state);

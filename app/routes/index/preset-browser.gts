@@ -3,13 +3,14 @@ import { cached, tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 
 import DeleteSvg from "@material-symbols/svg-600/outlined/delete.svg";
-import FolderSvg from "@material-symbols/svg-600/outlined/folder_open.svg";
 import { Button } from "nvp.ui/button";
 import { FileDrop } from "nvp.ui/file-drop";
 import { StatusBar } from "nvp.ui/status-bar";
 
 import { Icon } from "#components/icon.gts";
-import { fromFiles, pickFolder } from "#utils/upload.ts";
+import { fromFiles } from "#utils/upload.ts";
+
+import { FolderPicker } from "./folder-picker.gts";
 
 import type FilesService from "#services/files.ts";
 import type { UploadedFile } from "#services/files.ts";
@@ -79,14 +80,7 @@ export class PresetBrowser extends Component {
 
   addFiles = (files: File[]) => this.#add(fromFiles(files));
 
-  addFolder = async (event: Event) => {
-    if (!(event.target instanceof HTMLInputElement)) return;
-
-    const uploads = fromFiles(event.target.files ?? []);
-
-    event.target.value = "";
-    await this.#add(uploads);
-  };
+  addFolder = (files: UploadedFile[]) => this.#add(files);
 
   async #add(uploads: UploadedFile[]) {
     if (uploads.length === 0) return;
@@ -111,23 +105,7 @@ export class PresetBrowser extends Component {
         <FileDrop @accept=".SerumPreset,.serumpreset" @multiple={{true}} @onFiles={{this.addFiles}}>
           Drop Serum 2 presets here, or click to choose them
         </FileDrop>
-        <div class="folder">
-          <label class="pick">
-            <Icon @svg={{FolderSvg}} />
-            Add your Serum 2 folder
-            <input
-              type="file"
-              multiple
-              data-test-folder
-              {{pickFolder}}
-              {{on "change" this.addFolder}}
-            />
-          </label>
-          <p>
-            Presets only have the names of their wavetables and samples. They are in the folder
-            <code>Xfer Records/Serum 2 Presets</code>. Everything stays in this browser.
-          </p>
-        </div>
+        <FolderPicker @onFiles={{this.addFolder}} />
       </div>
 
       {{#if this.isBusy}}
@@ -211,43 +189,6 @@ export class PresetBrowser extends Component {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 1rem;
-      }
-
-      .folder {
-        display: grid;
-        gap: 0.4rem;
-        align-content: start;
-      }
-
-      .folder p {
-        margin: 0;
-        font-size: 0.8rem;
-        color: #9fb2d9;
-      }
-
-      .pick {
-        position: relative;
-        display: inline-flex;
-        gap: 0.5rem;
-        align-items: center;
-        justify-self: start;
-        padding: 0.35rem 0.8rem;
-        color: #041018;
-        cursor: pointer;
-        background: var(--app-accent);
-        border-radius: 0.3rem;
-      }
-
-      .pick:focus-within {
-        outline: 2px solid var(--app-accent-2);
-        outline-offset: 2px;
-      }
-
-      .pick input {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        opacity: 0;
       }
 
       input[type="search"] {

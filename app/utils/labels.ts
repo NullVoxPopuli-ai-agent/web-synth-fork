@@ -1,5 +1,6 @@
 import { cutoffHz } from "#synth/filter.ts";
 import { syncedRateLabel } from "#synth/lfo.ts";
+import { arpStep, clipSpeed } from "#synth/sequence.ts";
 
 import type { Setting } from "#services/patch.ts";
 
@@ -11,11 +12,36 @@ const NUMBERED: Record<string, readonly string[]> = {
   "FXChorus.kParamFiltMode": ["Low-pass", "High-pass"],
   "FXEQ.kParamType1": ["Shelf", "Peak", "Cut"],
   "FXEQ.kParamType2": ["Shelf", "Peak", "Cut"],
+  "Global.kParamSwingDiv": ["1/2", "1/4", "1/8", "1/16", "1/32", "1/64", "1/128"],
+  "PitchQuantizer.kParamKey": [
+    ...["No scale", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"],
+  ],
+  "ArpClip.kParamRetrigRate": [
+    ...["1/16", "1/8", "1/4", "1/2", "1/2", "1 bar", "2 bars", "4 bars", "8 bars"],
+  ],
+  "MidiClip.kParamLaunchQuantize": [
+    ...["At once", "8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/2 triplet", "1/4"],
+    ...["1/4 triplet", "1/8", "1/8 triplet", "1/16", "1/16 triplet", "1/32"],
+  ],
   "Global.kParamFXBus1Dest": ["Main", "Bus 2", "Direct"],
   "Global.kParamFXBus2Dest": ["Main", "Main", "Direct"],
 };
 
 const NAMED: Record<string, string> = {
+  UpAndDown: "Up + down",
+  DownAndUp: "Down + up",
+  UpDown: "Up/down",
+  DownUp: "Down/up",
+  ThumbUD: "Thumb up/down",
+  PinkyUD: "Pinky up/down",
+  ConvAndDiv: "Converge + diverge",
+  Rand: "Random",
+  RandNoDup: "Random, no repeat",
+  RandDrift: "Random drift",
+  RandOnce: "Random once",
+  RandomNoDup: "Random, no repeat",
+  NewOnly: "New keys only",
+  ChordNew: "Chord, new keys only",
   kOsc_WT: "Wavetable",
   kOsc_MultiSample: "Multisample",
   kOsc_Sample: "Sample",
@@ -82,10 +108,30 @@ const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", 
 /** Middle C is C4 */
 export const noteName = (midi: number) => `${NOTE_NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
 
+/** The length of a step of the arpeggiator, from its beats */
+export function stepName(beats: number) {
+  for (const [suffix, feel] of [
+    ["", 1],
+    [" dotted", 1.5],
+    [" triplet", 2 / 3],
+  ] as const) {
+    const part = (4 * feel) / beats;
+
+    if (part >= 1 && Math.abs(Math.log2(part) - Math.round(Math.log2(part))) < 1e-6)
+      return part < 1.5 ? `1 bar${suffix}` : `1/${Math.round(part)}${suffix}`;
+  }
+
+  return `${beats} beats`;
+}
+
 export function valueLabel({ type, name, spec }: Setting, value: number, isSynced = false) {
   if (type === "LFO" && name === "kParamRate" && isSynced) return syncedRateLabel(value);
   if (name === "kParamFreq" && /Filter|Distortion/.test(type)) return hertz(cutoffHz(value));
-  if (/KeyZone/.test(name)) return noteName(value);
+  if (/KeyZone|PhantomNote/.test(name)) return noteName(Math.round(value));
+  if (type === "ArpClip" && name === "kParamRate") return stepName(arpStep(value, false, false));
+  if (type === "MidiClip" && name === "kParamRate")
+    return `${Number(clipSpeed(value, false, false).toPrecision(3))}x`;
+  if (name === "kParamMasterTuning") return `${round((value - 0.5) * 128, 1)} st`;
 
   switch (spec.unit) {
     case "s":

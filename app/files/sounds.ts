@@ -74,7 +74,7 @@ export async function loadSound(
   };
 }
 
-async function loadInstrument(
+export async function loadInstrument(
   text: string,
   find: (path: string) => Promise<Blob | undefined>,
 ): Promise<LoadedSound> {
@@ -107,6 +107,12 @@ async function loadInstrument(
 
   return { sound: { kind: "zones", zones }, info: { frames: 0, channels: 2, sampleRate: 44100 } };
 }
+
+/** A wavetable that is in the preset file itself */
+export const embeddedTable = (samples: Float32Array): LoadedSound => ({
+  sound: { kind: "wavetable", wavetable: buildWavetable(samples) },
+  info: { frames: samples.length, channels: 1, sampleRate: 44100 },
+});
 
 let shapes: LoadedSound | undefined;
 

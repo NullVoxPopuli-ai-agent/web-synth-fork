@@ -33,7 +33,6 @@ function make({
 }: Recipe): SerumFile {
   const file = newPreset(name);
   const { state } = file;
-  const counts = new Map<string, number>();
 
   const write = (type: ModuleType, id: number, values: Values) => {
     const specs: Specs = MODULES[type];
@@ -52,13 +51,10 @@ function make({
     write(type, id, values);
   }
 
-  for (const [effect, values] of effects) {
-    const id = counts.get(effect) ?? 0;
-
-    counts.set(effect, id + 1);
+  effects.forEach(([effect, values], slot) => {
     addEffect(state, 0, effect);
-    write(effect, id, values);
-  }
+    write(effect, slot, values);
+  });
 
   for (const [source, target, setting, amount] of modulations) {
     writeModSlot(state, {
@@ -116,7 +112,7 @@ const RECIPES: Recipe[] = [
     ],
     modulations: [
       [macro, "VoiceFilter 0", "kParamFreq", -60],
-      [macro + 1, "FXReverb 0", "kParamWet", 50],
+      [macro + 1, "FXReverb 2", "kParamWet", 50],
       [modWheel, "Oscillator 0", "kParamDetune", 30],
     ],
     macros: ["Close", "Space"],
@@ -241,7 +237,8 @@ const RECIPES: Recipe[] = [
       },
       "Env 0": { kParamDecay: 0.5, kParamSustain: 0, kParamRelease: 0.2 },
       "Env 1": { kParamDecay: 0.22, kParamSustain: 0, kParamRelease: 0.15 },
-      wsArp: { kParamEnable: true, octaves: 2, shape: "Up-down" },
+      "Arp 0": { kParamEnabled: true },
+      "ArpClip 0": { kParamShape: "UpDown", kParamTransposeRange: 1, kParamGate: 50 },
     },
     effects: [
       ["FXDelay", { kParamWet: 30 }],

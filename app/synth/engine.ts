@@ -1,12 +1,16 @@
-import { Arp } from "./arp.ts";
+import { Arp, type ArpSettings, type Player } from "./arp.ts";
+import { ClipPlayer, type ClipSettings } from "./clips.ts";
 import { Rack } from "./effects/rack.ts";
 import { syncedRate } from "./lfo.ts";
-import { Layout, toKnob } from "./params.ts";
+import { effectId, Layout, toKnob } from "./params.ts";
+import { toScale } from "./scales.ts";
+import { swingBeat } from "./sequence.ts";
 import { newPair, type Pair, type Performance, Program, Voice } from "./voice.ts";
 import { BLOCK } from "./warp.ts";
 
 import type { EffectContext } from "./effects/effect.ts";
 import type { EngineStatus, Patch, Sound, ToEngine } from "./patch.ts";
+import type { ClipLane } from "./sequence.ts";
 
 const MAX_VOICES = 32;
 /** For the notes that fade out to make room */
@@ -15,10 +19,20 @@ const SPARE_VOICES = 8;
 const TO_OTHER_BUS = 1;
 const TO_DIRECT = 2;
 
+/** Octave -2, in which the keys start clips or choose the arpeggiator, has the notes 0 to 11 */
+const LOWEST_OCTAVE = -2;
+
 interface Key {
   note: number;
   velocity: number;
+  channel: number;
 }
+
+/** Where a key went that is down, so that its end goes to the same place */
+type Input =
+  | { to: "voices" | "arp" | "both"; note: number }
+  | { to: "clip"; note: number }
+  | { to: "nothing" };
 
 /** Leaves normal levels alone, and rounds off what the speakers would clip */
 function limit(x: number) {
@@ -41,6 +55,13 @@ export class Engine {
   #context: EffectContext;
   #performance: Performance;
   #arp: Arp;
+  #arpSettings: ArpSettings | undefined;
+  #clips: ClipPlayer;
+  #clipSettings: ClipSettings | undefined;
+  /** By channel and note, as they came in */
+  #inputs = new Map<number, Input>();
+  /** Beats since the first note after a silence. There is no song, so this is the clock. */
+  #beat = 0;
 
   /** The keys that are down, oldest first */
   #keys: Key[] = [];
@@ -68,13 +89,41 @@ export class Engine {
       pressure: 0,
       notePressure: new Float32Array(128),
       activeVoices: 0,
+      expressions: Array.from({ length: 17 }, () => ({ bend: 0, x: 0, y: 0, z: 0 })),
+      macros: new Float32Array(8).fill(-1),
+      noteCount: 0,
       freePhases: new Float64Array(10),
       sounds: new Map<string, Sound>(),
       main: newPair(),
       buses: [newPair(), newPair()],
       direct: newPair(),
     };
-    this.#arp = new Arp({ press: this.#press, release: (note) => this.#release(note, 0.5) });
+    this.#arp = new Arp({
+      press: (note, velocity) => {
+        const played = this.#toScale(note);
+
+        this.#press(played, velocity);
+
+        return played;
+      },
+      release: (note) => this.#release(note, 0.5),
+    });
+
+    const forClips: Player = {
+      press: (note, velocity) => {
+        const played = this.#toScale(note);
+
+        this.#pressArpOrVoice(played, velocity);
+
+        return played;
+      },
+      release: (note) => {
+        this.#arp.release(note);
+        this.#release(note, 0.5);
+      },
+    };
+
+    this.#clips = new ClipPlayer(forClips, this.#moveControl);
   }
 
   handle(message: ToEngine) {
@@ -97,11 +146,24 @@ export class Engine {
 
         break;
       case "note-on":
-        this.noteOn(message.note, message.velocity);
+        this.noteOn(message.note, message.velocity, message.channel);
 
         break;
       case "note-off":
-        this.noteOff(message.note, message.velocity);
+        this.noteOff(message.note, message.velocity, message.channel);
+
+        break;
+      case "expression": {
+        const expression = this.#performance.expressions[message.channel];
+
+        if (expression) expression[message.axis] = message.value;
+
+        break;
+      }
+      case "clip":
+        if (!this.#clipSettings) break;
+        this.#wake();
+        this.#clips.toggle(message.id, this.#songBeat(), this.#clipSettings);
 
         break;
       case "sustain":
@@ -141,7 +203,25 @@ export class Engine {
 
     if (patch.values.length !== this.#layout.size) throw new Error("The patch does not fit");
 
+    if (isNew) this.stop();
     this.#program = new Program(this.#layout, patch);
+
+    const { ids } = this.#program;
+
+    this.#arpSettings = {
+      values: this.#leader.values,
+      shared: ids.arp,
+      slot: ids.arpSlots[0]!,
+      pattern: patch.arpPatterns[0],
+      isLatched: false,
+      bpm: this.#performance.bpm,
+    };
+    this.#clipSettings = {
+      values: this.#leader.values,
+      shared: ids.clipPlayer,
+      slots: ids.clips,
+      clips: patch.clips,
+    };
     for (const voice of this.#voices) voice.load(this.#program);
     if (isNew) this.#performance.modWheel = this.#read("kParamModWheel") / 100;
     this.#updateRacks();
@@ -158,17 +238,16 @@ export class Engine {
     if (!program) return;
 
     const { layout, patch } = program;
-    const counts = new Map<string, number>();
 
     patch.racks.forEach((names, rack) => {
-      const items = names.map((name) => {
-        const id = counts.get(name) ?? 0;
+      const items = names.flatMap((name, slot) => {
+        if (!name) return [];
+
+        const id = effectId(rack, slot);
         const settings = layout.module(name, id);
         const impulseId = name === "FXConv" ? patch.impulses[id] : undefined;
         const impulse =
           impulseId === undefined ? undefined : this.#performance.sounds.get(impulseId);
-
-        counts.set(name, id + 1);
 
         return {
           name,
@@ -189,27 +268,182 @@ export class Engine {
     return this.#leader.values[this.#program!.ids.global[name]!]!;
   }
 
-  #readArp(name: string) {
-    return this.#leader.values[this.#layout!.at("wsArp", 0, name)]!;
+  #isOn(ids: Record<string, number>, name: string) {
+    return this.#leader.values[ids[name]!]! > 0.5;
   }
 
-  noteOn(note: number, velocity: number) {
-    if (!this.#program) return;
+  #toScale(note: number) {
+    const { ids, patch } = this.#program!;
+    const key = Math.round(this.#leader.values[ids.quantizer.kParamKey!]!);
 
-    if (this.#readArp("kParamEnable") > 0.5) {
-      this.#arp.press(note, velocity, this.#readArp("hold") > 0.5);
-    } else {
-      this.#press(note, velocity);
+    return toScale(note, key, patch.scale);
+  }
+
+  /** What the arpeggiator needs to know now: the settings of its slot, with their modulations */
+  #readArp() {
+    const { ids, patch } = this.#program!;
+    const settings = this.#arpSettings!;
+    const { values } = this.#leader;
+    const slot = Math.round(values[ids.arp.kParamActiveClipID!]!);
+
+    settings.values = values;
+    settings.slot = ids.arpSlots[slot]!;
+    settings.pattern = patch.arpPatterns[slot];
+    settings.isLatched = this.#read("kParamNoteLatch") > 0.5;
+    settings.bpm = this.#performance.bpm;
+
+    return settings;
+  }
+
+  #readClips() {
+    const settings = this.#clipSettings!;
+
+    settings.values = this.#leader.values;
+
+    return settings;
+  }
+
+  /** In a silence, the next note is the first beat */
+  #wake() {
+    if (!this.#arp.isActive && !this.#clips.isActive) this.#beat = 0;
+  }
+
+  /** The beat, with the swing */
+  #songBeat() {
+    const swing = this.#read("kParamSwing");
+
+    return swingBeat(this.#beat, swing, 2 ** (1 - Math.round(this.#read("kParamSwingDiv"))));
+  }
+
+  /** The keys of one octave are the buttons of the clips, or of the arpeggiator */
+  #slotAt(note: number, ids: Record<string, number>) {
+    const octave = this.#leader.values[ids.kParamMidiSelectOctave!]!;
+    const slot = note - (octave - LOWEST_OCTAVE) * 12;
+
+    return slot >= 0 && slot < 12 ? slot : undefined;
+  }
+
+  noteOn(note: number, velocity: number, channel = 0) {
+    const program = this.#program;
+
+    if (!program) return;
+
+    this.#wake();
+    this.#inputs.set(channel * 128 + note, this.#route(program, note, velocity, channel));
+  }
+
+  #route({ ids }: Program, note: number, velocity: number, channel: number): Input {
+    const { values } = this.#leader;
+
+    if (this.#isOn(ids.clipPlayer, "kParamEnabled")) {
+      const slot = this.#slotAt(note, ids.clipPlayer);
+      const clips = this.#readClips();
+      const beat = this.#songBeat();
+
+      if (slot !== undefined) {
+        this.#clips.launch({ id: slot, beat, velocity, key: note }, clips);
+
+        return { to: "clip", note };
+      }
+
+      const id = Math.round(values[ids.clipPlayer.kParamSpanKeyboardClip!]!);
+      const spanned = ids.clips[id];
+
+      if (spanned && values[spanned.kParamSpanKeyboardMode!]! > 0.5) {
+        this.#clips.launch({ id, beat, velocity, key: note }, clips);
+
+        return { to: "clip", note };
+      }
     }
+
+    if (this.#isOn(ids.arp, "kParamEnabled")) {
+      const slot = this.#slotAt(note, ids.arp);
+
+      if (slot !== undefined) {
+        this.#change(ids.arp.kParamActiveClipID!, slot);
+        if (this.#isOn(ids.arpSlots[slot]!, "kParamLaunchRetrig")) this.#arp.restart();
+
+        return { to: "nothing" };
+      }
+    }
+
+    const played = this.#toScale(note);
+
+    return { to: this.#pressArpOrVoice(played, velocity, channel), note: played };
   }
 
-  noteOff(note: number, velocity = 0.5) {
-    if (!this.#program) return;
-    this.#arp.release(note, this.#readArp("hold") > 0.5);
-    this.#release(note, velocity);
+  #pressArpOrVoice(note: number, velocity: number, channel = 0) {
+    const { ids } = this.#program!;
+    const { values } = this.#leader;
+    const isForArp =
+      this.#isOn(ids.arp, "kParamEnabled") &&
+      note >= values[ids.arp.kParamKeyZoneMin!]! &&
+      note <= values[ids.arp.kParamKeyZoneMax!]!;
+
+    if (!isForArp) {
+      this.#press(note, velocity, channel);
+
+      return "voices";
+    }
+
+    const settings = this.#readArp();
+
+    this.#arp.press(note, velocity, settings);
+    if (!this.#isOn(settings.slot, "kParamThru")) return "arp";
+    this.#press(note, velocity, channel);
+
+    return "both";
   }
 
-  #press = (note: number, velocity: number) => {
+  noteOff(note: number, velocity = 0.5, channel = 0) {
+    const key = channel * 128 + note;
+    const input = this.#inputs.get(key);
+
+    if (!this.#program || !input) return;
+    this.#inputs.delete(key);
+
+    if (input.to === "nothing") return;
+
+    if (input.to === "clip") {
+      this.#clips.release(input.note, this.#readClips());
+
+      return;
+    }
+
+    // the scale can put two keys on one note, and that goes on until both are up
+    for (const other of this.#inputs.values()) {
+      if (other.to === input.to && other.note === input.note) return;
+    }
+
+    if (input.to !== "voices") this.#arp.release(input.note);
+    if (input.to !== "arp") this.#release(input.note, velocity);
+  }
+
+  /** What a clip does to a control, or undefined when it lets go */
+  #moveControl = ({ target, id }: ClipLane, value: number | undefined) => {
+    const performance = this.#performance;
+
+    switch (target) {
+      case "macro":
+        performance.macros[id] = value ?? -1;
+
+        break;
+      case "mod-wheel":
+        if (value !== undefined) performance.modWheel = value;
+
+        break;
+      case "bend":
+        performance.bend = value === undefined ? 0 : value * 2 - 1;
+
+        break;
+      case "pressure":
+        performance.pressure = value ?? 0;
+
+        break;
+    }
+  };
+
+  #press = (note: number, velocity: number, channel = 0) => {
     const program = this.#program!;
     const isMono = this.#read("kParamMonoToggle") > 0.5;
     const isOverlapping = this.#keys.length > 0;
@@ -218,7 +452,7 @@ export class Engine {
       (isOverlapping || this.#read("kParamPortaAlways") > 0.5);
     const from = glides ? this.#lastNote : undefined;
 
-    this.#keys = [...this.#keys.filter((key) => key.note !== note), { note, velocity }];
+    this.#keys = [...this.#keys.filter((key) => key.note !== note), { note, velocity, channel }];
     this.#lastNote = note;
 
     if (!this.#voices.some(({ isActive }) => isActive)) {
@@ -229,6 +463,7 @@ export class Engine {
       const current = this.#voices.find(({ isActive, isHeld }) => isActive && isHeld);
 
       if (current && isOverlapping && this.#read("kParamLegato") > 0.5) {
+        current.channel = channel;
         current.glideTo(program, note, velocity);
 
         return;
@@ -239,7 +474,7 @@ export class Engine {
       this.#makeRoom(note);
     }
 
-    this.#start(note, velocity, from);
+    this.#start(note, velocity, channel, from);
   };
 
   #makeRoom(note: number) {
@@ -260,7 +495,7 @@ export class Engine {
     for (const voice of left.slice(0, extra)) voice.choke();
   }
 
-  #start(note: number, velocity: number, from?: number) {
+  #start(note: number, velocity: number, channel: number, from?: number) {
     const free = this.#voices.find(({ isActive }) => !isActive);
     const voice =
       free ?? this.#voices.reduce((oldest, v) => (v.startedAt < oldest.startedAt ? v : oldest));
@@ -269,6 +504,8 @@ export class Engine {
     // the last note left its modulations behind
     voice.load(this.#program!);
     voice.startedAt = ++this.#started;
+    voice.channel = channel;
+    this.#performance.noteCount++;
     this.#leader = voice;
     voice.start(this.#program!, this.#performance, note, velocity, from);
   }
@@ -289,10 +526,11 @@ export class Engine {
       this.#lastNote = next.note;
 
       if (current && this.#read("kParamLegato") > 0.5) {
+        current.channel = next.channel;
         current.glideTo(this.#program!, next.note, next.velocity);
       } else {
         for (const voice of this.#voices) if (voice.isActive) voice.choke();
-        this.#start(next.note, next.velocity, note);
+        this.#start(next.note, next.velocity, next.channel, note);
       }
 
       return;
@@ -311,15 +549,25 @@ export class Engine {
   }
 
   #sustain(isDown: boolean) {
+    const { arp } = this.#program?.ids ?? {};
+
+    this.#arp.sustain(isDown);
+
+    // with the arpeggiator on, the pedal is only for its latch
+    if (isDown && arp && this.#isOn(arp, "kParamEnabled")) return;
+
     this.#isPedalDown = isDown;
     if (isDown) return;
     for (const voice of this.#voices) if (voice.isSustained) voice.release(0.5);
   }
 
   stop() {
+    if (this.#clipSettings) this.#clips.stop(this.#clipSettings);
+    this.#arp.stop();
+    this.#arp.sustain(false);
+    this.#inputs.clear();
     this.#keys = [];
     this.#isPedalDown = false;
-    this.#arp.stop();
     for (const voice of this.#voices) if (voice.isActive) voice.choke();
   }
 
@@ -359,10 +607,7 @@ export class Engine {
 
     for (const pair of [main, ...buses, direct]) for (const samples of pair) samples.fill(0);
 
-    if (this.#readArp("kParamEnable") > 0.5) {
-      this.#arp.advance(seconds, performance.bpm, program.layout, this.#leader.values);
-    }
-
+    this.#playSequences(program, seconds);
     this.#moveFreeLfos(program, seconds);
     performance.activeVoices = 0;
     for (const voice of this.#voices) if (voice.isActive) performance.activeVoices++;
@@ -384,6 +629,19 @@ export class Engine {
       outR[i] = Number.isFinite(r) ? limit(r) : 0;
       this.#peak = Math.max(this.#peak, Math.abs(outL[i]!), Math.abs(outR[i]!));
     }
+  }
+
+  #playSequences({ ids }: Program, seconds: number) {
+    const { bpm } = this.#performance;
+    const before = this.#songBeat();
+
+    this.#beat += (seconds * bpm) / 60;
+
+    const beats = Math.max(0, this.#songBeat() - before);
+
+    this.#clips.advance(beats, bpm, this.#readClips());
+    if (this.#isOn(ids.arp, "kParamEnabled")) this.#arp.advance(beats, this.#readArp());
+    else this.#arp.stop();
   }
 
   #mixBuses() {
@@ -435,6 +693,8 @@ export class Engine {
         toKnob(program!.layout.specs[target]!, this.#leader.values[target]!),
       ),
       peak,
+      arpPosition: this.#arp.position,
+      clipPositions: this.#clips.positions(),
     };
   }
 }

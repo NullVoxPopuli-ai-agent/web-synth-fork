@@ -1,4 +1,5 @@
 import { type Curve, curveTable } from "../synth/curve.ts";
+import { makeShape, type Path, type PointMove } from "../synth/lfo-shape.ts";
 import {
   EFFECT_LABELS,
   EFFECT_NAMES,
@@ -8,8 +9,10 @@ import {
   type ModuleType,
 } from "../synth/params.ts";
 import { type Modulation, type Patch, SOURCE_NAMES } from "../synth/patch.ts";
+import { scaleMoves } from "../synth/scales.ts";
 import { isUnknownWarp } from "../synth/warp.ts";
 import { type CborMap, type CborValue, isMap } from "./cbor.ts";
+import { hasNoteCurves, readClip } from "./clips.ts";
 import {
   allEffects,
   effectName,
@@ -21,6 +24,7 @@ import {
   RACK_COUNT,
   rackItems,
   readModSlots,
+  readScale,
   readValue,
 } from "./document.ts";
 
@@ -78,6 +82,55 @@ export const lfoCurve = (state: CborMap, id: number) => {
   return readCurve(isMap(lfo) ? lfo.curveData : undefined, DEFAULT_LFO);
 };
 
+/** The app's own, for a preset that never had one: once around */
+const DEFAULT_PATH: Path = {
+  xs: [0.5, 1, 0.5, 0],
+  ys: [1, 0.5, 0, 0.5],
+  bends: [0.75, 0.75, 0.75, 0.75],
+  isOpen: false,
+};
+
+/** Other than in a curve, 0 is the bottom here */
+export function lfoPath(state: CborMap, id: number): Path {
+  const lfo = state[`LFO${id}`];
+  const data = isMap(lfo) && isMap(lfo.pathData) ? lfo.pathData : {};
+  const xs = numbers(data.xVals);
+  const ys = numbers(data.yVals);
+  const count = Math.min(Number(data.numPoints) || xs.length, xs.length, ys.length);
+
+  if (count < 2) return DEFAULT_PATH;
+
+  return {
+    xs: xs.slice(0, count),
+    ys: ys.slice(0, count),
+    bends: Array.from({ length: count }, (_, i) => numbers(data.curveVals)[i] ?? 0.5),
+    isOpen: Boolean(data.isOpen),
+  };
+}
+
+export const writePath = ({ xs, ys, bends, isOpen }: Path): CborMap => ({
+  curveVals: [...bends],
+  isOpen,
+  numPoints: xs.length,
+  xVals: [...xs],
+  yVals: [...ys],
+});
+
+/** Which points of which LFO a bus moves */
+function pointMoves(state: CborMap): { lfo: number; move: PointMove }[] {
+  const all = state.lfoPointModAssignments;
+
+  return (Array.isArray(all) ? all : []).filter(isMap).map((item) => ({
+    lfo: Number(item.lfoID ?? 0),
+    move: {
+      bus: Math.min(15, Math.max(0, Number(item.busID ?? 0))),
+      isPath: Number(item.lfoType ?? 0) === 1,
+      point: Number(item.pointID ?? 0),
+      part: Number(item.target ?? 0),
+    },
+  }));
+}
+
 const loopPoint = (state: CborMap, id: number) => {
   const lfo = state[`LFO${id}`];
   const data = isMap(lfo) && isMap(lfo.curveData) ? lfo.curveData : {};
@@ -89,9 +142,7 @@ const loopPoint = (state: CborMap, id: number) => {
 /** What the synth plays, made from what the preset file says */
 export function compile(state: CborMap): Compiled {
   const racks = Array.from({ length: RACK_COUNT }, (_, rack) =>
-    rackItems(state, rack)
-      .map(effectName)
-      .filter((name) => name !== undefined),
+    rackItems(state, rack).map(effectName),
   );
   const layout = new Layout(racks);
   const values = Float32Array.from(layout.initial);
@@ -174,6 +225,8 @@ export function compile(state: CborMap): Compiled {
     return curveTable(readCurve(isMap(table) ? table.flex : undefined, STRAIGHT));
   };
 
+  const twelve = Array.from({ length: 12 }, (_, id) => id);
+  const moves = pointMoves(state);
   const scalars = isMap(state.scalars) ? state.scalars : {};
 
   return {
@@ -183,29 +236,43 @@ export function compile(state: CborMap): Compiled {
       racks,
       values,
       modulations: compileModulations(state, layout, report),
-      lfos: Array.from({ length: 10 }, (_, id) => ({
-        table: curveTable(lfoCurve(state, id)),
-        loopFrom: loopPoint(state, id),
-      })),
+      lfos: Array.from({ length: 10 }, (_, id) =>
+        makeShape(
+          lfoCurve(state, id),
+          loopPoint(state, id),
+          lfoPath(state, id),
+          moves.filter(({ lfo }) => lfo === id).map(({ move }) => move),
+        ),
+      ),
       graphs: [0, 1, 2].map(graphOf),
       noteCurve: curveTable(readCurve(scalars.note, STRAIGHT)),
       velocityCurve: curveTable(readCurve(scalars.velo, STRAIGHT)),
       sounds: [0, 1, 2, 3].map((id) => (isOn(id) ? use(oscillatorFile(state, id)) : undefined)),
-      impulses: effects
-        .filter(({ name }) => name === "FXConv")
-        .map(({ item }) =>
-          use(
-            fileReference(isMap(item.FXConv) ? item.FXConv : undefined, "impulse") ??
-              fileReference(item, "impulse"),
-          ),
-        ),
-      distortionGraphs: effects
-        .filter(({ name }) => name === "FXDistortion")
-        .map(({ item }) =>
-          (Array.isArray(item.flex) ? item.flex : []).map((flex) =>
-            curveTable(readCurve(flex, STRAIGHT)),
-          ),
-        ),
+      impulses: Object.fromEntries(
+        effects
+          .filter(({ name }) => name === "FXConv")
+          .map(({ item, id }) => [
+            id,
+            use(
+              fileReference(isMap(item.FXConv) ? item.FXConv : undefined, "impulse") ??
+                fileReference(item, "impulse"),
+            ),
+          ]),
+      ),
+      distortionGraphs: Object.fromEntries(
+        effects
+          .filter(({ name }) => name === "FXDistortion")
+          .map(({ item, id }) => [
+            id,
+            (Array.isArray(item.flex) ? item.flex : []).map((flex) =>
+              curveTable(readCurve(flex, STRAIGHT)),
+            ),
+          ]),
+      ),
+      arpPatterns: twelve.map((id) => readClip(state[`ArpClip${id}`])),
+      clips: twelve.map((id) => readClip(state[`MidiClip${id}`])),
+      scale: scaleMoves(readScale(state)),
+      mpeBendRange: Number(state.mpePitchBendRange ?? 48) || 48,
     },
     files: [...files.values()],
   };
@@ -245,12 +312,18 @@ function compileModulations(state: CborMap, layout: Layout, report: Report) {
       continue;
     }
 
+    // a full bus is only half of its knob here, because that also goes the other way
+    const scale = slot.type === "LFOPointModBus" ? 0.5 : 1;
+    const output = readValue(state, "ModSlot", slot.index, "kParamOut") / 100;
+
+    if (readValue(state, "ModSlot", slot.index, "kParamBypass") > 0.5) continue;
+
     places.set(slot.index, modulations.length);
     modulations.push({
       source: slot.source,
       aux: slot.aux,
       target,
-      amount: slot.amount / 100,
+      amount: (slot.amount / 100) * scale * output,
       isBipolar: slot.isBipolar,
     });
   }
@@ -264,40 +337,12 @@ function compileModulations(state: CborMap, layout: Layout, report: Report) {
   return modulations;
 }
 
-const PART_NAMES: Record<string, string> = {
-  ArpClip: "Serum's arpeggiator patterns",
-  MidiClip: "Serum's clips",
-};
-
 function reportParts(state: CborMap, report: Report) {
-  const found = new Set<string>();
+  const isUsed = Array.from({ length: 12 }, (_, id) => state[`MidiClip${id}`]).some(hasNoteCurves);
 
-  for (const [key, module] of Object.entries(state)) {
-    if (!isMap(module)) continue;
-
-    const type = key.replace(/\d+$/, "");
-
-    const part = PART_NAMES[type];
-
-    if (part && isMap(module.clip) && Object.keys(module.clip).length > 0) found.add(part);
-
-    if (
-      type === "PitchQuantizer" &&
-      isMap(module.plainParams) &&
-      Object.keys(module.plainParams).length > 0
-    ) {
-      found.add("The pitch quantizer");
-    }
-
-    if (type === "LFO" && isMap(module.pathData) && Object.keys(module.pathData).length > 0) {
-      const id = Number(key.slice(3));
-
-      if (readValue(state, "LFO", id, "kParamType") === 1)
-        found.add("LFOs that follow a drawn path");
-    }
-  }
-
-  report.parts.push(...found);
+  if (isUsed) report.parts.push("Bends and fades of single notes inside of clips");
+  if (state.mpeEnabled === true && Number(state.mpeConfig ?? 0) !== 0)
+    report.parts.push("The fingers of an MPE controller as macros");
 }
 
 const OSCILLATOR_NAMES = ["Osc A", "Osc B", "Osc C", "Noise", "Sub"];
@@ -307,12 +352,19 @@ export function labelOf(type: string, id: number) {
   if (type === "RoutingSlot") return `Routing of ${OSCILLATOR_NAMES[id] ?? `Filter ${id - 4}`}`;
   if (type === "Global") return "Global";
   if (type === "VoiceFilter") return `Filter ${id + 1}`;
-  if (type === "wsArp") return "Arp";
+  if (type === "Arp") return "Arp";
+  if (type === "ArpClip") return `Arp ${id + 1}`;
+  if (type === "ClipPlayer") return "Clips";
+  if (type === "MidiClip") return `Clip ${id + 1}`;
+  if (type === "PitchQuantizer") return "Scale";
+  if (type === "VoicePanel") return "Voice panel";
+  if (type === "LFOPointModBus") return `LFO point bus ${id + 1}`;
 
   if ((EFFECT_NAMES as string[]).includes(type)) {
     const label = EFFECT_LABELS[type as keyof typeof EFFECT_LABELS];
 
-    return id > 0 ? `${label} ${id + 1}` : label;
+    // the number is the place, which is what Serum's own matrix uses
+    return `${["", "Bus 1 ", "Bus 2 "][Math.floor(id / 100)] ?? ""}${label} ${(id % 100) + 1}`;
   }
 
   return `${type.replace(/([a-z])([A-Z])/g, "$1 $2")} ${id + 1}`;

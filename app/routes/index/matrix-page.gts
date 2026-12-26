@@ -49,6 +49,8 @@ export class MatrixPage extends Component {
       ...many("RoutingSlot", [0, 1, 2, 3, 4, 5, 6]),
       ...many("Macro", [0, 1, 2, 3, 4, 5, 6, 7]),
       ...many("Global", [0]),
+      ...many("Arp", [0]),
+      ...many("ClipPlayer", [0]),
       ...this.patch.effects.map(({ name, id }) => ({ type: name, id })),
     ];
 

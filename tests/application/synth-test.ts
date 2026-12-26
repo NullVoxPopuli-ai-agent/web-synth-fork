@@ -3,8 +3,10 @@ import { module, test } from "qunit";
 import { setupApplicationTest } from "ember-qunit";
 
 import { storage } from "#files/storage.ts";
+import { type CborMap } from "#serum/cbor.ts";
 import { readSerumFile, writeSerumFile } from "#serum/container.ts";
 import { addEffect, newPreset, oscillatorFile, readValue, writeValue } from "#serum/document.ts";
+import { SHAPES } from "#synth/params.ts";
 import { sine, wavBytes } from "#test-helpers/audio.ts";
 import { setupController } from "#test-helpers/midi.ts";
 
@@ -107,6 +109,11 @@ module("Application | synth", function (hooks) {
     await waitUntil(() => find("[data-test-report]"));
     assert.dom("[data-test-report]").hasText("1 sound file is missing");
 
+    // the button is also right where the message is
+    await click("[data-test-report]");
+    assert.dom("dialog[open] [data-test-folder]").exists();
+    await click("dialog[open]:has(h3) [aria-label=Close]");
+
     await chooseFolder([["Test Table.wav", wavBytes(sine(2048 * 3, 3))]]);
     await waitUntil(() => !find("[data-test-report]"));
     assert.dom("[data-test-frames]").hasText("3 frames");
@@ -153,6 +160,46 @@ module("Application | synth", function (hooks) {
     assert.dom("[data-test-mod]").hasValue("1");
   });
 
+  test("a controller with a channel for each finger is used as MPE", async function (assert) {
+    await visit("/");
+    await send(0x91, 60, 100);
+    assert.dom("[data-test-midi]").hasText("Test Controller");
+    await send(0x92, 64, 100);
+    assert.dom("[data-test-midi]").hasText("Test Controller (MPE)");
+    await send(0x81, 60, 0);
+    await send(0x82, 64, 0);
+  });
+
+  test("a pattern for the arpeggiator can be drawn", async function (assert) {
+    await visit("/");
+    await click(findAll("nav button")[3]!);
+    await fillIn("[aria-label=Shape]", String(SHAPES.indexOf("Pattern")));
+
+    const grid = find("[aria-label='Pattern of the arpeggiator']")!;
+    const { left, bottom, width } = grid.getBoundingClientRect();
+    // the page is smaller in a test. In front of the 16 steps is the number of the row.
+    const scale = width / Number(grid.getAttribute("width"));
+    const at = { clientX: left + (34 + 30) * scale, clientY: bottom - 2, pointerId: 1 };
+
+    // a made up pointer cannot be captured
+    grid.setPointerCapture = () => {};
+
+    await triggerEvent(grid, "pointerdown", at);
+    await triggerEvent(grid, "pointerup", at);
+    assert.dom("[data-test-note]").exists({ count: 1 });
+
+    const { state } = await exported();
+    const { notes } = (state.ArpClip0 as Record<string, CborMap>).clip!;
+
+    assert.deepEqual(
+      (notes as CborMap[]).map(({ noteNum, timeStamp }) => [noteNum, timeStamp]),
+      [[0, 0.25]],
+    );
+
+    await triggerEvent(grid, "pointerdown", at);
+    assert.dom("[data-test-note]").doesNotExist();
+  });
+
   test("effects and modulations can be added and removed", async function (assert) {
     await visit("/");
     await openList();
@@ -161,15 +208,18 @@ module("Application | synth", function (hooks) {
 
     await click(findAll("nav button")[1]!);
     await click(findAll("aside li button").find((b) => b.textContent.trim() === "Chorus")!);
-    assert.dom("[aria-label='Remove Chorus']").exists();
+    assert.dom("[aria-label='Remove Chorus 1']").exists();
 
     await click(findAll("nav button")[2]!);
     await click(findAll("button").find((b) => b.textContent.trim() === "Add a row")!);
-    await fillIn("[aria-label='Goes to']", "FXChorus.0.kParamWet");
+    await fillIn(
+      "[aria-label='Goes to']",
+      (find("[label^=Chorus] option") as HTMLOptionElement).value,
+    );
     assert.dom("tbody tr").exists({ count: 1 });
 
     await click(findAll("nav button")[1]!);
-    await click("[aria-label='Remove Chorus']");
+    await click("[aria-label='Remove Chorus 1']");
     await click(findAll("nav button")[2]!);
     assert.dom("tbody").containsText("Nothing is modulated");
   });

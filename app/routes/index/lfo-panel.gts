@@ -2,11 +2,13 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 
+import { LFO_TYPES } from "#synth/lfo.ts";
 import { SOURCES } from "#synth/patch.ts";
 
 import { Control } from "./control.gts";
 import { LfoEditor } from "./lfo-editor.gts";
 import { LFO_SHAPES } from "./lfo-shapes.ts";
+import { PathEditor } from "./path-editor.gts";
 import { SourceChip } from "./source-chip.gts";
 
 import type PatchService from "#services/patch.ts";
@@ -22,10 +24,18 @@ export class LfoPanel extends Component {
 
   @tracked id = 0;
 
+  get second() {
+    return SOURCES.lfoY + this.id;
+  }
+
   select = (id: number) => (this.id = id);
 
   get isSynced() {
     return this.patch.setting("LFO", this.id, "kParamBeatSync").isOn;
+  }
+
+  get isPath() {
+    return this.patch.setting("LFO", this.id, "kParamType").value === LFO_TYPES.path;
   }
 
   setShape = (event: Event) => {
@@ -51,9 +61,16 @@ export class LfoPanel extends Component {
             @onClick={{fn this.select id}}
           />
         {{/each}}
+        {{#if this.isPath}}
+          <SourceChip @source={{this.second}} @label="Y" aria-label="{{lfoName this.id}} Y" />
+        {{/if}}
       </header>
 
-      <LfoEditor @id={{this.id}} />
+      {{#if this.isPath}}
+        <PathEditor @id={{this.id}} />
+      {{else}}
+        <LfoEditor @id={{this.id}} />
+      {{/if}}
 
       <div class="controls">
         <Control @type="LFO" @id={{this.id}} @name="kParamRate" @isSynced={{this.isSynced}} />

@@ -1,5 +1,6 @@
 import {
   EFFECT_NAMES,
+  effectId,
   type EffectName,
   initialValue,
   isModuleType,
@@ -9,6 +10,7 @@ import {
   type Specs,
 } from "../synth/params.ts";
 import { asText, type CborMap, isMap } from "./cbor.ts";
+import { SETTING_NUMBERS } from "./setting-numbers.ts";
 
 import type { SerumFile } from "./container.ts";
 
@@ -51,24 +53,13 @@ export function effectName(item: CborMap): EffectName | undefined {
   return byKey ?? EFFECT_NAMES[Number(item.type)];
 }
 
-/**
- * Every effect with the number that modulations use for it.
- * We read that number as: the first delay is 0, the second is 1, and so on, over all racks.
- */
+/** Every effect with the number that modulations use for it, which is its place */
 export function allEffects(state: CborMap) {
-  const counts = new Map<EffectName, number>();
-
   return Array.from({ length: RACK_COUNT }, (_, rack) =>
-    rackItems(state, rack).flatMap((item) => {
+    rackItems(state, rack).flatMap((item, slot) => {
       const name = effectName(item);
 
-      if (!name) return [];
-
-      const id = counts.get(name) ?? 0;
-
-      counts.set(name, id + 1);
-
-      return [{ rack, item, name, id }];
+      return name ? [{ rack, item, name, id: effectId(rack, slot) }] : [];
     }),
   ).flat();
 }
@@ -164,19 +155,12 @@ export interface ModSlot {
   isBipolar: boolean;
 }
 
-/**
- * Serum also stores a number for the setting that a modulation changes.
- * Only a few are known, and each opened preset adds the ones that it uses.
- */
-const settingNumbers = new Map<string, number>([
-  ["Oscillator.kParamVolume", 1],
-  ["Oscillator.kParamPitch", 4],
-  ["VoiceFilter.kParamFreq", 3],
-  ["VoiceFilter.kParamY", 10],
-  ["WTOsc.kParamWarp", 0],
-  ["WTOsc.kParamTablePos", 6],
-  ["NoiseOsc.kParamColor", 0],
-]);
+/** Each opened preset adds the ones that it uses */
+const settingNumbers = new Map<string, number>(
+  Object.entries(SETTING_NUMBERS).flatMap(([type, numbers]) =>
+    Object.entries(numbers).map(([name, number]): [string, number] => [`${type}.${name}`, number]),
+  ),
+);
 
 export function learnSettingNumbers(state: CborMap) {
   for (let i = 0; i < MOD_SLOT_COUNT; i++) {
@@ -307,15 +291,43 @@ export interface FileReference {
   kind: FileKind;
   /** The path inside of the Serum 2 folder */
   path: string;
+  /** For a wavetable that is in the preset itself */
+  samples?: Float32Array;
+  /** For an instrument that is in the preset itself. Its recordings still are in the folder. */
+  sfz?: string;
 }
 
-/** Presets name their files in keys such as `relativePathToWT` */
+const isPathKey = (key: string) => /^relativePath|PathRelative$/.test(key);
+
+/** Presets name their files in keys such as `relativePathToWT` or `samplePathRelative` */
 export function fileReference(module: CborMap | undefined, kind: FileKind) {
   const found = Object.entries(module ?? {}).find(
-    ([key, value]) => key.startsWith("relativePath") && typeof value === "string" && value !== "",
+    ([key, value]) => isPathKey(key) && typeof value === "string" && value !== "",
   );
 
   return found && { kind, path: asText(found[1]) };
+}
+
+/** The same samples always get the same name */
+function nameOfSamples(samples: Float32Array) {
+  let hash = 0;
+
+  for (const word of new Uint32Array(samples.buffer)) hash = (Math.imul(hash, 31) + word) | 0;
+
+  return `Inside of the preset/${samples.length}-${(hash >>> 0).toString(16)}`;
+}
+
+const nameOfText = (text: string) =>
+  nameOfSamples(Float32Array.from(text, (letter) => letter.charCodeAt(0)));
+
+function embeddedTable(module: CborMap | undefined): FileReference | undefined {
+  const data = module?.embeddedWTData;
+
+  if (!Array.isArray(data) || data.length < 2048) return;
+
+  const samples = Float32Array.from(data, Number);
+
+  return { kind: "wavetable", path: nameOfSamples(samples), samples };
 }
 
 const SOUND_MODULES = [
@@ -332,7 +344,14 @@ export function oscillatorFile(state: CborMap, id: number): FileReference | unde
 
   const type = SOUND_MODULES[readValue(state, "Oscillator", id, "kParamType")] ?? "WTOsc";
 
-  return fileReference(findModule(state, type, id), type === "WTOsc" ? "wavetable" : "sample");
+  const module = findModule(state, type, id);
+
+  if (type === "WTOsc") return embeddedTable(module) ?? fileReference(module, "wavetable");
+
+  const file = fileReference(module, "sample");
+  const sfz = asText(module?.embedded_sfz);
+
+  return sfz ? { kind: "sample", path: file?.path ?? `${nameOfText(sfz)}.sfz`, sfz } : file;
 }
 
 export function setOscillatorFile(
@@ -346,19 +365,20 @@ export function setOscillatorFile(
       ? "NoiseOsc"
       : (SOUND_MODULES[readValue(state, "Oscillator", id, "kParamType")] ?? "WTOsc");
   const module = ensureModule(state, type, id);
-  const known = Object.keys(module).find((key) => key.startsWith("relativePath"));
-  // the names for the samples are a guess, because no preset with one was at hand
+  const known = Object.keys(module).find(isPathKey);
   const fallback = {
     WTOsc: "relativePathToWT",
     NoiseOsc: "relativePathToNoiseSample",
-    MultiSampleOsc: "relativePathToSFZ",
-    SampleOsc: "relativePathToSample",
-    GranularOsc: "relativePathToSample",
-    SpectralOsc: "relativePathToSample",
+    MultiSampleOsc: "sfzPathRelative",
+    SampleOsc: "samplePathRelative",
+    GranularOsc: "samplePathRelative",
+    SpectralOsc: "samplePathRelative",
   }[type];
 
   module.plainParams ??= "default";
   module[known ?? fallback] = path;
+  // or else these would win over the new file
+  for (const key of ["embeddedWTData", "embedded_sfz", "files"]) delete module[key];
   module.numFrames = info.frames;
   module.numChannels = info.channels;
   module.sampleRate = info.sampleRate;
@@ -366,6 +386,29 @@ export function setOscillatorFile(
 
 export function setImpulseFile(state: CborMap, id: number, path: string) {
   ensureModule(state, "FXConv", id).relativePathToIR = path;
+}
+
+/* The scale */
+
+/** In the file, a 0 is a note of the scale */
+export function readScale(state: CborMap) {
+  const { scale } = childOf(state, "PitchQuantizer0") ?? {};
+
+  if (!Array.isArray(scale) || scale.length !== 12) return [...Array(12).keys()];
+
+  return [...scale.keys()].filter((note) => Number(scale[note]) === 0);
+}
+
+export const readScaleName = (state: CborMap) =>
+  asText(childOf(state, "PitchQuantizer0")?.scaleName);
+
+export function writeScale(state: CborMap, name: string, steps: readonly number[]) {
+  const module = ensureChild(state, "PitchQuantizer0");
+
+  module.scale = Array.from({ length: 12 }, (_, note) => (steps.includes(note) ? 0 : 2));
+  module.scaleName = name;
+  // it is the place in Serum's own list, which we do not know
+  if (isMap(module.plainParams)) delete module.plainParams.kParamScale;
 }
 
 /* Whole presets */
@@ -410,11 +453,16 @@ export function newPreset(name = "Init"): SerumFile {
       plainParams: "default",
     };
   });
-  many("PitchQuantizer", 1);
+  many("PitchQuantizer", 1, () => ({
+    plainParams: "default",
+    scale: [0, 2, 0, 2, 0, 0, 2, 0, 2, 0, 2, 0],
+    scaleName: "Major",
+  }));
   many("RetriggerState", 1);
   many("RoutingSlot", 7);
   many("VoiceFilter", 2);
   many("VoicePanel", 1, () => ({ displayName: "", plainParams: "default" }));
+  state.lfoPointModAssignments = [];
   state.scalars = { note: {}, velo: {} };
 
   const about = {

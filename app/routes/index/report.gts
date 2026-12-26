@@ -6,6 +6,8 @@ import { Dialog } from "nvp.ui/dialog";
 
 import { Icon } from "#components/icon.gts";
 
+import { FolderPicker } from "./folder-picker.gts";
+
 import type PatchService from "#services/patch.ts";
 import type SynthService from "#services/synth.ts";
 
@@ -52,9 +54,10 @@ export class Report extends Component {
           {{#if this.synth.missing.length}}
             <h3>Sound files that are not here yet</h3>
             <p>
-              Open the preset list and add your Serum 2 folder. Until then, a basic wavetable plays
-              in place of a missing one, and a missing sample is silent.
+              Until they are, a basic wavetable plays in place of a missing one, and a missing
+              sample is silent.
             </p>
+            <FolderPicker />
             <ul>
               {{#each this.synth.missing as |file|}}<li><code>{{file.path}}</code></li>{{/each}}
             </ul>
