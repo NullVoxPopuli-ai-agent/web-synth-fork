@@ -1,4 +1,4 @@
-import { Engine } from "./engine.ts";
+import { Morpher } from "./morph.ts";
 
 import type { ToEngine } from "./patch.ts";
 
@@ -13,7 +13,7 @@ declare class AudioWorkletProcessor {
 const STATUS_EVERY = 12;
 
 class SynthProcessor extends AudioWorkletProcessor {
-  #engine = new Engine(sampleRate);
+  #engine = new Morpher(sampleRate);
   #blocks = 0;
 
   constructor() {

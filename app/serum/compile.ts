@@ -19,6 +19,7 @@ import {
   type FileReference,
   fileReference,
   isEffectName,
+  morphState,
   oscillatorFile,
   parseValue,
   RACK_COUNT,
@@ -140,7 +141,7 @@ const loopPoint = (state: CborMap, id: number) => {
 };
 
 /** What the synth plays, made from what the preset file says */
-export function compile(state: CborMap): Compiled {
+export function compile(state: CborMap, isSecond = false): Compiled {
   const racks = Array.from({ length: RACK_COUNT }, (_, rack) =>
     rackItems(state, rack).map(effectName),
   );
@@ -228,6 +229,10 @@ export function compile(state: CborMap): Compiled {
   const twelve = Array.from({ length: 12 }, (_, id) => id);
   const moves = pointMoves(state);
   const scalars = isMap(state.scalars) ? state.scalars : {};
+  const second = isSecond ? undefined : morphState(state);
+  const morph = second && compile(second, true);
+
+  for (const file of morph?.files ?? []) use(file);
 
   return {
     layout,
@@ -273,6 +278,7 @@ export function compile(state: CborMap): Compiled {
       clips: twelve.map((id) => readClip(state[`MidiClip${id}`])),
       scale: scaleMoves(readScale(state)),
       mpeBendRange: Number(state.mpePitchBendRange ?? 48) || 48,
+      ...(morph && { morph: morph.patch }),
     },
     files: [...files.values()],
   };
@@ -357,6 +363,8 @@ export function labelOf(type: string, id: number) {
   if (type === "ClipPlayer") return "Clips";
   if (type === "MidiClip") return `Clip ${id + 1}`;
   if (type === "PitchQuantizer") return "Scale";
+  if (type === "wsCross") return `Into ${OSCILLATOR_NAMES[id]}`;
+  if (type === "wsMorph") return "Morph";
   if (type === "VoicePanel") return "Voice panel";
   if (type === "LFOPointModBus") return `LFO point bus ${id + 1}`;
 

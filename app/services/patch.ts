@@ -5,6 +5,7 @@ import { asText, type CborMap, decodeCbor, encodeCbor, isMap } from "#serum/cbor
 import {
   compile,
   type Compiled,
+  labelOf,
   lfoCurve,
   lfoPath,
   writeCurve,
@@ -18,6 +19,7 @@ import {
   forSerum,
   freeModSlot,
   type ModSlot,
+  morphState,
   moveEffect,
   newPreset,
   readModSlots,
@@ -31,6 +33,7 @@ import {
   writeValue,
 } from "#serum/document.ts";
 import {
+  crossSources,
   type EffectName,
   fromKnob,
   initialValue,
@@ -112,6 +115,17 @@ const moduleOf = (state: CborMap, key: string): CborMap => {
   const module = state[key];
 
   return isMap(module) ? module : (state[key] = { plainParams: "default" });
+};
+
+const copyOf = (state: CborMap): CborMap => {
+  const copy = decodeCbor(encodeCbor(state));
+
+  return isMap(copy) ? copy : {};
+};
+
+const clearMorphSlots = (state: CborMap) => {
+  for (const { type, index } of readModSlots(state))
+    if (type === "wsMorph") clearModSlot(state, index);
 };
 
 /** These change which sound files the preset needs */
@@ -339,14 +353,111 @@ export default class PatchService extends Service {
     this.revision++;
   }
 
+  /** The name of the preset that this one morphs into */
+  get morphName() {
+    void this.revision;
+
+    const morph = this.file.state.wsMorph0;
+
+    return morphState(this.file.state) && isMap(morph) ? asText(morph.name) || "Untitled" : "";
+  }
+
+  setMorph = (other: SerumFile) => {
+    const second = copyOf(other.state);
+
+    // the settings of the first one stay, so another preset can be tried at the same place
+    delete second.wsMorph0;
+    clearMorphSlots(second);
+    this.#edit((state) => {
+      const module = moduleOf(state, "wsMorph0");
+
+      module.name = asText(other.header.presetName);
+      module.state = second;
+    });
+  };
+
+  removeMorph = () =>
+    this.#editRacks((state) => {
+      delete state.wsMorph0;
+      clearMorphSlots(state);
+    });
+
+  /** The second preset becomes the one that is open. It sounds the same. */
+  swapMorph = () => {
+    const first = copyOf(this.file.state);
+    const morph = first.wsMorph0;
+    const second = morphState(first);
+
+    if (!isMap(morph) || !second) return;
+
+    const position = readValue(first, "wsMorph", 0, "wsPosition");
+    const slots = readModSlots(first).filter(({ type }) => type === "wsMorph");
+    const name = asText(morph.name);
+
+    delete first.wsMorph0;
+    clearMorphSlots(first);
+    second.wsMorph0 = { name: this.name, plainParams: {}, state: first };
+    writeValue(second, "wsMorph", 0, "wsPosition", 100 - position);
+
+    // what moved it one way moves it the other way now
+    for (const slot of slots) {
+      const index = freeModSlot(second);
+
+      if (index !== undefined) writeModSlot(second, { ...slot, index, amount: -slot.amount });
+    }
+
+    const { header } = this.file;
+
+    this.open({
+      header: {
+        ...header,
+        presetName: name,
+        presetAuthor: asText(second.presetAuthor),
+        tags: Array.isArray(second.tags) ? second.tags.map(String) : [],
+      },
+      state: second,
+    });
+    this.isChanged = true;
+  };
+
+  /** What the preset uses that Serum does not have. With any of it, there is no export. */
+  @cached
+  get beyondSerum() {
+    const features = [0, 1, 2].flatMap((id) =>
+      crossSources(id)
+        .filter(
+          (name) =>
+            this.setting("wsCross", id, name).value > 0 ||
+            this.modulationsOf({ type: "wsCross", id, name }).length > 0,
+        )
+        .map((name) => `${this.setting("wsCross", id, name).spec.label} into Osc ${"ABC"[id]}`),
+    );
+
+    if (this.morphName) features.push(`Morph into ${this.morphName}`);
+
+    return features;
+  }
+
+  /** What Serum has too, but under a name that is not known here */
+  get lostInExport() {
+    return [0, 1, 2]
+      .filter(
+        (id) =>
+          this.setting("Oscillator", id, "kParamType").value > 0 &&
+          this.setting("Oscillator", id, "kParamLoopMode").value > 0,
+      )
+      .map((id) => `${labelOf("Oscillator", id)}: loop`);
+  }
+
   toBytes() {
     return writeSerumFile(this.file);
   }
 
   /** Without the settings that only this app has */
   toSerumBytes() {
-    const copy = decodeCbor(encodeCbor(this.file.state));
-
-    return writeSerumFile({ header: this.file.header, state: forSerum(isMap(copy) ? copy : {}) });
+    return writeSerumFile({
+      header: this.file.header,
+      state: forSerum(copyOf(this.file.state)),
+    });
   }
 }

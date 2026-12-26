@@ -19,6 +19,7 @@ import { download } from "#utils/pick.ts";
 import { Control } from "./control.gts";
 import { PresetBrowser } from "./preset-browser.gts";
 import { Report } from "./report.gts";
+import { Share } from "./share.gts";
 
 import type FilesService from "#services/files.ts";
 import type LibraryService from "#services/library.ts";
@@ -58,6 +59,14 @@ export class TopBar extends Component {
       download(bytes, fileName);
     }
   };
+
+  get exportProblem() {
+    const { beyondSerum } = this.patch;
+
+    return beyondSerum.length === 0
+      ? undefined
+      : `Serum does not have this: ${beyondSerum.join(", ")}. Turn it off on the Extras page to export.`;
+  }
 
   get midiText() {
     const { status, deviceNames } = this.midi;
@@ -125,10 +134,17 @@ export class TopBar extends Component {
         </d.Dialog>
       </Dialog>
 
-      <Button data-test-export @tooltip="Save as a .SerumPreset file" @onClick={{this.export}}>
+      <Button
+        data-test-export
+        @disabled={{this.exportProblem}}
+        @tooltip="Save as a .SerumPreset file"
+        @onClick={{this.export}}
+      >
         <:start><Icon @svg={{DownloadSvg}} /></:start>
         <:text>Export</:text>
       </Button>
+
+      <Share />
 
       {{#if this.files.lockedFolder}}
         <Button @variant="primary" data-test-unlock @onClick={{this.library.unlockFolder}}>
@@ -146,12 +162,16 @@ export class TopBar extends Component {
         {{else if (eq this.synth.state "failed")}}
           <span class="problem" role="alert">{{this.synth.problem}}</span>
         {{/if}}
+        {{#if this.library.problem}}
+          <span class="problem" role="alert" data-test-problem>{{this.library.problem}}</span>
+        {{/if}}
         <span class="midi" data-test-midi title={{this.midiText}}>
           <Icon @svg={{PianoSvg}} />
           {{this.midiText}}
         </span>
         <span class="voices" data-test-voices>{{this.synth.status.voices}} voices</span>
         <div class="meter" aria-hidden="true"><div style={{this.meter}}></div></div>
+        {{#if this.patch.morphName}}<Control @type="wsMorph" @name="wsPosition" />{{/if}}
         <Control @type="Global" @name="kParamMasterVolume" />
       </div>
     </header>

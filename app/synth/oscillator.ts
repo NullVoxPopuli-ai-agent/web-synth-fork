@@ -1,3 +1,4 @@
+import { type Cross, CROSS_MODES, ring, StartFinder } from "./cross.ts";
 import { Filter, newFilterSettings } from "./filter.ts";
 import { FILTER_TYPES } from "./filter-types.ts";
 import { Grains, type GrainSettings } from "./grains.ts";
@@ -34,6 +35,7 @@ export interface OscillatorSettings {
   variations: [number, number];
   unisonWarps: [number, number];
   graph: Float32Array;
+  cross: Cross;
   playhead: PlayheadSettings;
   /** 1 is the speed of the sample */
   scan: number;
@@ -75,6 +77,7 @@ export class Oscillator {
   #last = new Float64Array(MAX_UNISON);
   #heads = Array.from({ length: MAX_UNISON }, () => new Playhead());
   #scan = new Playhead();
+  #finder = new StartFinder();
   #filters: [Filter, Filter];
   #grains: Grains | undefined;
   #spectral: [SpectralPlayer, SpectralPlayer] | undefined;
@@ -110,6 +113,8 @@ export class Oscillator {
   renderWavetable(table: Wavetable, settings: OscillatorSettings, modulators: Modulators) {
     this.clear();
 
+    this.#sync(settings);
+
     const { unison, hz } = settings;
     const step = hz / this.#sampleRate;
 
@@ -119,6 +124,10 @@ export class Oscillator {
     }
 
     this.#filter(settings);
+  }
+
+  #sync({ cross }: OscillatorSettings) {
+    if (cross.mode === CROSS_MODES.sync && cross.total > 0) this.#finder.find(cross.input);
   }
 
   /** Mixes the voice that is in `mono` */
@@ -137,6 +146,7 @@ export class Oscillator {
       );
     }
 
+    ring(settings.cross, mono);
     if (voice === 0) this.raw.set(mono);
 
     const leftGain = unison.left[voice]!;
@@ -245,7 +255,28 @@ export class Oscillator {
       }
     }
 
-    if (fm && fmAmount > 0) {
+    const { mode, total, input } = settings.cross;
+    const isMoved = mode === CROSS_MODES.frequency && total > 0;
+    const pull = mode === CROSS_MODES.sync ? Math.min(1, total) : 0;
+    const { starts } = this.#finder;
+
+    if (isMoved || pull > 0) {
+      const depth = isExponential ? fmAmount * 4 : fmAmount * fmAmount * 24;
+
+      for (let i = 0; i < BLOCK; i++) {
+        // at 100%, the wave starts again with the other one, and below that it only goes back a part
+        if (pull > 0 && starts[i]! >= 0) phase = phase * (1 - pull) + starts[i]! * step * pull;
+
+        const moved = fm ? depth * fm[i]! : 0;
+        const rate = isExponential ? 2 ** moved : 1 + moved;
+
+        phase -= Math.floor(phase);
+        phases[i] = phase;
+        phase += step * (rate + (isMoved ? input[i]! : 0));
+      }
+
+      phase -= Math.floor(phase);
+    } else if (fm && fmAmount > 0) {
       const depth = isExponential ? fmAmount * 4 : fmAmount * fmAmount * 24;
 
       for (let i = 0; i < BLOCK; i++) {
@@ -271,6 +302,14 @@ export class Oscillator {
 
       for (let i = 0; i < BLOCK; i++) {
         const moved = phases[i]! + source[i]! * depth;
+
+        phases[i] = moved - Math.floor(moved);
+      }
+    }
+
+    if (mode === CROSS_MODES.phase && total > 0) {
+      for (let i = 0; i < BLOCK; i++) {
+        const moved = phases[i]! + input[i]!;
 
         phases[i] = moved - Math.floor(moved);
       }
@@ -304,6 +343,8 @@ export class Oscillator {
 
   renderSample(sample: Sample, settings: OscillatorSettings, modulators: Modulators) {
     this.clear();
+
+    this.#sync(settings);
 
     const { unison, note, playhead } = settings;
     const base = (sample.sampleRate / this.#sampleRate) * 2 ** ((note - sample.root) / 12);
@@ -350,6 +391,8 @@ export class Oscillator {
       shapeSamples(warp, side, BLOCK, amount, modulator);
     }
 
+    ring(settings.cross, mono);
+    ring(settings.cross, side);
     if (voice === 0) for (let i = 0; i < BLOCK; i++) this.raw[i] = (mono[i]! + side[i]!) / 2;
 
     const leftGain = settings.unison.left[voice]!;
@@ -379,10 +422,24 @@ export class Oscillator {
     const fmSource = fm < 0 ? undefined : modulatorOf(fm === 0 ? first : second, modulators);
     const pdSource = pd < 0 ? undefined : modulatorOf(pd === 0 ? first : second, modulators);
 
+    const { mode, total, input } = settings.cross;
+    const isOn = total > 0;
+    // one full phase is 5 ms of the recording
+    const crossPhase = isOn && mode === CROSS_MODES.phase ? sample.sampleRate * 0.005 : 0;
+    const crossRate = isOn && mode === CROSS_MODES.frequency ? 0.5 : 0;
+    const isSynced = isOn && mode === CROSS_MODES.sync;
+
     for (let i = 0; i < BLOCK; i++) {
-      phases[i] = head.isDone ? -1 : head.position + (pdSource ? pdSource[i]! * pdDepth : 0);
+      if (isSynced && this.#finder.starts[i]! >= 0) head.start(sample, playhead, 0);
+
+      phases[i] = head.isDone
+        ? -1
+        : Math.max(
+            0,
+            head.position + (pdSource ? pdSource[i]! * pdDepth : 0) + input[i]! * crossPhase,
+          );
       head.move(
-        step * scan * (1 + (fmSource ? fmSource[i]! * fmDepth : 0)),
+        step * scan * (1 + (fmSource ? fmSource[i]! * fmDepth : 0) + input[i]! * crossRate),
         sample,
         playhead,
         isReleased,
@@ -498,6 +555,8 @@ export class Oscillator {
       shapeSamples(warp, this.left, BLOCK, settings.amounts[slot]!, modulator);
       shapeSamples(warp, this.right, BLOCK, settings.amounts[slot]!, modulator);
     });
+    ring(settings.cross, this.left);
+    ring(settings.cross, this.right);
     this.#filter(settings);
     for (let i = 0; i < BLOCK; i++) this.raw[i] = (this.left[i]! + this.right[i]!) / 2;
   }

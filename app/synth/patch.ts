@@ -110,6 +110,8 @@ export interface Patch {
   scale: number[];
   /** In semitones, for controllers that bend each note by itself */
   mpeBendRange: number;
+  /** The preset that this one can morph into */
+  morph?: Patch;
 }
 
 export type Sound =

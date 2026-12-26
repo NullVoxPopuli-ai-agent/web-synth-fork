@@ -409,6 +409,26 @@ const RoutingSlot: Specs = {
   kParamFilterBalance: percent("Filter 1-2", -100, -100),
 };
 
+/** What the other sources do to oscillator A, B or C. Only this app has it. */
+const wsCross: Specs = {
+  wsMode: choice("Mode", ["wsPhase", "wsFrequency", "wsRing", "wsSync"]),
+  wsOscA: percent("Osc A", 0),
+  wsOscB: percent("Osc B", 0),
+  wsOscC: percent("Osc C", 0),
+  wsSub: percent("Sub", 0),
+  wsNoise: percent("Noise", 0),
+};
+
+const CROSS_SOURCES = ["wsOscA", "wsOscB", "wsOscC", "wsSub", "wsNoise"];
+
+/** An oscillator does not feed itself */
+export const crossSources = (id: number) => CROSS_SOURCES.filter((_, source) => source !== id);
+
+/** How far the sound is on its way to the second preset. Only this app has it. */
+const wsMorph: Specs = {
+  wsPosition: percent("Morph", 0),
+};
+
 const Global: Specs = {
   // 70% is -9.3 dB
   kParamMasterVolume: knob("Main", 0, 1, 0.7),
@@ -893,6 +913,8 @@ export const MODULES = {
   ClipPlayer,
   MidiClip,
   PitchQuantizer,
+  wsCross,
+  wsMorph,
   ...EFFECTS,
 } satisfies Record<string, Specs>;
 
@@ -938,7 +960,7 @@ export function initialValue(type: ModuleType, id: number, name: string): number
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 
 /** How many there are of each module. The effects are not here, because each preset has its own. */
-const COUNTS: [type: ModuleType, ids: number[]][] = [
+export const PLAIN_MODULES: [type: ModuleType, ids: number[]][] = [
   ["Oscillator", [0, 1, 2, 3, 4]],
   ["WTOsc", [0, 1, 2]],
   ["MultiSampleOsc", [0, 1, 2]],
@@ -960,6 +982,8 @@ const COUNTS: [type: ModuleType, ids: number[]][] = [
   ["ClipPlayer", [0]],
   ["MidiClip", range(12)],
   ["PitchQuantizer", [0]],
+  ["wsCross", [0, 1, 2]],
+  ["wsMorph", [0]],
 ];
 
 /** An effect that this app does not know is undefined, so that the others keep their slots */
@@ -981,7 +1005,7 @@ export class Layout {
   #start = new Map<string, number>();
 
   constructor(racks: Racks) {
-    for (const [type, ids] of COUNTS) {
+    for (const [type, ids] of PLAIN_MODULES) {
       for (const id of ids) this.#add(type, id);
     }
 

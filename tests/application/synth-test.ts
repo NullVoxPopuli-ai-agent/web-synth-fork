@@ -2,6 +2,7 @@ import { click, fillIn, find, findAll, triggerEvent, visit, waitUntil } from "@e
 import { module, test } from "qunit";
 import { setupApplicationTest } from "ember-qunit";
 
+import { fromLink, toLink } from "#files/share.ts";
 import { storage } from "#files/storage.ts";
 import { type CborMap } from "#serum/cbor.ts";
 import { readSerumFile, writeSerumFile } from "#serum/container.ts";
@@ -229,6 +230,84 @@ module("Application | synth", function (hooks) {
     } finally {
       storage.folder.get = get;
     }
+  });
+
+  test("a sound opens from its link", async function (assert) {
+    localStorage.clear();
+    await visit("/");
+
+    const before = window.location.href;
+    const original = presetFile("Shared Bass");
+
+    original.state.wsMorph0 = { name: "Other", plainParams: {}, state: newPreset().state };
+
+    const link = await toLink(original, "");
+
+    assert.true(link!.length < 2000, `it is short: ${link!.length}`);
+    assert.deepEqual((await fromLink(link!)).state, original.state, "nothing is lost");
+
+    try {
+      window.location.hash = link!;
+      await waitUntil(() =>
+        /Shared Bass/.test(find("[title='Open the preset list']")!.textContent),
+      );
+      await click("[aria-label='Next preset']");
+      assert.strictEqual(window.location.hash, "", "another preset ends it");
+
+      window.location.hash = `${link!.slice(0, 200)}`;
+      await waitUntil(() => find("[data-test-problem]"));
+      assert.dom("[data-test-problem]").hasText("The link is not complete. Ask for it again.");
+    } finally {
+      window.history.replaceState(window.history.state, "", before);
+    }
+  });
+
+  test("the page can start with the link of a sound", async function (assert) {
+    const before = window.location.href;
+
+    localStorage.setItem("web-synth:open", "starter:Sub Bass");
+
+    try {
+      window.history.replaceState(null, "", await toLink(presetFile("Shared Bass"), ""));
+      await visit("/");
+      assert.dom("[title='Open the preset list'] strong").hasText("Shared Bass");
+    } finally {
+      window.history.replaceState(null, "", before);
+    }
+  });
+
+  test("there is no export while a preset uses what Serum does not have", async function (assert) {
+    await visit("/");
+    await click(findAll("nav button")[5]!);
+
+    const before = find("[title='Open the preset list'] strong")!.textContent;
+
+    await fillIn("[aria-label='Search the preset to morph into']", "FM Bell");
+    await click("[aria-label='Presets to morph into'] button");
+    await waitUntil(() => find("[data-test-morph]"));
+    assert.dom("[data-test-morph]").hasText("FM Bell");
+    assert.dom("[data-test-export]").includesText("Morph into FM Bell");
+    await click("[data-test-export]");
+    assert.strictEqual(downloads.length, 0);
+
+    const button = (text: string) =>
+      findAll("[aria-label=Morph] button").find((other) => other.textContent.includes(text))!;
+
+    await click(button("Swap"));
+    assert.dom("[title='Open the preset list'] strong").includesText("FM Bell");
+    assert.dom("[data-test-morph]").hasText(before);
+
+    await click(button("Remove"));
+    await triggerEvent("[aria-label='Osc B']", "keydown", { key: "PageUp" });
+    assert.dom("[data-test-export]").includesText("Osc B into Osc A");
+    await triggerEvent("[aria-label='Osc B']", "keydown", { key: "PageDown" });
+
+    const { state } = await exported();
+
+    assert.deepEqual(
+      Object.keys(state).filter((key) => key.startsWith("ws")),
+      [],
+    );
   });
 
   test("a change is in the export, and Save keeps it", async function (assert) {

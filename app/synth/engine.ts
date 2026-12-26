@@ -35,7 +35,7 @@ type Input =
   | { to: "nothing" };
 
 /** Leaves normal levels alone, and rounds off what the speakers would clip */
-function limit(x: number) {
+export function limit(x: number) {
   const size = Math.abs(x);
 
   if (size < 0.9) return x;
@@ -261,6 +261,11 @@ export class Engine {
 
       this.#racks[rack]?.update(items, this.sampleRate);
     });
+  }
+
+  /** Where a setting of the whole synth is now, with its modulations */
+  valueAt(index: number) {
+    return this.#leader.values[index] ?? 0;
   }
 
   /** A setting of the whole synth */
