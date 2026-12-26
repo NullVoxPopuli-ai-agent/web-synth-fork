@@ -48,6 +48,27 @@ const presetNames = () =>
 
 const openList = () => click("[title='Open the preset list']");
 
+/** A folder in the browser's own file system, which works like one on the disk */
+async function makeFolder(files: Record<string, Uint8Array<ArrayBuffer>>) {
+  const root = await navigator.storage.getDirectory();
+  const folder = await root.getDirectoryHandle("Serum 2 Presets", { create: true });
+
+  for (const [path, bytes] of Object.entries(files)) {
+    const parts = path.split("/");
+    const name = parts.pop()!;
+    let parent = folder;
+
+    for (const part of parts) parent = await parent.getDirectoryHandle(part, { create: true });
+
+    const stream = await (await parent.getFileHandle(name, { create: true })).createWritable();
+
+    await stream.write(bytes);
+    await stream.close();
+  }
+
+  return folder;
+}
+
 module("Application | synth", function (hooks) {
   setupApplicationTest(hooks);
 
@@ -60,10 +81,13 @@ module("Application | synth", function (hooks) {
     localStorage.clear();
     await storage.presets.clear();
     await storage.files.clear();
+    await storage.folder.clear();
   };
 
   hooks.beforeEach(async function () {
     downloads = [];
+    // nobody is there to use the dialogs of the browser
+    Object.assign(window, { showDirectoryPicker: undefined, showSaveFilePicker: undefined });
 
     URL.createObjectURL = (blob: Blob) => {
       downloads.push(blob);
@@ -117,6 +141,94 @@ module("Application | synth", function (hooks) {
     await chooseFolder([["Test Table.wav", wavBytes(sine(2048 * 3, 3))]]);
     await waitUntil(() => !find("[data-test-report]"));
     assert.dom("[data-test-frames]").hasText("3 frames");
+  });
+
+  test("presets and sounds are read from the folder on the disk", async function (assert) {
+    const original = presetFile();
+    const folder = await makeFolder({
+      "Presets/User/My Bass.SerumPreset": writeSerumFile(original),
+      [`Tables/${TABLE}`]: wavBytes(sine(2048 * 3, 3)),
+    });
+
+    Object.assign(window, { showDirectoryPicker: () => Promise.resolve(folder) });
+
+    await visit("/");
+    await openList();
+    await click("dialog[open] [data-test-open-folder]");
+    await waitUntil(() => presetNames().includes("My Bass"));
+    assert.dom("dialog[open] [data-test-folder-name]").includesText("Serum 2 Presets");
+
+    await click(
+      findAll("ul[aria-label=Presets] button").find((b) => /My Bass/.test(b.textContent))!,
+    );
+    await waitUntil(() => /^\s*3\s+frames/.test(find("[data-test-frames]")?.textContent ?? ""));
+    assert.dom("[title='Open the preset list'] strong").hasText("My Bass");
+    assert.dom("[data-test-report]").doesNotExist();
+    assert.deepEqual((await exported()).state, original.state);
+
+    assert.deepEqual(await storage.presets.all(), [], "no copy of the preset");
+    assert.deepEqual(await storage.files.paths(), [], "no copy of the sound");
+    assert.true((await storage.folder.get()) instanceof FileSystemDirectoryHandle);
+  });
+
+  test("the folder and its last preset open again on the next visit", async function (assert) {
+    await storage.folder.put(
+      await makeFolder({ "Presets/User/My Bass.SerumPreset": writeSerumFile(presetFile()) }),
+    );
+    localStorage.setItem("web-synth:open", "disk:Serum 2 Presets/Presets/User/My Bass.SerumPreset");
+
+    await visit("/");
+    await waitUntil(() => find("[title='Open the preset list'] strong")?.textContent === "My Bass");
+    assert.dom("[data-test-unlock]").doesNotExist();
+  });
+
+  test("a copy of a file in the folder is only shown when it was changed", async function (assert) {
+    const original = presetFile();
+    const bytes = writeSerumFile(original);
+    const copy = { author: "", folder: "User", tags: [], addedAt: 1 };
+
+    await storage.presets.put({ ...copy, id: "same", name: "Same", bytes });
+    await storage.presets.put({
+      ...copy,
+      id: "changed",
+      name: "Changed",
+      bytes: writeSerumFile({ ...original, state: { ...original.state, Extra: 1 } }),
+    });
+    await storage.folder.put(await makeFolder({ "Presets/User/My Bass.SerumPreset": bytes }));
+
+    await visit("/");
+    await openList();
+    await waitUntil(() => presetNames().includes("My Bass"));
+    assert.true(presetNames().includes("Changed"));
+    assert.false(presetNames().includes("Same"));
+  });
+
+  test("a folder that the browser locked opens after a click", async function (assert) {
+    const folder = await makeFolder({
+      "Presets/User/My Bass.SerumPreset": writeSerumFile(presetFile()),
+    });
+
+    const { get } = storage.folder;
+
+    // a real one says this after the browser was closed
+    storage.folder.get = () =>
+      Promise.resolve(
+        Object.assign(folder, {
+          queryPermission: () => Promise.resolve("prompt" as const),
+          requestPermission: () => Promise.resolve("granted" as const),
+        }),
+      );
+
+    try {
+      await visit("/");
+      await waitUntil(() => find("[data-test-unlock]"));
+      await click("[data-test-unlock]");
+      await openList();
+      await waitUntil(() => presetNames().includes("My Bass"));
+      assert.dom("[data-test-unlock]").doesNotExist();
+    } finally {
+      storage.folder.get = get;
+    }
   });
 
   test("a change is in the export, and Save keeps it", async function (assert) {

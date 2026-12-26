@@ -5,7 +5,7 @@ import { service } from "@ember/service";
 import { ButtonGroup } from "nvp.ui/button-group";
 import { ToggleButton } from "nvp.ui/toggle-button";
 
-import { fromDrop } from "#utils/upload.ts";
+import { fromDrop } from "#utils/pick.ts";
 
 import { EffectsPage } from "./effects-page.gts";
 import { EnvelopePanel } from "./envelope-panel.gts";
@@ -51,7 +51,7 @@ export class Synth extends Component {
     if (event.defaultPrevented || !event.dataTransfer?.types.includes("Files")) return;
     event.preventDefault();
 
-    const { presets } = await this.library.upload(await fromDrop(event.dataTransfer));
+    const { presets } = await this.library.add(await fromDrop(event.dataTransfer));
 
     if (presets[0]) this.library.open(presets[0].id);
   };

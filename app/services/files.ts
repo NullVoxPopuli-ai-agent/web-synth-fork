@@ -1,12 +1,20 @@
 import { tracked } from "@glimmer/tracking";
 import Service from "@ember/service";
 
+import {
+  askAgain,
+  type DiskFile,
+  filesIn,
+  type FolderHandle,
+  isAllowed,
+  pickFolder,
+} from "#files/folder.ts";
 import { storage } from "#files/storage.ts";
 
 import type { FileKind, FileReference } from "#serum/document.ts";
 
-export interface UploadedFile {
-  /** With its folders, when a folder was uploaded */
+export interface PickedFile {
+  /** With its folders, when it came with a whole folder */
   path: string;
   file: File;
 }
@@ -32,9 +40,11 @@ function resolvePath(path: string) {
 /**
  * The user's own wavetables, noises and samples.
  *
- * Presets only have the names of their files. The user picks their Serum folder, and every file that a
- * preset needs is then kept in the browser. The rest of the folder is only there until the page closes,
- * because Serum's library is several gigabytes.
+ * Presets only have the names of their files. In Chrome and Edge, the app reads them from the user's
+ * Serum folder on the disk when a preset needs them, and remembers where the folder is.
+ *
+ * Other browsers only let a page read a folder once. There, the files that presets need are kept in the
+ * storage of the browser. The rest is gone when the page closes, because Serum's library is large.
  */
 export default class FilesService extends Service {
   @tracked folderSize = 0;
@@ -42,7 +52,12 @@ export default class FilesService extends Service {
   @tracked revision = 0;
   @tracked storedPaths: readonly string[] = [];
 
-  #folder = new Map<string, { path: string; file: File }>();
+  /** The folder on the disk that the app can read now */
+  @tracked folder: FolderHandle | undefined;
+  /** One from an earlier visit, which the browser only opens again after a click */
+  @tracked lockedFolder: FolderHandle | undefined;
+
+  #folder = new Map<string, DiskFile & { isOnDisk: boolean }>();
   #byName = new Map<string, string[]>();
 
   async load() {
@@ -53,15 +68,67 @@ export default class FilesService extends Service {
     }
   }
 
-  add(files: UploadedFile[]) {
-    for (const { path, file } of files) {
+  /** Opens the folder of the last visit. Returns its files, when the browser allows it. */
+  async openLast() {
+    const folder = await storage.folder.get().catch(() => undefined);
+
+    if (!folder || this.isDestroying) return;
+
+    if (await isAllowed(folder)) return this.#open(folder);
+    if (!this.isDestroying) this.lockedFolder = folder;
+  }
+
+  /** The same after a click, when the browser wants to ask the user first */
+  async unlock() {
+    const folder = this.lockedFolder;
+
+    if (folder && (await askAgain(folder))) return this.#open(folder);
+  }
+
+  /** Asks the user for a folder. Returns its files, or undefined when they picked none. */
+  async pick() {
+    const folder = await pickFolder();
+
+    if (!folder) return;
+
+    const files = await this.#open(folder);
+
+    // without storage, it has to be picked again next time
+    if (files) await storage.folder.put(folder).catch(() => undefined);
+
+    return files;
+  }
+
+  async #open(folder: FolderHandle) {
+    const files = await filesIn(folder);
+
+    if (this.isDestroying) return;
+
+    for (const [key, { isOnDisk }] of this.#folder) if (isOnDisk) this.#folder.delete(key);
+    this.#add(files, true);
+    this.folder = folder;
+    this.lockedFolder = undefined;
+
+    return files;
+  }
+
+  add(files: PickedFile[]) {
+    this.#add(
+      files.map(({ path, file }) => ({ path, open: () => Promise.resolve(file) })),
+      false,
+    );
+  }
+
+  #add(files: DiskFile[], isOnDisk: boolean) {
+    for (const { path, open } of files) {
       if (!SOUND_FILE.test(path)) continue;
 
       const key = normal(path);
       const name = nameOf(key);
+      const known = this.#byName.get(name) ?? [];
 
-      if (!this.#folder.has(key)) this.#byName.set(name, [...(this.#byName.get(name) ?? []), key]);
-      this.#folder.set(key, { path, file });
+      if (!known.includes(key)) this.#byName.set(name, [...known, key]);
+      this.#folder.set(key, { path, open, isOnDisk });
     }
 
     this.folderSize = this.#folder.size;
@@ -70,23 +137,32 @@ export default class FilesService extends Service {
 
   #search(path: string) {
     const wanted = normal(path);
-    const candidates = this.#byName.get(nameOf(wanted)) ?? [];
+    const candidates = (this.#byName.get(nameOf(wanted)) ?? []).filter((key) =>
+      this.#folder.has(key),
+    );
     const exact = candidates.find((key) => key === wanted || key.endsWith(`/${wanted}`));
     // the folders can differ, but with one file of that name there is no doubt
     const key = exact ?? (candidates.length === 1 ? candidates[0] : undefined);
 
-    return key === undefined ? undefined : this.#folder.get(key)?.file;
+    return key === undefined ? undefined : this.#folder.get(key);
   }
 
-  /** Looks in what the browser kept, and then in the picked folder */
+  /** Looks in the folder, and then in what the browser kept */
   async find(path: string): Promise<Blob | undefined> {
     const key = normal(path);
     const inFolder = this.#search(path);
 
     if (inFolder) {
-      await this.#keep(key, inFolder);
+      try {
+        const file = await inFolder.open();
 
-      return inFolder;
+        // there is no need for a copy of what stays on the disk
+        if (!inFolder.isOnDisk) await this.#keep(key, file);
+
+        return file;
+      } catch {
+        // it was moved or deleted since the folder was opened
+      }
     }
 
     try {
@@ -153,7 +229,10 @@ export default class FilesService extends Service {
     this.#byName.clear();
     this.folderSize = 0;
     this.storedPaths = [];
+    this.folder = undefined;
+    this.lockedFolder = undefined;
     this.revision++;
     await storage.files.clear();
+    await storage.folder.clear();
   }
 }

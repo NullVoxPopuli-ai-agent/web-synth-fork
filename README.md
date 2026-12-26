@@ -17,11 +17,20 @@ to Serum and not the same.
 ## Presets and sound files
 
 A Serum 2 preset has only the names of its wavetables, noises and samples. To hear your presets with
-the right sounds, open the preset list and pick your `Xfer Records/Serum 2 Presets` folder. The app
-keeps the files that your presets use in the browser. Nothing is uploaded to a server.
+the right sounds, open the preset list and open your `Xfer Records/Serum 2 Presets` folder.
+
+There is no server. Everything runs in the browser and stays on your computer:
+
+- In Chrome and Edge, the app reads presets and sounds from the folder on your disk when it needs
+  them. It makes no copies, never writes into the folder by itself, and remembers where it is. On your
+  next visit, the browser can ask you to allow it again.
+- Firefox and Safari only let a page read a folder once, so there the app keeps your presets and the
+  sounds that they use in the storage of the browser.
+- **Save** keeps a preset in the storage of the browser. **Export** writes a `.SerumPreset` file where
+  you want it.
 
 The app changes the document of the preset in place. Everything it does not know stays in the
-file, so a preset that you import and export without a change has the same contents.
+file, so a preset that you open and export without a change has the same contents.
 
 ### What does not work yet
 
@@ -59,5 +68,5 @@ pnpm build
 - `app/synth` is the engine. It has no browser code, so it also runs in tests and in Node.
   `sequence.ts`, `arp.ts` and `clips.ts` turn keys into patterns and play clips. `params.ts` lists every setting with its range, its default and the curve of its knob.
 - `app/synth/processor.ts` runs the engine in an `AudioWorklet`.
-- `app/files` reads WAV and SFZ files, and stores uploads in IndexedDB.
+- `app/files` reads WAV and SFZ files, and opens folders on the disk, and stores the rest in IndexedDB.
 - `app/services` connects these to the app, and `app/routes/index` is the interface.

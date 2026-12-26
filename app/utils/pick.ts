@@ -1,11 +1,11 @@
 import { modifier } from "ember-modifier";
 
-import type { UploadedFile } from "#services/files.ts";
+import type { PickedFile } from "#services/files.ts";
 
-export const fromFiles = (files: Iterable<File>): UploadedFile[] =>
+export const fromFiles = (files: Iterable<File>): PickedFile[] =>
   [...files].map((file) => ({ path: file.webkitRelativePath || file.name, file }));
 
-function readEntry(entry: FileSystemEntry): Promise<UploadedFile[]> {
+function readEntry(entry: FileSystemEntry): Promise<PickedFile[]> {
   if (entry instanceof FileSystemFileEntry) {
     return new Promise((resolve, reject) => {
       entry.file((file) => resolve([{ path: entry.fullPath.replace(/^\//, ""), file }]), reject);
@@ -29,7 +29,7 @@ function readEntry(entry: FileSystemEntry): Promise<UploadedFile[]> {
 }
 
 /** All files of a drop, also the ones inside of folders */
-export async function fromDrop(data: DataTransfer): Promise<UploadedFile[]> {
+export async function fromDrop(data: DataTransfer): Promise<PickedFile[]> {
   // the browser empties the list after the event, so read it before the first await
   const entries = [...data.items].map((item) => item.webkitGetAsEntry());
   const files = [...data.files];
@@ -51,6 +51,6 @@ export function download(bytes: Uint8Array<ArrayBuffer>, name: string) {
 }
 
 /** Makes a file input choose a whole folder. The types for templates do not know the attribute. */
-export const pickFolder = modifier((input: HTMLInputElement) => {
+export const wholeFolder = modifier((input: HTMLInputElement) => {
   input.webkitdirectory = true;
 });

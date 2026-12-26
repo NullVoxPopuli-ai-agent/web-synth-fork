@@ -8,14 +8,14 @@ import { FileDrop } from "nvp.ui/file-drop";
 import { StatusBar } from "nvp.ui/status-bar";
 
 import { Icon } from "#components/icon.gts";
-import { fromFiles } from "#utils/upload.ts";
+import { fromFiles } from "#utils/pick.ts";
 
 import { FolderPicker } from "./folder-picker.gts";
 
 import type FilesService from "#services/files.ts";
-import type { UploadedFile } from "#services/files.ts";
+import type { PickedFile } from "#services/files.ts";
 import type LibraryService from "#services/library.ts";
-import type { PresetEntry, UploadResult } from "#services/library.ts";
+import type { AddResult, PresetEntry } from "#services/library.ts";
 import type PatchService from "#services/patch.ts";
 
 const count = (number: number, word: string) => `${number} ${word}${number === 1 ? "" : "s"}`;
@@ -29,7 +29,7 @@ export class PresetBrowser extends Component {
   @tracked query = "";
   @tracked folder: string | undefined;
   @tracked isBusy = false;
-  @tracked result: UploadResult | undefined;
+  @tracked result: AddResult | undefined;
 
   @cached
   get folders() {
@@ -80,14 +80,14 @@ export class PresetBrowser extends Component {
 
   addFiles = (files: File[]) => this.#add(fromFiles(files));
 
-  addFolder = (files: UploadedFile[]) => this.#add(files);
+  addFolder = (files: PickedFile[]) => this.#add(files);
 
-  async #add(uploads: UploadedFile[]) {
-    if (uploads.length === 0) return;
+  async #add(picked: PickedFile[]) {
+    if (picked.length === 0) return;
 
     this.isBusy = true;
 
-    const result = await this.library.upload(uploads);
+    const result = await this.library.add(picked);
 
     if (this.isDestroying) return;
     this.isBusy = false;
@@ -110,6 +110,8 @@ export class PresetBrowser extends Component {
 
       {{#if this.isBusy}}
         <StatusBar @variant="progress">Reading your files</StatusBar>
+      {{else if this.library.problem}}
+        <StatusBar @variant="error">{{this.library.problem}}</StatusBar>
       {{else if this.result}}
         {{#if this.resultText}}
           <StatusBar @variant="success" @onDismiss={{this.dismiss}}>{{this.resultText}}</StatusBar>
@@ -164,7 +166,7 @@ export class PresetBrowser extends Component {
                 <span>{{entry.author}}</span>
                 <span>{{#each entry.tags as |tag index|}}{{if index ", "}}{{tag}}{{/each}}</span>
               </button>
-              {{#unless entry.isStarter}}
+              {{#unless (or entry.isStarter entry.isOnDisk)}}
                 <Button
                   @variant="bare"
                   aria-label="Remove {{entry.name}}"

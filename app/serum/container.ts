@@ -25,6 +25,26 @@ export interface SerumFile {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** Where the JSON ends, from the first bytes of a file */
+export const PREFIX_SIZE = MAGIC.length + 8;
+
+export const headerEnd = (prefix: Uint8Array) =>
+  prefix.length < PREFIX_SIZE
+    ? 0
+    : PREFIX_SIZE +
+      Number(new DataView(prefix.buffer, prefix.byteOffset).getBigUint64(MAGIC.length, true));
+
+/** Only the name, author and tags. It needs the file up to `headerEnd`. */
+export function readSerumHeader(bytes: Uint8Array) {
+  const text = new TextDecoder();
+
+  if (text.decode(bytes.subarray(0, MAGIC.length)) !== MAGIC) return;
+
+  const header: unknown = JSON.parse(text.decode(bytes.subarray(PREFIX_SIZE, headerEnd(bytes))));
+
+  return isRecord(header) ? header : undefined;
+}
+
 export function readSerumFile(bytes: Uint8Array): SerumFile {
   const text = new TextDecoder();
 
