@@ -1,0 +1,3 @@
+# core-js only prints a donation message in its install script
+allowBuilds:
+  core-js: false
