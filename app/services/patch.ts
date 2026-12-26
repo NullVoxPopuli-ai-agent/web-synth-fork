@@ -1,0 +1,300 @@
+import { cached, tracked } from "@glimmer/tracking";
+import Service, { service } from "@ember/service";
+
+import { asText, type CborMap, decodeCbor, encodeCbor, isMap } from "#serum/cbor.ts";
+import { compile, type Compiled, lfoCurve, writeCurve } from "#serum/compile.ts";
+import { type SerumFile, writeSerumFile } from "#serum/container.ts";
+import {
+  addEffect,
+  allEffects,
+  clearModSlot,
+  forSerum,
+  freeModSlot,
+  type ModSlot,
+  moveEffect,
+  newPreset,
+  readModSlots,
+  readValue,
+  removeEffect,
+  setImpulseFile,
+  setOscillatorFile,
+  writeModSlot,
+  writeValue,
+} from "#serum/document.ts";
+import {
+  type EffectName,
+  fromKnob,
+  initialValue,
+  MODULES,
+  type ModuleType,
+  type ParamSpec,
+  type Specs,
+  toKnob,
+} from "#synth/params.ts";
+
+import type SynthService from "./synth.ts";
+import type { SoundInfo } from "#files/sounds.ts";
+import type { Curve } from "#synth/curve.ts";
+
+/** One setting of the preset, for a knob, a switch or a menu */
+export class Setting {
+  readonly type: ModuleType;
+  readonly id: number;
+  readonly name: string;
+  readonly spec: ParamSpec;
+  /** The number of the setting in the audio engine */
+  readonly index: number;
+
+  @tracked value: number;
+
+  #change: (setting: Setting) => void;
+
+  constructor(
+    type: ModuleType,
+    id: number,
+    name: string,
+    value: number,
+    index: number,
+    change: (setting: Setting) => void,
+  ) {
+    const specs: Specs = MODULES[type];
+    const spec = specs[name];
+
+    if (!spec) throw new Error(`No setting ${type} ${name}`);
+
+    this.type = type;
+    this.id = id;
+    this.name = name;
+    this.spec = spec;
+    this.index = index;
+    this.value = value;
+    this.#change = change;
+  }
+
+  /** 0 to 1 */
+  get position() {
+    return toKnob(this.spec, this.value);
+  }
+
+  get isOn() {
+    return this.value > 0.5;
+  }
+
+  get initial() {
+    return initialValue(this.type, this.id, this.name);
+  }
+
+  set = (value: number) => {
+    if (value === this.value) return;
+    this.value = value;
+    this.#change(this);
+  };
+
+  setPosition = (position: number) => this.set(fromKnob(this.spec, position));
+
+  toggle = () => this.set(this.isOn ? 0 : 1);
+
+  reset = () => this.set(this.initial);
+}
+
+/** These change which sound files the preset needs */
+const changesFiles = ({ type, name }: Setting) =>
+  type === "Oscillator" && (name === "kParamType" || name === "kParamEnable");
+
+/**
+ * The preset that is open.
+ *
+ * The document from the file is what counts. Changes go into it, so that everything this app
+ * does not know stays as it was, and an export has it too.
+ */
+export default class PatchService extends Service {
+  @service declare synth: SynthService;
+
+  @tracked file: SerumFile = newPreset();
+  /** Goes up when a part of the preset changed that is not a single setting */
+  @tracked revision = 0;
+  @tracked isChanged = false;
+  /** Of the stored preset, or undefined when it is not stored */
+  @tracked storedId: string | undefined;
+  @tracked compiled: Compiled = compile(this.file.state);
+
+  #settings = new Map<string, Setting>();
+
+  get name() {
+    void this.revision;
+
+    return asText(this.file.header.presetName);
+  }
+
+  get author() {
+    return asText(this.file.header.presetAuthor);
+  }
+
+  open(file: SerumFile, storedId?: string) {
+    this.file = file;
+    this.storedId = storedId;
+    this.isChanged = false;
+    this.#settings.clear();
+    this.synth.stop();
+    this.#compile(true);
+    this.synth.modWheel = readValue(file.state, "Global", 0, "kParamModWheel") / 100;
+  }
+
+  /** Reads the files again, for example after the user picked their Serum folder */
+  reload() {
+    this.synth.retryMissing();
+    this.#compile(false);
+  }
+
+  #compile(isNew: boolean) {
+    this.compiled = compile(this.file.state);
+    this.revision++;
+    void this.synth.play(this.compiled.patch, this.compiled.files, isNew);
+  }
+
+  #edit(change: (state: CborMap) => void) {
+    change(this.file.state);
+    this.isChanged = true;
+    this.#compile(false);
+  }
+
+  /** With other effects, the settings get other numbers in the engine */
+  #editRacks(change: (state: CborMap) => void) {
+    this.#settings.clear();
+    this.#edit(change);
+  }
+
+  setting(type: ModuleType, id: number, name: string): Setting {
+    void this.revision;
+
+    const key = `${type}.${id}.${name}`;
+    const known = this.#settings.get(key);
+
+    if (known) return known;
+
+    const setting = new Setting(
+      type,
+      id,
+      name,
+      readValue(this.file.state, type, id, name),
+      this.compiled.layout.at(type, id, name),
+      this.#change,
+    );
+
+    this.#settings.set(key, setting);
+
+    return setting;
+  }
+
+  #change = (setting: Setting) => {
+    const { type, id, name, value, index } = setting;
+
+    writeValue(this.file.state, type, id, name, value);
+    this.isChanged = true;
+
+    if (changesFiles(setting)) {
+      this.#compile(false);
+    } else {
+      this.compiled.patch.values[index] = value;
+      this.synth.send({ type: "value", index, value });
+    }
+  };
+
+  @cached
+  get modSlots(): ModSlot[] {
+    void this.revision;
+
+    return readModSlots(this.file.state);
+  }
+
+  modulationsOf({ type, id, name }: Pick<ModSlot, "type" | "id" | "name">) {
+    return this.modSlots.filter(
+      (slot) => slot.type === type && slot.id === id && slot.name === name,
+    );
+  }
+
+  /** Returns false when all 64 slots are in use */
+  addModulation = (source: number, target: Pick<ModSlot, "type" | "id" | "name">, amount = 25) => {
+    const index = freeModSlot(this.file.state);
+
+    if (index === undefined) return false;
+
+    this.changeModulation({ ...target, index, source, aux: 0, amount, isBipolar: false });
+
+    return true;
+  };
+
+  changeModulation = (slot: ModSlot) => this.#edit((state) => writeModSlot(state, slot));
+
+  removeModulation = (slot: ModSlot) => this.#edit((state) => clearModSlot(state, slot.index));
+
+  get effects() {
+    void this.revision;
+
+    return allEffects(this.file.state);
+  }
+
+  addEffect = (rack: number, name: EffectName) =>
+    this.#editRacks((state) => addEffect(state, rack, name));
+
+  removeEffect = (rack: number, item: CborMap) =>
+    this.#editRacks((state) => removeEffect(state, rack, item));
+
+  moveEffect = (rack: number, item: CborMap, by: number) =>
+    this.#editRacks((state) => moveEffect(state, rack, item, by));
+
+  lfoCurve(id: number): Curve {
+    void this.revision;
+
+    return lfoCurve(this.file.state, id);
+  }
+
+  setLfoCurve = (id: number, curve: Curve) =>
+    this.#edit((state) => {
+      const key = `LFO${id}`;
+      const lfo = state[key];
+      const module: CborMap = isMap(lfo) ? lfo : (state[key] = { plainParams: "default" });
+      const old = isMap(module.curveData) ? module.curveData : {};
+
+      module.curveData = { ...old, ...writeCurve(curve) };
+    });
+
+  macroName(id: number) {
+    void this.revision;
+
+    const macro = this.file.state[`Macro${id}`];
+
+    return isMap(macro) && typeof macro.name === "string" ? macro.name : "";
+  }
+
+  setMacroName = (id: number, name: string) =>
+    this.#edit((state) => {
+      const macro = state[`Macro${id}`];
+
+      if (isMap(macro)) macro.name = name;
+      else state[`Macro${id}`] = { name, plainParams: "default" };
+    });
+
+  setOscillatorFile = (id: number, path: string, info: SoundInfo) =>
+    this.#edit((state) => setOscillatorFile(state, id, path, info));
+
+  setImpulseFile = (id: number, path: string) =>
+    this.#edit((state) => setImpulseFile(state, id, path));
+
+  rename(name: string) {
+    this.file.header.presetName = name;
+    this.file.state.presetName = name;
+    this.revision++;
+  }
+
+  toBytes() {
+    return writeSerumFile(this.file);
+  }
+
+  /** Without the settings that only this app has */
+  toSerumBytes() {
+    const copy = decodeCbor(encodeCbor(this.file.state));
+
+    return writeSerumFile({ header: this.file.header, state: forSerum(isMap(copy) ? copy : {}) });
+  }
+}

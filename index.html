@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" class="theme-dark">
+  <head>
+    <meta charset="utf-8" />
+    <title>web synth</title>
+    <meta
+      name="description"
+      content="A wavetable synthesizer for the browser that opens and exports Serum 2 presets."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/app/styles/app.css" />
+  </head>
+  <body>
+    <script type="module">
+      import Application from "#app/app";
+      import environment from "#config";
+
+      Application.create(environment.APP);
+    </script>
+  </body>
+</html>

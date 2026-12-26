@@ -1,0 +1,456 @@
+import {
+  EFFECT_NAMES,
+  type EffectName,
+  initialValue,
+  isModuleType,
+  MODULES,
+  type ModuleType,
+  type ParamSpec,
+  type Specs,
+} from "../synth/params.ts";
+import { asText, type CborMap, isMap } from "./cbor.ts";
+
+import type { SerumFile } from "./container.ts";
+
+/** Oscillator settings that sit inside of the oscillator's own module */
+const NESTED = new Set<string>([
+  "WTOsc",
+  "MultiSampleOsc",
+  "SampleOsc",
+  "GranularOsc",
+  "SpectralOsc",
+  "NoiseOsc",
+  "SubOsc",
+]);
+
+export const RACK_COUNT = 3;
+export const MOD_SLOT_COUNT = 64;
+
+export const isEffectName = (name: string): name is EffectName =>
+  (EFFECT_NAMES as string[]).includes(name);
+
+const childOf = (parent: CborMap, key: string): CborMap | undefined => {
+  const child = parent[key];
+
+  return isMap(child) ? child : undefined;
+};
+
+const ensureChild = (parent: CborMap, key: string): CborMap =>
+  childOf(parent, key) ?? (parent[key] = {});
+
+/** The effects of a rack, as they are in the file */
+export function rackItems(state: CborMap, rack: number): CborMap[] {
+  const items = childOf(state, `FXRack${rack}`)?.FX;
+
+  return Array.isArray(items) ? items.filter(isMap) : [];
+}
+
+export function effectName(item: CborMap): EffectName | undefined {
+  const byKey = Object.keys(item).find(isEffectName);
+
+  return byKey ?? EFFECT_NAMES[Number(item.type)];
+}
+
+/**
+ * Every effect with the number that modulations use for it.
+ * We read that number as: the first delay is 0, the second is 1, and so on, over all racks.
+ */
+export function allEffects(state: CborMap) {
+  const counts = new Map<EffectName, number>();
+
+  return Array.from({ length: RACK_COUNT }, (_, rack) =>
+    rackItems(state, rack).flatMap((item) => {
+      const name = effectName(item);
+
+      if (!name) return [];
+
+      const id = counts.get(name) ?? 0;
+
+      counts.set(name, id + 1);
+
+      return [{ rack, item, name, id }];
+    }),
+  ).flat();
+}
+
+export function findModule(state: CborMap, type: ModuleType, id: number): CborMap | undefined {
+  if (isEffectName(type)) {
+    const effect = allEffects(state).find((other) => other.name === type && other.id === id);
+
+    return effect && childOf(effect.item, type);
+  }
+
+  if (NESTED.has(type)) {
+    const parent = childOf(state, `Oscillator${id}`);
+
+    return parent && childOf(parent, `${type}${id}`);
+  }
+
+  return childOf(state, `${type}${id}`);
+}
+
+function ensureModule(state: CborMap, type: ModuleType, id: number): CborMap {
+  if (isEffectName(type)) {
+    const effect = allEffects(state).find((other) => other.name === type && other.id === id);
+
+    if (!effect) throw new Error(`There is no ${type} ${id}`);
+
+    return ensureChild(effect.item, type);
+  }
+
+  if (NESTED.has(type)) {
+    return ensureChild(ensureChild(state, `Oscillator${id}`), `${type}${id}`);
+  }
+
+  return ensureChild(state, `${type}${id}`);
+}
+
+/** From the number or name in the file to our number, or undefined when it means nothing to us */
+export function parseValue(spec: ParamSpec, stored: unknown): number | undefined {
+  if (typeof stored === "boolean") return stored ? 1 : 0;
+  if (typeof stored === "bigint") return Number(stored);
+
+  if (typeof stored === "string") {
+    const index = spec.options?.indexOf(stored) ?? -1;
+
+    return index < 0 ? undefined : index;
+  }
+
+  return typeof stored === "number" && Number.isFinite(stored) ? stored : undefined;
+}
+
+export function readValue(state: CborMap, type: ModuleType, id: number, name: string): number {
+  const specs: Specs = MODULES[type];
+  const spec = specs[name];
+  const module = findModule(state, type, id);
+  const stored = module && childOf(module, "plainParams")?.[name];
+
+  return (spec && parseValue(spec, stored)) ?? initialValue(type, id, name);
+}
+
+export function writeValue(
+  state: CborMap,
+  type: ModuleType,
+  id: number,
+  name: string,
+  value: number,
+) {
+  const specs: Specs = MODULES[type];
+  const option = specs[name]?.options?.[Math.round(value)];
+  const module = ensureModule(state, type, id);
+  const params = ensureChild(module, "plainParams");
+
+  if (value === initialValue(type, id, name)) {
+    // Serum leaves out what has its default value
+    delete params[name];
+    if (Object.keys(params).length === 0) module.plainParams = "default";
+  } else {
+    // some choices are only known as numbers
+    params[name] = option === undefined || /^\d+$/.test(option) ? value : option;
+  }
+}
+
+/* Modulations */
+
+export interface ModSlot {
+  index: number;
+  source: number;
+  aux: number;
+  type: string;
+  id: number;
+  name: string;
+  /** -100 to 100 */
+  amount: number;
+  isBipolar: boolean;
+}
+
+/**
+ * Serum also stores a number for the setting that a modulation changes.
+ * Only a few are known, and each opened preset adds the ones that it uses.
+ */
+const settingNumbers = new Map<string, number>([
+  ["Oscillator.kParamVolume", 1],
+  ["Oscillator.kParamPitch", 4],
+  ["VoiceFilter.kParamFreq", 3],
+  ["VoiceFilter.kParamY", 10],
+  ["WTOsc.kParamWarp", 0],
+  ["WTOsc.kParamTablePos", 6],
+  ["NoiseOsc.kParamColor", 0],
+]);
+
+export function learnSettingNumbers(state: CborMap) {
+  for (let i = 0; i < MOD_SLOT_COUNT; i++) {
+    const slot = childOf(state, `ModSlot${i}`);
+    const number = Number(slot?.destModuleParamID);
+
+    if (typeof slot?.destModuleTypeString !== "string" || !Number.isInteger(number)) continue;
+    settingNumbers.set(`${slot.destModuleTypeString}.${asText(slot.destModuleParamName)}`, number);
+  }
+}
+
+export function readModSlot(state: CborMap, index: number): ModSlot | undefined {
+  const slot = childOf(state, `ModSlot${index}`);
+  const { source, destModuleTypeString: type, destModuleParamName: name } = slot ?? {};
+
+  if (!Array.isArray(source) || typeof type !== "string" || typeof name !== "string") return;
+
+  const [first, aux] = source.map(Number);
+
+  return {
+    index,
+    source: first ?? 0,
+    aux: aux ?? 0,
+    type,
+    id: Number(slot?.destModuleID ?? 0),
+    name,
+    amount: readValue(state, "ModSlot", index, "kParamAmount"),
+    isBipolar: readValue(state, "ModSlot", index, "kParamBipolar") > 0.5,
+  };
+}
+
+export const readModSlots = (state: CborMap) =>
+  Array.from({ length: MOD_SLOT_COUNT }, (_, i) => readModSlot(state, i)).filter(
+    (slot) => slot !== undefined,
+  );
+
+export function writeModSlot(state: CborMap, slot: ModSlot) {
+  const module = ensureChild(state, `ModSlot${slot.index}`);
+  const number = settingNumbers.get(`${slot.type}.${slot.name}`);
+
+  module.source = [slot.source, slot.aux];
+  module.destModuleTypeString = slot.type;
+  module.destModuleID = slot.id;
+  module.destModuleParamName = slot.name;
+  if (number === undefined) delete module.destModuleParamID;
+  else module.destModuleParamID = number;
+  writeValue(state, "ModSlot", slot.index, "kParamAmount", slot.amount);
+  writeValue(state, "ModSlot", slot.index, "kParamBipolar", slot.isBipolar ? 1 : 0);
+}
+
+export function clearModSlot(state: CborMap, index: number) {
+  state[`ModSlot${index}`] = { plainParams: "default" };
+}
+
+export function freeModSlot(state: CborMap) {
+  for (let i = 0; i < MOD_SLOT_COUNT; i++) if (!readModSlot(state, i)) return i;
+
+  return undefined;
+}
+
+/* Effects */
+
+/** Changes the racks, and keeps every modulation on the effect that it was on */
+function changeRacks(state: CborMap, change: () => void) {
+  const before = allEffects(state);
+
+  change();
+
+  const after = allEffects(state);
+
+  for (const slot of readModSlots(state)) {
+    const old = before.find(({ name, id }) => name === slot.type && id === slot.id);
+
+    if (!old) continue;
+
+    const now = after.find(({ item }) => item === old.item);
+
+    if (!now) clearModSlot(state, slot.index);
+    else if (now.id !== slot.id) writeModSlot(state, { ...slot, id: now.id });
+  }
+}
+
+function rackList(state: CborMap, rack: number) {
+  const module = ensureChild(state, `FXRack${rack}`);
+
+  if (!Array.isArray(module.FX)) module.FX = [];
+  module.plainParams ??= "default";
+
+  return module.FX;
+}
+
+export function addEffect(state: CborMap, rack: number, name: EffectName) {
+  changeRacks(state, () => {
+    rackList(state, rack).push({
+      type: EFFECT_NAMES.indexOf(name),
+      kUIParamMixOrGain: 0,
+      [name]: { plainParams: "default" },
+    });
+  });
+}
+
+export function removeEffect(state: CborMap, rack: number, item: CborMap) {
+  changeRacks(state, () => {
+    const list = rackList(state, rack);
+    const index = list.indexOf(item);
+
+    if (index >= 0) list.splice(index, 1);
+  });
+}
+
+export function moveEffect(state: CborMap, rack: number, item: CborMap, by: number) {
+  changeRacks(state, () => {
+    const list = rackList(state, rack);
+    const index = list.indexOf(item);
+    const target = index + by;
+
+    if (index < 0 || target < 0 || target >= list.length) return;
+    list.splice(index, 1);
+    list.splice(target, 0, item);
+  });
+}
+
+/* Files that a preset uses */
+
+export type FileKind = "wavetable" | "sample" | "noise" | "impulse";
+
+export interface FileReference {
+  kind: FileKind;
+  /** The path inside of the Serum 2 folder */
+  path: string;
+}
+
+/** Presets name their files in keys such as `relativePathToWT` */
+export function fileReference(module: CborMap | undefined, kind: FileKind) {
+  const found = Object.entries(module ?? {}).find(
+    ([key, value]) => key.startsWith("relativePath") && typeof value === "string" && value !== "",
+  );
+
+  return found && { kind, path: asText(found[1]) };
+}
+
+const SOUND_MODULES = [
+  "WTOsc",
+  "MultiSampleOsc",
+  "SampleOsc",
+  "GranularOsc",
+  "SpectralOsc",
+] as const;
+
+/** The file of oscillator A, B, C (0 to 2) or of the noise (3) */
+export function oscillatorFile(state: CborMap, id: number): FileReference | undefined {
+  if (id === 3) return fileReference(findModule(state, "NoiseOsc", 3), "noise");
+
+  const type = SOUND_MODULES[readValue(state, "Oscillator", id, "kParamType")] ?? "WTOsc";
+
+  return fileReference(findModule(state, type, id), type === "WTOsc" ? "wavetable" : "sample");
+}
+
+export function setOscillatorFile(
+  state: CborMap,
+  id: number,
+  path: string,
+  info: { frames: number; channels: number; sampleRate: number },
+) {
+  const type =
+    id === 3
+      ? "NoiseOsc"
+      : (SOUND_MODULES[readValue(state, "Oscillator", id, "kParamType")] ?? "WTOsc");
+  const module = ensureModule(state, type, id);
+  const known = Object.keys(module).find((key) => key.startsWith("relativePath"));
+  // the names for the samples are a guess, because no preset with one was at hand
+  const fallback = {
+    WTOsc: "relativePathToWT",
+    NoiseOsc: "relativePathToNoiseSample",
+    MultiSampleOsc: "relativePathToSFZ",
+    SampleOsc: "relativePathToSample",
+    GranularOsc: "relativePathToSample",
+    SpectralOsc: "relativePathToSample",
+  }[type];
+
+  module.plainParams ??= "default";
+  module[known ?? fallback] = path;
+  module.numFrames = info.frames;
+  module.numChannels = info.channels;
+  module.sampleRate = info.sampleRate;
+}
+
+export function setImpulseFile(state: CborMap, id: number, path: string) {
+  ensureModule(state, "FXConv", id).relativePathToIR = path;
+}
+
+/* Whole presets */
+
+const DEFAULT_TABLE = "S2 Tables/Default Shapes.wav";
+
+export function newPreset(name = "Init"): SerumFile {
+  const plain = (): CborMap => ({ plainParams: "default" });
+  const state: CborMap = {};
+  const many = (type: string, count: number, make: (id: number) => CborMap = plain) => {
+    for (let id = 0; id < count; id++) state[`${type}${id}`] = make(id);
+  };
+
+  many("Arp", 1, () => ({ activeClip: -1, plainParams: "default" }));
+  many("ArpClip", 12, () => ({ clip: {}, plainParams: "default" }));
+  many("ClipPlayer", 1);
+  many("Env", 4);
+  many("FXRack", RACK_COUNT, () => ({ FX: [], displayName: "", plainParams: "default" }));
+  many("Global", 1);
+  many("LFO", 10, () => ({ curveData: {}, pathData: {}, plainParams: "default" }));
+  many("LFOPointModBus", 16);
+  many("Macro", 8);
+  many("MidiClip", 12, () => ({ clip: {}, plainParams: "default" }));
+  many("ModSlot", MOD_SLOT_COUNT);
+  many("Oscillator", 5, (id): CborMap => {
+    if (id === 3) return { NoiseOsc3: plain(), plainParams: "default" };
+    if (id === 4) return { SubOsc4: plain(), plainParams: "default" };
+
+    return {
+      [`WTOsc${id}`]: {
+        flex: {},
+        numChannels: 1,
+        numFrames: 9 * 2048,
+        plainParams: "default",
+        relativePathToWT: DEFAULT_TABLE,
+        sampleRate: 44100,
+      },
+      [`MultiSampleOsc${id}`]: plain(),
+      [`SampleOsc${id}`]: plain(),
+      [`GranularOsc${id}`]: plain(),
+      [`SpectralOsc${id}`]: plain(),
+      plainParams: "default",
+    };
+  });
+  many("PitchQuantizer", 1);
+  many("RetriggerState", 1);
+  many("RoutingSlot", 7);
+  many("VoiceFilter", 2);
+  many("VoicePanel", 1, () => ({ displayName: "", plainParams: "default" }));
+  state.scalars = { note: {}, velo: {} };
+
+  const about = {
+    fileType: "SerumPreset",
+    presetAuthor: "",
+    presetDescription: "",
+    presetName: name,
+    product: "Serum2",
+    productVersion: "2.0.24",
+    url: "https://xferrecords.com/",
+    vendor: "Xfer Records",
+    version: 9,
+  };
+
+  return {
+    header: { ...about, hash: "", tags: [] },
+    state: { ...state, ...about, tags: [] },
+  };
+}
+
+export const isDefaultTable = (path: string) => /(^|\/)Default Shapes\.wav$/i.test(path);
+
+/** Takes out what only this app knows, so that Serum gets a file with nothing strange in it */
+export function forSerum(value: CborMap): CborMap {
+  for (const [key, child] of Object.entries(value)) {
+    if (key.startsWith("ws") || (typeof child === "string" && child.startsWith("ws"))) {
+      delete value[key];
+    } else if (isMap(child)) {
+      forSerum(child);
+    } else if (Array.isArray(child)) {
+      for (const item of child) if (isMap(item)) forSerum(item);
+    }
+  }
+
+  return value;
+}
+
+/** Whether the document has a module that this app can show */
+export const isKnownModule = isModuleType;

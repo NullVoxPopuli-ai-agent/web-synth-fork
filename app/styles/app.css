@@ -1,0 +1,56 @@
+/**
+ * The colors of the app, and the nvp.ui colors that change with them.
+ *
+ * `html.theme-dark`, because nvp.ui sets its own colors on `:root`, and this has to win.
+ */
+html.theme-dark {
+  color-scheme: dark;
+
+  --app-background: #060912;
+  --app-panel: #0b1120;
+  --app-line: #1f2d4d;
+  --app-accent: #22e6ff;
+  --app-accent-2: #ff3dc8;
+
+  --color-text: #dbe7ff;
+  --color-primary: var(--app-accent);
+  --color-secondary: #9d7bff;
+  --color-danger: #ff3b6b;
+  --color-page-background: var(--app-background);
+  --border-color: var(--app-line);
+  --button-color: #16203a;
+  --reason-background-color: #131c33;
+  --dialog-background: var(--app-panel);
+  --dialog-border-color: var(--app-line);
+  --ring-color: var(--app-accent-2);
+}
+
+/* in nvp.ui, a toggle that is on is only darker, and that does not show on this background */
+html.theme-dark .nvp__button[aria-pressed="true"] {
+  border-color: var(--app-accent);
+  color: var(--app-accent);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  /* the app is made for a big screen, so it scrolls below this instead of falling apart */
+  min-width: 84rem;
+  margin: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.5rem;
+  background: var(--app-panel);
+  border: 1px solid var(--app-line);
+  border-radius: 0.5rem;
+}

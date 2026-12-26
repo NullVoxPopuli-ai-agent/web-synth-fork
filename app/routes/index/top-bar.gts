@@ -1,0 +1,261 @@
+import Component from "@glimmer/component";
+import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
+
+import LeftSvg from "@material-symbols/svg-600/outlined/chevron_left.svg";
+import RightSvg from "@material-symbols/svg-600/outlined/chevron_right.svg";
+import DownloadSvg from "@material-symbols/svg-600/outlined/download.svg";
+import LibrarySvg from "@material-symbols/svg-600/outlined/library_music.svg";
+import PianoSvg from "@material-symbols/svg-600/outlined/piano.svg";
+import SaveSvg from "@material-symbols/svg-600/outlined/save.svg";
+import { Button } from "nvp.ui/button";
+import { Dialog } from "nvp.ui/dialog";
+
+import { Icon } from "#components/icon.gts";
+import { asText } from "#serum/cbor.ts";
+import { download } from "#utils/upload.ts";
+
+import { Control } from "./control.gts";
+import { PresetBrowser } from "./preset-browser.gts";
+import { Report } from "./report.gts";
+
+import type LibraryService from "#services/library.ts";
+import type MidiService from "#services/midi.ts";
+import type PatchService from "#services/patch.ts";
+import type SynthService from "#services/synth.ts";
+
+export class TopBar extends Component {
+  @service declare library: LibraryService;
+  @service declare midi: MidiService;
+  @service declare patch: PatchService;
+  @service declare synth: SynthService;
+
+  save = async (close: () => void, event: SubmitEvent) => {
+    event.preventDefault();
+
+    if (!(event.target instanceof HTMLFormElement)) return;
+
+    const name = asText(new FormData(event.target).get("name")).trim();
+
+    if (!name) return;
+    close();
+    await this.library.save(name);
+  };
+
+  export = () => {
+    const name = this.patch.name.replace(/[\\/:*?"<>|]/g, "-") || "Preset";
+
+    download(this.patch.toSerumBytes(), `${name}.SerumPreset`);
+  };
+
+  get midiText() {
+    const { status, deviceNames } = this.midi;
+
+    if (status === "unsupported") return "This browser has no MIDI";
+    if (status === "denied") return "MIDI is blocked";
+
+    return deviceNames.length > 0 ? deviceNames.join(", ") : "No MIDI controller";
+  }
+
+  get meter() {
+    const db = 20 * Math.log10(this.synth.status.peak + 1e-5);
+
+    return trustHTML(`transform: scaleX(${Math.min(1, Math.max(0, (db + 48) / 48)).toFixed(3)})`);
+  }
+
+  <template>
+    <header class="bar">
+      <h1>web<span>synth</span></h1>
+
+      <div class="preset">
+        <Button
+          @variant="bare"
+          aria-label="Previous preset"
+          @onClick={{fn this.library.step -1}}
+        ><Icon @svg={{LeftSvg}} /></Button>
+
+        <Dialog as |d|>
+          <button
+            type="button"
+            class="name"
+            title="Open the preset list"
+            {{d.focusOnClose}}
+            {{on "click" d.open}}
+          >
+            <Icon @svg={{LibrarySvg}} />
+            <strong>{{this.patch.name}}{{if this.patch.isChanged " *"}}</strong>
+            <span>{{this.patch.author}}</span>
+          </button>
+          <d.Dialog class="presets" @title="Presets">
+            {{#if d.isOpen}}<PresetBrowser />{{/if}}
+          </d.Dialog>
+        </Dialog>
+
+        <Button @variant="bare" aria-label="Next preset" @onClick={{fn this.library.step 1}}><Icon
+            @svg={{RightSvg}}
+          /></Button>
+      </div>
+
+      <Dialog as |d|>
+        <Button data-test-save {{d.focusOnClose}} @onClick={{d.open}}>
+          <:start><Icon @svg={{SaveSvg}} /></:start>
+          <:text>Save</:text>
+        </Button>
+        <d.Dialog @title="Save preset">
+          <form id="save-preset" class="save" {{on "submit" (fn this.save d.close)}}>
+            <label>
+              Name
+              <input name="name" required autocomplete="off" value={{this.patch.name}} />
+            </label>
+            <Button type="submit" @variant="primary">Save</Button>
+          </form>
+        </d.Dialog>
+      </Dialog>
+
+      <Button data-test-export @tooltip="Download as a .SerumPreset file" @onClick={{this.export}}>
+        <:start><Icon @svg={{DownloadSvg}} /></:start>
+        <:text>Export</:text>
+      </Button>
+
+      <Report />
+
+      <div class="status">
+        {{#if (eq this.synth.state "blocked")}}
+          <Button @variant="primary" @onClick={{this.synth.resume}}>Turn on the sound</Button>
+        {{else if (eq this.synth.state "failed")}}
+          <span class="problem" role="alert">{{this.synth.problem}}</span>
+        {{/if}}
+        <span class="midi" data-test-midi title={{this.midiText}}>
+          <Icon @svg={{PianoSvg}} />
+          {{this.midiText}}
+        </span>
+        <span class="voices" data-test-voices>{{this.synth.status.voices}} voices</span>
+        <div class="meter" aria-hidden="true"><div style={{this.meter}}></div></div>
+        <Control @type="Global" @name="kParamMasterVolume" />
+      </div>
+    </header>
+
+    <style scoped>
+      .bar {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        height: 3.4rem;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 300;
+        letter-spacing: 0.04em;
+      }
+
+      h1 span {
+        font-weight: 700;
+        color: var(--app-accent);
+        text-shadow: 0 0 0.8rem rgb(34 230 255 / 0.6);
+      }
+
+      .preset {
+        display: flex;
+        align-items: center;
+      }
+
+      .name {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        width: 19rem;
+        height: 2.2rem;
+        padding: 0 0.8rem;
+        overflow: hidden;
+        font: inherit;
+        color: inherit;
+        white-space: nowrap;
+        cursor: pointer;
+        background: #0a1020;
+        border: 1px solid var(--app-line);
+        border-radius: 0.4rem;
+      }
+
+      .name:hover {
+        border-color: var(--app-accent);
+      }
+
+      .name span {
+        overflow: hidden;
+        font-size: 0.78rem;
+        color: #7f93bf;
+        text-overflow: ellipsis;
+      }
+
+      .presets {
+        --dialog-width: 60rem;
+      }
+
+      .save {
+        display: flex;
+        gap: 0.75rem;
+        align-items: end;
+      }
+
+      .save label {
+        display: grid;
+        flex: 1;
+        gap: 0.3rem;
+      }
+
+      .save input {
+        height: 2.2rem;
+        padding: 0 0.6rem;
+        font: inherit;
+        color: inherit;
+        background: #0a1020;
+        border: 1px solid var(--app-line);
+        border-radius: 0.3rem;
+      }
+
+      .status {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        margin-left: auto;
+        font-size: 0.78rem;
+        color: #9fb2d9;
+      }
+
+      .midi {
+        display: flex;
+        gap: 0.3rem;
+        align-items: center;
+        max-width: 13rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .voices {
+        width: 4rem;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .meter {
+        width: 6rem;
+        height: 0.4rem;
+        overflow: hidden;
+        background: #131c33;
+        border-radius: 0.2rem;
+      }
+
+      .meter div {
+        height: 100%;
+        background: linear-gradient(to right, var(--app-accent), var(--app-accent-2));
+        transform-origin: left;
+      }
+
+      .problem {
+        color: var(--color-danger);
+      }
+    </style>
+  </template>
+}

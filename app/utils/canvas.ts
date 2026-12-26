@@ -1,0 +1,36 @@
+import { modifier } from "ember-modifier";
+
+export type Draw = (context: CanvasRenderingContext2D, width: number, height: number) => void;
+
+/** Draws again when something that `draw` reads has changed, or when the canvas has a new size */
+export const paint = modifier((canvas: HTMLCanvasElement, [draw]: [Draw]) => {
+  const run = () => {
+    const context = canvas.getContext("2d");
+    const { clientWidth, clientHeight } = canvas;
+
+    if (!context || clientWidth === 0) return;
+
+    canvas.width = clientWidth * devicePixelRatio;
+    canvas.height = clientHeight * devicePixelRatio;
+    context.scale(devicePixelRatio, devicePixelRatio);
+    draw(context, clientWidth, clientHeight);
+  };
+  let isFirst = true;
+  const observer = new ResizeObserver(() => {
+    if (!isFirst) run();
+    isFirst = false;
+  });
+
+  run();
+  observer.observe(canvas);
+
+  return () => observer.disconnect();
+});
+
+export const COLORS = {
+  accent: "#22e6ff",
+  accent2: "#ff3dc8",
+  violet: "#9d7bff",
+  faint: "rgb(34 230 255 / 0.18)",
+  grid: "rgb(120 150 210 / 0.12)",
+};
