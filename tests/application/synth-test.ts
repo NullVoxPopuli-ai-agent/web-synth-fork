@@ -268,6 +268,11 @@ module("Application | synth", function (hooks) {
     await send(0x80, 60, 0);
     assert.dom("[data-note='60']").doesNotHaveAttribute("data-held");
 
+    await send(0x90, 21, 100);
+    assert.dom("[data-test-below]").includesText("A0");
+    await send(0x80, 21, 0);
+    assert.dom("[data-test-below]").doesNotExist();
+
     await send(0xb0, 1, 127);
     assert.dom("[data-test-mod]").hasValue("1");
   });

@@ -101,6 +101,23 @@ export class Keyboard extends Component {
     this.#typed.clear();
   };
 
+  /** The held notes that a controller plays below and above the keys on the screen */
+  get below() {
+    return this.#names((note) => note < LOWEST);
+  }
+
+  get above() {
+    return this.#names((note) => note > HIGHEST);
+  }
+
+  #names(isOutside: (note: number) => boolean) {
+    return [...this.synth.held]
+      .filter(isOutside)
+      .sort((a, b) => a - b)
+      .map(noteName)
+      .join(" ");
+  }
+
   isHeld = (note: number) => this.synth.held.has(note);
 
   press = (note: number, event: PointerEvent) => {
@@ -177,6 +194,8 @@ export class Keyboard extends Component {
             {{on "pointercancel" (fn this.release key.note)}}
           >{{#if (isC key.note)}}<span>{{key.name}}</span>{{/if}}</button>
         {{/each}}
+        {{#if this.below}}<div class="outside" data-test-below>← {{this.below}}</div>{{/if}}
+        {{#if this.above}}<div class="outside above" data-test-above>{{this.above}} →</div>{{/if}}
       </div>
     </div>
 
@@ -239,6 +258,25 @@ export class Keyboard extends Component {
         border: 1px solid #02040a;
         border-bottom: 0.35rem solid #17223d;
         border-radius: 0 0 0.2rem 0.2rem;
+      }
+
+      .outside {
+        position: absolute;
+        top: 0.3rem;
+        left: 0.3rem;
+        z-index: 2;
+        padding: 0.15rem 0.5rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--app-background);
+        pointer-events: none;
+        background: var(--app-accent);
+        border-radius: 0.25rem;
+      }
+
+      .above {
+        right: 0.3rem;
+        left: auto;
       }
 
       span {
