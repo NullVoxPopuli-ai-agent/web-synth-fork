@@ -2,16 +2,14 @@ import Component from "@glimmer/component";
 import { service } from "@ember/service";
 
 import { type Curve, valueAt } from "#synth/curve.ts";
+import { measure, Size } from "#utils/size.ts";
 
 import type PatchService from "#services/patch.ts";
 import type SynthService from "#services/synth.ts";
 
-const WIDTH = 400;
-const HEIGHT = 120;
-const PADDING = 6;
-const INNER = HEIGHT - PADDING * 2;
+/** Around the graph, so that the points at its ends are whole */
+const PADDING = 7;
 
-const toY = (value: number) => PADDING + (1 - value) * INNER;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 type Grab = { kind: "point"; index: number } | { kind: "bend"; index: number; y: number };
@@ -24,7 +22,17 @@ export class LfoEditor extends Component<{ Args: { id: number } }> {
   @service declare patch: PatchService;
   @service declare synth: SynthService;
 
+  size = new Size(400, 120);
+
   #grab: Grab | undefined;
+
+  #toX(value: number) {
+    return PADDING + value * (this.size.width - PADDING * 2);
+  }
+
+  #toY(value: number) {
+    return PADDING + (1 - value) * (this.size.height - PADDING * 2);
+  }
 
   get curve() {
     return this.patch.lfoCurve(this.args.id);
@@ -42,11 +50,11 @@ export class LfoEditor extends Component<{ Args: { id: number } }> {
     const { columns, rows } = this;
     const vertical = Array.from(
       { length: columns - 1 },
-      (_, i) => `M ${((i + 1) * WIDTH) / columns} 0 V ${HEIGHT}`,
+      (_, i) => `M ${this.#toX((i + 1) / columns)} 0 V ${this.size.height}`,
     );
     const horizontal = Array.from(
       { length: rows + 1 },
-      (_, i) => `M 0 ${toY(i / rows)} H ${WIDTH}`,
+      (_, i) => `M 0 ${this.#toY(i / rows)} H ${this.size.width}`,
     );
 
     return [...vertical, ...horizontal].join(" ");
@@ -55,7 +63,7 @@ export class LfoEditor extends Component<{ Args: { id: number } }> {
   get path() {
     const { curve } = this;
     const { xs, ys } = curve;
-    const parts = [`M ${xs[0]! * WIDTH} ${toY(ys[0]!)}`];
+    const parts = [`M ${this.#toX(xs[0]!)} ${this.#toY(ys[0]!)}`];
 
     for (let i = 0; i < xs.length - 1; i++) {
       const from = xs[i]!;
@@ -65,23 +73,25 @@ export class LfoEditor extends Component<{ Args: { id: number } }> {
         const x = from + ((to - from) * step) / 20;
 
         if (to > from)
-          parts.push(`L ${(x * WIDTH).toFixed(1)} ${toY(valueAt(curve, x)).toFixed(1)}`);
+          parts.push(`L ${this.#toX(x).toFixed(1)} ${this.#toY(valueAt(curve, x)).toFixed(1)}`);
       }
 
-      parts.push(`L ${(to * WIDTH).toFixed(1)} ${toY(ys[i + 1]!).toFixed(1)}`);
+      parts.push(`L ${this.#toX(to).toFixed(1)} ${this.#toY(ys[i + 1]!).toFixed(1)}`);
     }
 
     return parts.join(" ");
   }
 
   get area() {
-    return `${this.path} L ${WIDTH} ${HEIGHT} L 0 ${HEIGHT} Z`;
+    const { height } = this.size;
+
+    return `${this.path} V ${height} H ${this.#toX(0)} Z`;
   }
 
   get points() {
     const { xs, ys } = this.curve;
 
-    return xs.map((x, index) => ({ index, x: x * WIDTH, y: toY(ys[index]!) }));
+    return xs.map((x, index) => ({ index, x: this.#toX(x), y: this.#toY(ys[index]!) }));
   }
 
   /** The dots that bend a line. A line that goes straight up or stays level has none. */
@@ -96,22 +106,22 @@ export class LfoEditor extends Component<{ Args: { id: number } }> {
 
       const x = (from + to) / 2;
 
-      return [{ index, x: x * WIDTH, y: toY(valueAt(curve, x)) }];
+      return [{ index, x: this.#toX(x), y: this.#toY(valueAt(curve, x)) }];
     });
   }
 
   get playhead() {
     const { voices, lfoPhases } = this.synth.status;
 
-    return voices > 0 ? (lfoPhases[this.args.id] ?? 0) * WIDTH : undefined;
+    return voices > 0 ? this.#toX(lfoPhases[this.args.id] ?? 0) : undefined;
   }
 
   #place(event: MouseEvent) {
     const { left, top, width, height } = (
       event.currentTarget as SVGSVGElement
     ).getBoundingClientRect();
-    let x = clamp((event.clientX - left) / width);
-    let y = clamp(1 - (((event.clientY - top) / height) * HEIGHT - PADDING) / INNER);
+    let x = clamp((event.clientX - left - PADDING) / (width - PADDING * 2));
+    let y = clamp(1 - (event.clientY - top - PADDING) / (height - PADDING * 2));
 
     if (!event.altKey) {
       x = Math.round(x * this.columns) / this.columns;
@@ -199,10 +209,9 @@ export class LfoEditor extends Component<{ Args: { id: number } }> {
 
   <template>
     <svg
-      viewBox="0 0 {{WIDTH}} {{HEIGHT}}"
-      preserveAspectRatio="none"
       role="img"
       aria-label="Shape of the LFO"
+      {{measure this.size}}
       {{on "pointerdown" this.start}}
       {{on "pointermove" this.move}}
       {{on "pointerup" this.stop}}
@@ -213,27 +222,13 @@ export class LfoEditor extends Component<{ Args: { id: number } }> {
       <path class="area" d={{this.area}} />
       <path class="line" d={{this.path}} />
       {{#if this.playhead}}
-        <path class="playhead" d="M {{this.playhead}} 0 V {{HEIGHT}}" />
+        <path class="playhead" d="M {{this.playhead}} 0 V {{this.size.height}}" />
       {{/if}}
       {{#each this.handles key="index" as |handle|}}
-        <ellipse
-          class="bend"
-          data-bend={{handle.index}}
-          cx={{handle.x}}
-          cy={{handle.y}}
-          rx="3"
-          ry="3"
-        />
+        <circle class="bend" data-bend={{handle.index}} cx={{handle.x}} cy={{handle.y}} r="4" />
       {{/each}}
       {{#each this.points key="index" as |point|}}
-        <ellipse
-          class="point"
-          data-point={{point.index}}
-          cx={{point.x}}
-          cy={{point.y}}
-          rx="4.5"
-          ry="4.5"
-        />
+        <circle class="point" data-point={{point.index}} cx={{point.x}} cy={{point.y}} r="5" />
       {{/each}}
     </svg>
 
@@ -252,7 +247,6 @@ export class LfoEditor extends Component<{ Args: { id: number } }> {
       path {
         fill: none;
         pointer-events: none;
-        vector-effect: non-scaling-stroke;
       }
 
       .grid {
@@ -278,7 +272,6 @@ export class LfoEditor extends Component<{ Args: { id: number } }> {
         fill: #0a1020;
         stroke: var(--app-accent-2);
         stroke-width: 2;
-        vector-effect: non-scaling-stroke;
       }
 
       .point:hover {

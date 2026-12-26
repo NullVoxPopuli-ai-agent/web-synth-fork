@@ -4,21 +4,23 @@ export type Draw = (context: CanvasRenderingContext2D, width: number, height: nu
 
 /** Draws again when something that `draw` reads has changed, or when the canvas has a new size */
 export const paint = modifier((canvas: HTMLCanvasElement, [draw]: [Draw]) => {
+  let drawnWidth = 0;
+  let drawnHeight = 0;
   const run = () => {
     const context = canvas.getContext("2d");
     const { clientWidth, clientHeight } = canvas;
 
     if (!context || clientWidth === 0) return;
 
+    drawnWidth = clientWidth;
+    drawnHeight = clientHeight;
     canvas.width = clientWidth * devicePixelRatio;
     canvas.height = clientHeight * devicePixelRatio;
     context.scale(devicePixelRatio, devicePixelRatio);
     draw(context, clientWidth, clientHeight);
   };
-  let isFirst = true;
   const observer = new ResizeObserver(() => {
-    if (!isFirst) run();
-    isFirst = false;
+    if (canvas.clientWidth !== drawnWidth || canvas.clientHeight !== drawnHeight) run();
   });
 
   run();

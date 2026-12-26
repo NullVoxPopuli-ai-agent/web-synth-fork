@@ -4,14 +4,13 @@ import { service } from "@ember/service";
 
 import { bend } from "#synth/curve.ts";
 import { SOURCES } from "#synth/patch.ts";
+import { measure, Size } from "#utils/size.ts";
 
 import { Control } from "./control.gts";
 import { SourceChip } from "./source-chip.gts";
 
 import type PatchService from "#services/patch.ts";
 
-const WIDTH = 400;
-const HEIGHT = 110;
 const STEPS = 24;
 
 const ENVELOPES = [0, 1, 2, 3];
@@ -22,6 +21,8 @@ export class EnvelopePanel extends Component {
 
   @tracked id = 0;
 
+  size = new Size(400, 110);
+
   select = (id: number) => (this.id = id);
 
   read(name: string) {
@@ -29,38 +30,39 @@ export class EnvelopePanel extends Component {
   }
 
   get path() {
+    const { width, height } = this.size;
     const position = (name: string) => this.patch.setting("Env", this.id, name).position;
     // the same curve as the knobs, so that short and long times both show
     const widths = ["kParamAttack", "kParamHold", "kParamDecay", "kParamRelease"].map(
-      (name) => position(name) * WIDTH * 0.3,
+      (name) => position(name) * width * 0.3,
     );
     const sustain = this.read("kParamSustain") ** 2;
     const points: [number, number][] = [];
     let x = 4;
-    const segment = (width: number, from: number, to: number, amount: number) => {
+    const segment = (length: number, from: number, to: number, amount: number) => {
       for (let i = 0; i <= STEPS; i++) {
-        points.push([x + (width * i) / STEPS, from + (to - from) * bend(i / STEPS, amount)]);
+        points.push([x + (length * i) / STEPS, from + (to - from) * bend(i / STEPS, amount)]);
       }
 
-      x += width;
+      x += length;
     };
 
     segment(widths[0]!, this.read("kParamStart"), 1, this.read("kParamCurve1") / 100);
     segment(widths[1]!, 1, 1, 0.5);
     segment(widths[2]!, 1, sustain, this.read("kParamCurve2") / 100);
-    segment(WIDTH * 0.12, sustain, sustain, 0.5);
+    segment(width * 0.12, sustain, sustain, 0.5);
     segment(widths[3]!, sustain, this.read("kParamEnd"), this.read("kParamCurve3") / 100);
 
     return points
       .map(
         ([px, py], i) =>
-          `${i ? "L" : "M"} ${px.toFixed(1)} ${(HEIGHT - 6 - py * (HEIGHT - 14)).toFixed(1)}`,
+          `${i ? "L" : "M"} ${px.toFixed(1)} ${(height - 6 - py * (height - 14)).toFixed(1)}`,
       )
       .join(" ");
   }
 
   get area() {
-    return `${this.path} V ${HEIGHT} H 4 Z`;
+    return `${this.path} V ${this.size.height} H 4 Z`;
   }
 
   <template>
@@ -75,7 +77,7 @@ export class EnvelopePanel extends Component {
         {{/each}}
       </header>
 
-      <svg viewBox="0 0 {{WIDTH}} {{HEIGHT}}" preserveAspectRatio="none" aria-hidden="true">
+      <svg {{measure this.size}} aria-hidden="true">
         <path class="area" d={{this.area}} />
         <path class="line" d={{this.path}} />
       </svg>
@@ -111,7 +113,6 @@ export class EnvelopePanel extends Component {
         fill: none;
         stroke: var(--app-accent);
         stroke-width: 2;
-        vector-effect: non-scaling-stroke;
       }
 
       .area {
