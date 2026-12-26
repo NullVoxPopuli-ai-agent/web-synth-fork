@@ -92,6 +92,12 @@ export class FolderPicker extends Component<Signature> {
         }}
         <input type="file" multiple data-test-folder {{wholeFolder}} {{on "change" this.read}} />
       </label>
+      {{#unless this.canOpen}}
+        <p>
+          This browser calls it an upload, but the files only go to this page. You can also close
+          this and drop the folder on the synth.
+        </p>
+      {{/unless}}
       <p>Everything stays on this computer. There is no server.</p>
     </div>
 
