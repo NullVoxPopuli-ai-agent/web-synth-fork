@@ -12,6 +12,8 @@ import type { Sample } from "#synth/sample.ts";
 
 const FRAMES_SHOWN = 24;
 const POINTS = 128;
+/** How high the waves are at most, compared with their width */
+const TALLEST = 0.7;
 
 function drawTable(
   context: CanvasRenderingContext2D,
@@ -22,13 +24,16 @@ function drawTable(
 ) {
   const current = position * (frames - 1);
   const count = Math.min(frames, FRAMES_SHOWN);
-  const depth = height * 0.42;
+  // a tall view does not pull the waves up, and they stay in the middle
+  const size = Math.min(height, width * TALLEST);
+  const top = (height - size) / 2;
+  const depth = size * 0.42;
   const line = (frame: number, back: number) => {
     const from = Math.floor(frame) * FRAME_STRIDE;
     const to = Math.min(frames - 1, Math.floor(frame) + 1) * FRAME_STRIDE;
     const mix = frame - Math.floor(frame);
     const left = width * 0.04 + back * width * 0.16;
-    const middle = height * 0.72 - back * depth;
+    const middle = top + size * 0.72 - back * depth;
 
     context.beginPath();
 
@@ -36,7 +41,7 @@ function drawTable(
       const at = Math.floor((i / POINTS) * FRAME_SIZE);
       const value = data[from + at]! * (1 - mix) + data[to + at]! * mix;
 
-      context.lineTo(left + (i / POINTS) * width * 0.76, middle - value * height * 0.2);
+      context.lineTo(left + (i / POINTS) * width * 0.76, middle - value * size * 0.2);
     }
 
     context.stroke();

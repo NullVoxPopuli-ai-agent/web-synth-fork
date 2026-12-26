@@ -83,7 +83,9 @@ export class Knob extends Component<Signature> {
   get valueArc() {
     const { spec, position } = this.args.setting;
     // a knob with a middle, such as Pan, starts there
-    const from = spec.min < 0 && spec.max > 0 ? -spec.min / (spec.max - spec.min) : 0;
+    // one that rests at its lowest value starts there, and not in the middle
+    const isCentered = spec.min < 0 && spec.max > 0 && spec.initial > spec.min;
+    const from = isCentered ? -spec.min / (spec.max - spec.min) : 0;
 
     return arc(from, position, RADIUS);
   }
