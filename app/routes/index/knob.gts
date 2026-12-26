@@ -217,12 +217,13 @@ export class Knob extends Component<Signature> {
         {{/if}}
       </svg>
       <span class="label">{{if this.isTurning this.text this.label}}</span>
-      <span class="hint">{{this.text}}</span>
+      <span class="hint" data-hint>{{this.text}}</span>
     </div>
 
     <style scoped>
       .knob {
-        position: relative;
+        anchor-name: --knob;
+        anchor-scope: --knob;
         display: grid;
         justify-items: center;
         width: 3.4rem;
@@ -290,9 +291,12 @@ export class Knob extends Component<Signature> {
         white-space: nowrap;
       }
 
+      /* above the knob, or below it where the window ends */
       .hint {
-        position: absolute;
-        bottom: 100%;
+        position: fixed;
+        position-anchor: --knob;
+        position-area: top;
+        position-try-fallbacks: flip-block;
         z-index: 5;
         padding: 0.1rem 0.4rem;
         font-size: 0.72rem;
