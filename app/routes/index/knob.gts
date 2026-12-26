@@ -54,8 +54,6 @@ export class Knob extends Component<Signature> {
   @tracked isTarget = false;
 
   #lastY = 0;
-  @tracked isHintBelow = false;
-
   #position = 0;
 
   get label() {
@@ -184,17 +182,6 @@ export class Knob extends Component<Signature> {
     this.patch.addModulation(source, this.args.setting);
   };
 
-  /** Above the knob, or below it where the window ends */
-  placeHint = ({ currentTarget }: Event) => {
-    if (!(currentTarget instanceof HTMLElement)) return;
-
-    const hint = currentTarget.querySelector<HTMLElement>("[data-hint]");
-
-    if (hint) {
-      this.isHintBelow = currentTarget.getBoundingClientRect().top < hint.offsetHeight;
-    }
-  };
-
   <template>
     <div
       class="knob"
@@ -206,8 +193,6 @@ export class Knob extends Component<Signature> {
       aria-valuenow={{@setting.value}}
       aria-valuetext={{this.text}}
       data-target={{this.isTarget}}
-      {{on "pointerenter" this.placeHint}}
-      {{on "focus" this.placeHint}}
       {{on "pointerdown" this.start}}
       {{on "pointermove" this.turn}}
       {{on "pointerup" this.stop}}
@@ -232,12 +217,13 @@ export class Knob extends Component<Signature> {
         {{/if}}
       </svg>
       <span class="label">{{if this.isTurning this.text this.label}}</span>
-      <span class="hint" data-hint data-below={{this.isHintBelow}}>{{this.text}}</span>
+      <span class="hint" data-hint>{{this.text}}</span>
     </div>
 
     <style scoped>
       .knob {
-        position: relative;
+        anchor-name: --knob;
+        anchor-scope: --knob;
         display: grid;
         justify-items: center;
         width: 3.4rem;
@@ -305,9 +291,12 @@ export class Knob extends Component<Signature> {
         white-space: nowrap;
       }
 
+      /* above the knob, or below it where the window ends */
       .hint {
-        position: absolute;
-        bottom: 100%;
+        position: fixed;
+        position-anchor: --knob;
+        position-area: top;
+        position-try-fallbacks: flip-block;
         z-index: 5;
         padding: 0.1rem 0.4rem;
         font-size: 0.72rem;
@@ -317,11 +306,6 @@ export class Knob extends Component<Signature> {
         background: #1b2746;
         border: 1px solid #33477a;
         border-radius: 0.25rem;
-      }
-
-      .hint[data-below] {
-        top: 100%;
-        bottom: auto;
       }
 
       .knob:hover .hint,
