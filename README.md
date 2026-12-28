@@ -21,6 +21,9 @@ to Serum and not the same.
 A Serum 2 preset has only the names of its wavetables, noises and samples. To hear your presets with
 the right sounds, open the preset list and open your `Xfer Records/Serum 2 Presets` folder.
 
+A click on the name of the preset opens the list. In a window of 1280 pixels or wider, it is a tile
+beside the synth that you can move, resize and keep open. In a narrower one, it is a dialog.
+
 There is no server. Everything runs in the browser and stays on your computer:
 
 - In Chrome and Edge, the app reads presets and sounds from the folder on your disk when it needs

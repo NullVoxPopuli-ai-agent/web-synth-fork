@@ -33,6 +33,9 @@ export interface Signature {
   Args: {
     showsScopes: boolean;
     toggleScopes: () => void;
+    showsPresets: boolean;
+    /** Only where the presets have a tile. Without it, they open in a dialog. */
+    togglePresets: (() => void) | undefined;
   };
 }
 
@@ -109,9 +112,11 @@ export class TopBar extends Component<Signature> {
           <button
             type="button"
             class="name"
-            title="Open the preset list"
+            title={{if @showsPresets "Close the preset list" "Open the preset list"}}
+            aria-expanded="{{or @showsPresets d.isOpen}}"
+            data-test-preset
             {{d.focusOnClose}}
-            {{on "click" d.open}}
+            {{on "click" (or @togglePresets d.open)}}
           >
             <Icon @svg={{LibrarySvg}} />
             <strong>{{this.patch.name}}{{if this.patch.isChanged " *"}}</strong>
@@ -231,6 +236,7 @@ export class TopBar extends Component<Signature> {
         border-radius: 0.4rem;
       }
 
+      .name[aria-expanded="true"],
       .name:hover {
         border-color: var(--app-accent);
       }

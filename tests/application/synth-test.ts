@@ -1,4 +1,13 @@
-import { click, fillIn, find, findAll, triggerEvent, visit, waitUntil } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  find,
+  findAll,
+  settled,
+  triggerEvent,
+  visit,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupApplicationTest } from "ember-qunit";
 
@@ -55,7 +64,7 @@ const chooseFolder = (files: [path: string, bytes: Uint8Array<ArrayBuffer>][]) =
 const presetNames = () =>
   findAll("ul[aria-label=Presets] strong").map(({ textContent }) => textContent.trim());
 
-const openList = () => click("[title='Open the preset list']");
+const openList = () => click("[data-test-preset]");
 
 /** A folder in the browser's own file system, which works like one on the disk */
 async function makeFolder(files: Record<string, Uint8Array<ArrayBuffer>>) {
@@ -145,7 +154,7 @@ module("Application | synth", function (hooks) {
       new File([writeSerumFile(original)], "My Bass.SerumPreset"),
     ]);
     await waitUntil(() => presetNames().includes("My Bass"));
-    await waitUntil(() => find("[title='Open the preset list'] strong")?.textContent === "My Bass");
+    await waitUntil(() => find("[data-test-preset] strong")?.textContent === "My Bass");
 
     assert.dom("[aria-label='Filter 1'] [aria-label=Res]").hasAttribute("aria-valuenow", "42");
     assert.deepEqual((await exported()).state, original.state);
@@ -163,7 +172,7 @@ module("Application | synth", function (hooks) {
     // the button is also right where the message is
     await click("[data-test-report]");
     assert.dom("dialog[open] [data-test-folder]").exists();
-    await click("dialog[open]:has(h3) [aria-label=Close]");
+    await click("dialog[open] [aria-label=Close]");
 
     await chooseFolder([["Test Table.wav", wavBytes(sine(2048 * 3, 3))]]);
     await waitUntil(() => !find("[data-test-report]"));
@@ -181,15 +190,15 @@ module("Application | synth", function (hooks) {
 
     await visit("/");
     await openList();
-    await click("dialog[open] [data-test-open-folder]");
+    await click("[data-test-open-folder]");
     await waitUntil(() => presetNames().includes("My Bass"));
-    assert.dom("dialog[open] [data-test-folder-name]").includesText("Serum 2 Presets");
+    assert.dom("[data-test-folder-name]").includesText("Serum 2 Presets");
 
     await click(
       findAll("ul[aria-label=Presets] button").find((b) => /My Bass/.test(b.textContent))!,
     );
     await waitUntil(() => /^\s*3\s+frames/.test(find("[data-test-frames]")?.textContent ?? ""));
-    assert.dom("[title='Open the preset list'] strong").hasText("My Bass");
+    assert.dom("[data-test-preset] strong").hasText("My Bass");
     assert.dom("[data-test-report]").doesNotExist();
     assert.deepEqual((await exported()).state, original.state);
 
@@ -205,7 +214,7 @@ module("Application | synth", function (hooks) {
     localStorage.setItem("web-synth:open", "disk:Serum 2 Presets/Presets/User/My Bass.SerumPreset");
 
     await visit("/");
-    await waitUntil(() => find("[title='Open the preset list'] strong")?.textContent === "My Bass");
+    await waitUntil(() => find("[data-test-preset] strong")?.textContent === "My Bass");
     assert.dom("[data-test-unlock]").doesNotExist();
   });
 
@@ -274,9 +283,7 @@ module("Application | synth", function (hooks) {
 
     try {
       window.location.hash = link!;
-      await waitUntil(() =>
-        /Shared Bass/.test(find("[title='Open the preset list']")!.textContent),
-      );
+      await waitUntil(() => /Shared Bass/.test(find("[data-test-preset]")!.textContent));
       await click("[aria-label='Next preset']");
       assert.strictEqual(window.location.hash, "", "another preset ends it");
 
@@ -296,7 +303,7 @@ module("Application | synth", function (hooks) {
     try {
       window.history.replaceState(null, "", await toLink(presetFile("Shared Bass"), ""));
       await visit("/");
-      assert.dom("[title='Open the preset list'] strong").hasText("Shared Bass");
+      assert.dom("[data-test-preset] strong").hasText("Shared Bass");
     } finally {
       window.history.replaceState(null, "", before);
     }
@@ -306,7 +313,7 @@ module("Application | synth", function (hooks) {
     await visit("/");
     await click(findAll("nav button")[4]!);
 
-    const before = find("[title='Open the preset list'] strong")!.textContent;
+    const before = find("[data-test-preset] strong")!.textContent;
 
     await fillIn("[aria-label='Search the preset to morph into']", "FM Bell");
     await click("[aria-label='Presets to morph into'] button");
@@ -320,7 +327,7 @@ module("Application | synth", function (hooks) {
       findAll("[aria-label=Morph] button").find((other) => other.textContent.includes(text))!;
 
     await click(button("Swap"));
-    assert.dom("[title='Open the preset list'] strong").includesText("FM Bell");
+    assert.dom("[data-test-preset] strong").includesText("FM Bell");
     assert.dom("[data-test-morph]").hasText(before);
 
     await click(button("Remove"));
@@ -348,7 +355,7 @@ module("Application | synth", function (hooks) {
     await click("[data-test-save]");
     await fillIn("[name=name]", "Mine");
     await triggerEvent("#save-preset", "submit");
-    await waitUntil(() => find("[title='Open the preset list'] strong")?.textContent === "Mine");
+    await waitUntil(() => find("[data-test-preset] strong")?.textContent === "Mine");
     await openList();
     assert.true(presetNames().includes("Mine"));
 
@@ -441,7 +448,6 @@ module("Application | synth", function (hooks) {
     await visit("/");
     await openList();
     await click(findAll("ul[aria-label=Presets] button")[0]!);
-    await click("dialog[open] [aria-label=Close]");
 
     // the effects are beside the oscillators
     assert.dom("[aria-label='Osc A']").exists();
@@ -486,7 +492,7 @@ module("Application | synth", function (hooks) {
       await choose("input[accept*=SerumPreset]", [
         new File([writeSerumFile(file)], "My Bass.SerumPreset"),
       ]);
-      await waitUntil(() => /My Bass/.test(find("[title='Open the preset list']")!.textContent));
+      await waitUntil(() => /My Bass/.test(find("[data-test-preset]")!.textContent));
 
       if (find("dialog[open]")) await click("dialog[open] [aria-label=Close]");
 
@@ -533,6 +539,58 @@ module("Application | synth", function (hooks) {
 
     await click("[data-test-scopes]");
     assert.dom("[data-test-scope]").exists({ count: 2 }, "the choice stays");
+  });
+
+  test("the presets have a tile that the app remembers", async function (assert) {
+    await visit("/");
+    assert.dom("ul[aria-label=Presets]").doesNotExist();
+
+    await openList();
+    assert.dom("ul[aria-label=Presets]").exists();
+    assert.dom("dialog[open]").doesNotExist();
+    assert.dom("[data-test-preset]").hasAria("expanded", "true");
+    assert.dom("[aria-label='Effect rack']").exists("the effects are still there");
+    assert.deepEqual(JSON.parse(localStorage.getItem("web-synth:open-tiles")!), ["presets"]);
+
+    await click("[aria-label='Close the presets']");
+    assert.dom("ul[aria-label=Presets]").doesNotExist();
+    assert.dom("[data-test-preset]").hasAria("expanded", "false");
+    assert.deepEqual(JSON.parse(localStorage.getItem("web-synth:open-tiles")!), []);
+  });
+
+  test("the presets open in a dialog on a small screen", async function (assert) {
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- it is only put back
+    const { matchMedia } = window;
+    const screen = Object.assign(new EventTarget(), { matches: false });
+    const resize = async (matches: boolean) => {
+      screen.dispatchEvent(new MediaQueryListEvent("change", { matches }));
+      await settled();
+    };
+
+    window.matchMedia = (query) =>
+      query.includes("width")
+        ? (screen as unknown as MediaQueryList)
+        : matchMedia.call(window, query);
+    // the tile was open on a large screen
+    localStorage.setItem("web-synth:open-tiles", '["presets"]');
+
+    try {
+      await visit("/");
+      assert.dom("ul[aria-label=Presets]").doesNotExist();
+
+      await openList();
+      assert.dom("dialog[open] ul[aria-label=Presets]").exists();
+      await click("dialog[open] [aria-label=Close]");
+      assert.dom("ul[aria-label=Presets]").doesNotExist();
+
+      await resize(true);
+      assert.dom("ul[aria-label=Presets]").exists("the tile is back");
+
+      await resize(false);
+      assert.dom("ul[aria-label=Presets]").doesNotExist();
+    } finally {
+      window.matchMedia = matchMedia;
+    }
   });
 
   test("the file of an oscillator can be changed", async function (assert) {

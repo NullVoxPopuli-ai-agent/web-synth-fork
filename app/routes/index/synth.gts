@@ -19,20 +19,25 @@ import { LfoPanel } from "./lfo-panel.gts";
 import { Macros } from "./macros.gts";
 import { MatrixPage } from "./matrix-page.gts";
 import { OscillatorPanel } from "./oscillator-panel.gts";
+import { PresetBrowser } from "./preset-browser.gts";
 import { ScopesPanel } from "./scopes-panel.gts";
 import { SequencePage } from "./sequence-page.gts";
 import { SidePanel } from "./side-panel.gts";
 import { TopBar } from "./top-bar.gts";
 
+import type Owner from "@ember/owner";
 import type LibraryService from "#services/library.ts";
 
 const PAGES = ["Oscillators", "Matrix", "Arp & clips", "Global", "Extras"] as const;
 
 type Page = (typeof PAGES)[number];
 
-/** The saved layout knows a tile by its place in this list, so a new one goes at the end */
-const TILES = ["editor", "effects", "scopes"] as const;
-const LAYOUT_KEY = "web-synth:layout";
+const TILES = ["editor", "effects", "scopes", "presets"] as const;
+
+/** The tiles that can be closed */
+type Extra = "scopes" | "presets";
+
+const OPEN_KEY = "web-synth:open-tiles";
 
 const LAYOUT: WindowLayout = {
   orientation: "horizontal",
@@ -41,20 +46,26 @@ const LAYOUT: WindowLayout = {
   second: TILES.indexOf("effects"),
 };
 
-const isIn = (layout: WindowLayout | null, tile: number): boolean =>
-  typeof layout === "object" && layout !== null
-    ? isIn(layout.first, tile) || isIn(layout.second, tile)
-    : layout === tile;
+/** Below this, the editor and a list beside it do not fit, so the presets open in a dialog */
+const LARGE = "(width >= 80rem)";
 
-/** The scopes come back after a reload when their tile was open, and the layout knows that */
-function hadScopes() {
+/** The tiles that were open on the last visit */
+function readOpen(): ReadonlySet<Extra> {
   try {
-    const layout = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? "null") as WindowLayout | null;
+    const saved: unknown = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "[]");
 
-    return isIn(layout, TILES.indexOf("scopes"));
+    return new Set((["scopes", "presets"] as const).filter((t) => (saved as Extra[]).includes(t)));
   } catch {
     // the storage is blocked, or has something else in it
-    return false;
+    return new Set();
+  }
+}
+
+function writeOpen(open: ReadonlySet<Extra>) {
+  try {
+    localStorage.setItem(OPEN_KEY, JSON.stringify([...open]));
+  } catch {
+    // the storage is blocked, and the tiles still work
   }
 }
 
@@ -63,24 +74,73 @@ export class Synth extends Component {
 
   @tracked page: Page = "Oscillators";
   @tracked isDropping = false;
-  @tracked showsScopes = hadScopes();
+  @tracked openTiles = readOpen();
+  @tracked isLarge: boolean;
 
   #effects: HTMLElement | undefined;
+  #large = window.matchMedia(LARGE);
+
+  constructor(owner: Owner, args: object) {
+    super(owner, args);
+
+    this.isLarge = this.#large.matches;
+    this.#large.addEventListener("change", this.resized);
+  }
+
+  willDestroy() {
+    super.willDestroy();
+    this.#large.removeEventListener("change", this.resized);
+  }
+
+  resized = (event: MediaQueryListEvent) => {
+    if (event.matches && this.openTiles.has("presets")) this.splitEffectsNext();
+    this.isLarge = event.matches;
+  };
+
+  get showsScopes() {
+    return this.openTiles.has("scopes");
+  }
+
+  /** The tile stays open in the saved list on a small screen, and comes back on a large one */
+  get showsPresets() {
+    return this.isLarge && this.openTiles.has("presets");
+  }
 
   get tiles() {
-    return this.showsScopes ? TILES : TILES.filter((tile) => tile !== "scopes");
+    return TILES.filter(
+      (tile) =>
+        (tile !== "scopes" || this.showsScopes) && (tile !== "presets" || this.showsPresets),
+    );
+  }
+
+  /** A saved layout knows a tile by its place in the list, so each list has a layout of its own */
+  get layoutKey() {
+    return `web-synth:layout:${this.tiles.join("+")}`;
   }
 
   rememberEffects = modifier((element: HTMLElement) => {
     this.#effects = element;
   });
 
-  toggleScopes = () => {
-    // A new tile splits the tile that was used last, and there is no other way to say which.
-    // This makes it the effects, because the editor needs its width. It does not bubble, so that
-    // only the tiles notice it.
-    if (!this.showsScopes) this.#effects?.dispatchEvent(new PointerEvent("pointerdown"));
-    this.showsScopes = !this.showsScopes;
+  /**
+   * A new tile splits the tile that was used last, and there is no other way to say which.
+   * This makes it the effects, because the editor needs its width. It does not bubble, so that
+   * only the tiles notice it.
+   */
+  splitEffectsNext() {
+    this.#effects?.dispatchEvent(new PointerEvent("pointerdown"));
+  }
+
+  toggle = (tile: Extra) => {
+    const open = new Set(this.openTiles);
+
+    if (!open.delete(tile)) {
+      this.splitEffectsNext();
+      open.add(tile);
+    }
+
+    this.openTiles = open;
+    writeOpen(open);
   };
 
   open = (page: Page) => (this.page = page);
@@ -115,13 +175,18 @@ export class Synth extends Component {
       {{on "dragleave" this.dragLeave}}
       {{on "drop" this.drop}}
     >
-      <TopBar @showsScopes={{this.showsScopes}} @toggleScopes={{this.toggleScopes}} />
+      <TopBar
+        @showsScopes={{this.showsScopes}}
+        @toggleScopes={{fn this.toggle "scopes"}}
+        @showsPresets={{this.showsPresets}}
+        @togglePresets={{if this.isLarge (fn this.toggle "presets")}}
+      />
 
       <TileTree
         class="tiles"
         @tiles={{this.tiles}}
         @defaultLayout={{LAYOUT}}
-        @storageKey={{LAYOUT_KEY}}
+        @storageKey={{this.layoutKey}}
         @resizeLabel="Resize the tiles"
         as |tile|
       >
@@ -180,9 +245,21 @@ export class Synth extends Component {
             @minWidth="280px"
             @minHeight="180px"
             @closeLabel="Close the scopes"
-            @onClose={{this.toggleScopes}}
+            @onClose={{fn this.toggle "scopes"}}
           >
             <ScopesPanel />
+          </Tile>
+        {{else if (eq tile "presets")}}
+          <Tile
+            class="presets-tile"
+            @title="Presets"
+            @size={{50}}
+            @minWidth="280px"
+            @minHeight="240px"
+            @closeLabel="Close the presets"
+            @onClose={{fn this.toggle "presets"}}
+          >
+            <PresetBrowser @isTile={{true}} />
           </Tile>
         {{else}}
           <Tile
@@ -239,7 +316,8 @@ export class Synth extends Component {
       }
 
       .tiles .effects-tile :global(.nvp__window__body),
-      .tiles .scopes-tile :global(.nvp__window__body) {
+      .tiles .scopes-tile :global(.nvp__window__body),
+      .tiles .presets-tile :global(.nvp__window__body) {
         padding: 0 0.5rem 0.5rem;
         scrollbar-width: thin;
       }

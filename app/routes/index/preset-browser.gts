@@ -20,8 +20,15 @@ import type PatchService from "#services/patch.ts";
 
 const count = (number: number, word: string) => `${number} ${word}${number === 1 ? "" : "s"}`;
 
+export interface Signature {
+  Args: {
+    /** Fills the height of a tile, with the list first */
+    isTile?: boolean;
+  };
+}
+
 /** The presets, and the ways to add more */
-export class PresetBrowser extends Component {
+export class PresetBrowser extends Component<Signature> {
   @service declare files: FilesService;
   @service declare library: LibraryService;
   @service declare patch: PatchService;
@@ -103,13 +110,20 @@ export class PresetBrowser extends Component {
   }
 
   <template>
-    <div class="browser">
-      <div class="add">
-        <FileDrop @accept=".SerumPreset,.serumpreset" @multiple={{true}} @onFiles={{this.addFiles}}>
-          Drop Serum 2 presets here, or click to choose them
-        </FileDrop>
-        <FolderPicker @onFiles={{this.addFolder}} />
-      </div>
+    <div class="browser" data-tile={{@isTile}}>
+      <details class="add" open={{not @isTile}}>
+        <summary>Add presets</summary>
+        <div class="ways">
+          <FileDrop
+            @accept=".SerumPreset,.serumpreset"
+            @multiple={{true}}
+            @onFiles={{this.addFiles}}
+          >
+            Drop Serum 2 presets here, or click to choose them
+          </FileDrop>
+          <FolderPicker @onFiles={{this.addFolder}} />
+        </div>
+      </details>
 
       {{#if this.isBusy}}
         <StatusBar @variant="progress">Reading your files</StatusBar>
@@ -190,7 +204,18 @@ export class PresetBrowser extends Component {
         gap: 0.75rem;
       }
 
-      .add {
+      /* the dialog has room for it, so there is nothing to fold */
+      .browser:not([data-tile]) summary {
+        display: none;
+      }
+
+      summary {
+        font-size: 0.88rem;
+        color: #9fb2d9;
+        cursor: pointer;
+      }
+
+      .ways {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 1rem;
@@ -261,6 +286,62 @@ export class PresetBrowser extends Component {
       button[aria-pressed="true"] {
         color: var(--app-accent);
         background: rgb(34 230 255 / 0.1);
+      }
+
+      .browser[data-tile] {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        height: 100%;
+        container: presets / inline-size;
+      }
+
+      .browser[data-tile] input[type="search"] {
+        flex: none;
+        margin-top: 0.5rem;
+      }
+
+      .browser[data-tile] .lists {
+        flex: 1;
+        height: auto;
+        min-height: 10rem;
+      }
+
+      .browser[data-tile] .add {
+        flex: none;
+        order: 1;
+      }
+
+      /* the folders go above the list, and wrap */
+      @container presets (width < 38rem) {
+        .ways {
+          grid-template-columns: 1fr;
+        }
+
+        .lists {
+          grid-template-rows: auto minmax(0, 1fr);
+          grid-template-columns: 1fr;
+        }
+
+        .folders {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.15rem;
+          max-height: 6.5rem;
+        }
+
+        .folders button {
+          gap: 0.4rem;
+          padding: 0.2rem 0.5rem;
+        }
+
+        .preset {
+          grid-template-columns: 1fr auto;
+        }
+
+        .preset span:last-child {
+          display: none;
+        }
       }
 
       .empty {
