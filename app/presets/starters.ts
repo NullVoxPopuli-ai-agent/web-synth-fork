@@ -10,6 +10,7 @@ import { DREAM_ARPS } from "./dream-arps.ts";
 import { DREAM_TEXTURES } from "./dream-textures.ts";
 import { DREAMSYNTH } from "./dreamsynth.ts";
 import { GLITCH_HOP } from "./glitch-hop.ts";
+import { PSYTRANCE } from "./psytrance.ts";
 import { make, type Recipe } from "./recipe.ts";
 
 import type { SerumFile } from "#serum/container.ts";
@@ -32,6 +33,7 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Glitch-hop", GLITCH_HOP],
   ["Bass", BASSES],
   [ARPS, [...CHORD_ARPS, ...RIFF_ARPS]],
+  ["Psytrance", PSYTRANCE],
   ["Dreamsynth", [...DREAMSYNTH, ...DREAM_TEXTURES, ...DREAM_ARPS]],
   ["Argent metal", [...ARGENT_METAL, ...ARGENT_TEXTURES, ...ARGENT_ARPS]],
 ];
