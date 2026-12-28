@@ -176,7 +176,8 @@ export class EffectsPanel extends Component {
         flex-wrap: wrap;
         gap: 0.5rem;
         justify-content: space-between;
-        padding-block: 0.5rem;
+        /* the strip that moves the tile is on the top padding */
+        padding-block: var(--padding-3) 0.5rem;
         background: var(--window-background);
       }
 

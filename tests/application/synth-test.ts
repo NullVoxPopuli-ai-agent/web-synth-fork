@@ -533,12 +533,50 @@ module("Application | synth", function (hooks) {
     await send(0x80, 60, 0);
     assert.dom("[data-test-scope]").exists({ count: 2 });
 
-    await click("[aria-label='Close the scopes']");
+    await click("[data-test-scopes]");
     assert.dom("[data-test-scope]").doesNotExist();
     assert.dom("[aria-label='Effect rack']").exists("the effects are still there");
 
     await click("[data-test-scopes]");
     assert.dom("[data-test-scope]").exists({ count: 2 }, "the choice stays");
+  });
+
+  test("the keyboard is a tile, and no tile has a title bar", async function (assert) {
+    localStorage.setItem("web-synth:open-tiles", '["scopes", "presets"]');
+    await visit("/");
+
+    for (const name of ["Editor", "Effects", "Keyboard", "Scopes", "Presets"]) {
+      assert.dom(`section[data-tiled][aria-label=${name}]`).exists();
+    }
+
+    assert.dom("section[aria-label=Keyboard] [data-note]").exists();
+    assert.dom("section[data-tiled] .nvp__window__title-bar").doesNotExist();
+  });
+
+  test("the places and sizes of the tiles stay after a reload", async function (assert) {
+    const key = "web-synth:layout:editor+effects+keyboard";
+    // the keyboard is above the others
+    const saved = {
+      orientation: "vertical",
+      sizes: [30, 70],
+      first: 2,
+      second: { orientation: "horizontal", sizes: [60, 40], first: 0, second: 1 },
+    };
+
+    localStorage.setItem(key, JSON.stringify(saved));
+    await visit("/");
+
+    const top = (name: string) =>
+      find(`section[data-tiled][aria-label=${name}]`)!.getBoundingClientRect().top;
+
+    assert.true(top("Keyboard") < top("Editor"), "the keyboard is where it was");
+
+    await click("[data-test-scopes]");
+    assert.true(top("Keyboard") < top("Editor"), "another tile does not move it");
+
+    const layout = localStorage.getItem("web-synth:layout:editor+effects+keyboard+scopes")!;
+
+    assert.strictEqual((JSON.parse(layout) as typeof saved).first, 2, "the app saves the new list");
   });
 
   test("the presets have a tile that the app remembers", async function (assert) {
@@ -552,7 +590,7 @@ module("Application | synth", function (hooks) {
     assert.dom("[aria-label='Effect rack']").exists("the effects are still there");
     assert.deepEqual(JSON.parse(localStorage.getItem("web-synth:open-tiles")!), ["presets"]);
 
-    await click("[aria-label='Close the presets']");
+    await openList();
     assert.dom("ul[aria-label=Presets]").doesNotExist();
     assert.dom("[data-test-preset]").hasAria("expanded", "false");
     assert.deepEqual(JSON.parse(localStorage.getItem("web-synth:open-tiles")!), []);
