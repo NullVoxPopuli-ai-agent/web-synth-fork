@@ -24,6 +24,10 @@ the right sounds, open the preset list and open your `Xfer Records/Serum 2 Prese
 A click on the name of the preset opens the list. In a window of 1280 pixels or wider, it is a tile
 beside the synth that you can move, resize and keep open. In a narrower one, it is a dialog.
 
+The effects, the keyboard, the scopes and the presets are tiles. A strip shows at the top of a tile
+under the pointer: drag it to move the tile. Drag the gap between two tiles to resize them. The browser
+remembers which tiles are open, where they are and their sizes.
+
 There is no server. Everything runs in the browser and stays on your computer:
 
 - In Chrome and Edge, the app reads presets and sounds from the folder on your disk when it needs

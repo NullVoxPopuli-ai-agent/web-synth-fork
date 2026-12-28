@@ -32,18 +32,24 @@ const PAGES = ["Oscillators", "Matrix", "Arp & clips", "Global", "Extras"] as co
 
 type Page = (typeof PAGES)[number];
 
-const TILES = ["editor", "effects", "scopes", "presets"] as const;
+const TILES = ["editor", "effects", "keyboard", "scopes", "presets"] as const;
 
 /** The tiles that can be closed */
 type Extra = "scopes" | "presets";
 
 const OPEN_KEY = "web-synth:open-tiles";
 
+/** The keyboard asks for less than its `@minHeight`, so it starts at that height */
 const LAYOUT: WindowLayout = {
-  orientation: "horizontal",
-  sizes: [76, 24],
-  first: TILES.indexOf("editor"),
-  second: TILES.indexOf("effects"),
+  orientation: "vertical",
+  sizes: [95, 5],
+  first: {
+    orientation: "horizontal",
+    sizes: [76, 24],
+    first: TILES.indexOf("editor"),
+    second: TILES.indexOf("effects"),
+  },
+  second: TILES.indexOf("keyboard"),
 };
 
 /** Below this, the editor and a list beside it do not fit, so the presets open in a dialog */
@@ -241,10 +247,10 @@ export class Synth extends Component {
           <Tile
             class="scopes-tile"
             @title="Scopes"
+            @decorations={{false}}
             @size={{45}}
             @minWidth="280px"
             @minHeight="180px"
-            @closeLabel="Close the scopes"
             @onClose={{fn this.toggle "scopes"}}
           >
             <ScopesPanel />
@@ -253,18 +259,30 @@ export class Synth extends Component {
           <Tile
             class="presets-tile"
             @title="Presets"
+            @decorations={{false}}
             @size={{50}}
             @minWidth="280px"
             @minHeight="240px"
-            @closeLabel="Close the presets"
             @onClose={{fn this.toggle "presets"}}
           >
             <PresetBrowser @isTile={{true}} />
+          </Tile>
+        {{else if (eq tile "keyboard")}}
+          <Tile
+            class="keyboard-tile"
+            @title="Keyboard"
+            @decorations={{false}}
+            @size={{12}}
+            @minWidth="480px"
+            @minHeight="110px"
+          >
+            <Keyboard />
           </Tile>
         {{else}}
           <Tile
             class="effects-tile"
             @title="Effects"
+            @decorations={{false}}
             @size={{24}}
             @minWidth="280px"
             @minHeight="180px"
@@ -274,14 +292,12 @@ export class Synth extends Component {
           </Tile>
         {{/if}}
       </TileTree>
-
-      <Keyboard />
     </main>
 
     <style scoped>
       .synth {
         display: grid;
-        grid-template-rows: auto 1fr auto;
+        grid-template-rows: auto 1fr;
         gap: 0.5rem;
         height: 100vh;
         min-height: 60rem;
@@ -318,8 +334,19 @@ export class Synth extends Component {
       .tiles .effects-tile :global(.nvp__window__body),
       .tiles .scopes-tile :global(.nvp__window__body),
       .tiles .presets-tile :global(.nvp__window__body) {
-        padding: 0 0.5rem 0.5rem;
+        /* the strip that moves the tile is on the top padding */
+        padding: var(--padding-3) 0.5rem 0.5rem;
         scrollbar-width: thin;
+      }
+
+      /* its toolbar sticks to the top, and has the padding instead */
+      .tiles .effects-tile :global(.nvp__window__body) {
+        padding-top: 0;
+      }
+
+      .tiles .keyboard-tile :global(.nvp__window__body) {
+        padding: var(--padding-3) 0.4rem 0.4rem;
+        overflow: hidden;
       }
 
       .editor {

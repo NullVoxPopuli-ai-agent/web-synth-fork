@@ -203,11 +203,12 @@ export class Keyboard extends Component {
       .keyboard {
         display: flex;
         gap: 0.4rem;
-        height: 5.6rem;
+        height: 100%;
       }
 
       .wheel {
         display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
         justify-items: center;
         width: 2.4rem;
         font-size: 0.68rem;
@@ -215,7 +216,7 @@ export class Keyboard extends Component {
       }
 
       .wheel input {
-        height: 4.4rem;
+        height: 100%;
         direction: rtl;
         writing-mode: vertical-lr;
         accent-color: var(--app-accent-2);
