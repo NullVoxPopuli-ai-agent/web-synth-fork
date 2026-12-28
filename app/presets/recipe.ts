@@ -2,7 +2,7 @@ import { type CborMap, isMap } from "#serum/cbor.ts";
 import { STEP } from "#serum/clips.ts";
 import { writeCurve } from "#serum/compile.ts";
 import { addEffect, newPreset, readModSlots, writeModSlot, writeValue } from "#serum/document.ts";
-import { type EffectName, MODULES, type ModuleType, type Specs } from "#synth/params.ts";
+import { effectId, type EffectName, MODULES, type ModuleType, type Specs } from "#synth/params.ts";
 
 import type { SerumFile } from "#serum/container.ts";
 import type { Curve } from "#synth/curve.ts";
@@ -15,6 +15,8 @@ export interface Recipe {
   /** By module and number, for example "Oscillator 0" */
   settings: Record<string, Values>;
   effects?: [name: EffectName, values: Values][];
+  /** The effects of bus 1. For `kParamFXBus1Level`, and modulations count them from `BUS`. */
+  bus?: [name: EffectName, values: Values][];
   /** Source, module and number, setting, amount in percent, and a second source that scales it */
   modulations?: [source: number, target: string, name: string, amount: number, aux?: number][];
   macros?: string[];
@@ -64,6 +66,7 @@ export function make({
   tags,
   settings,
   effects = [],
+  bus = [],
   modulations = [],
   macros = [],
   curves = {},
@@ -92,9 +95,11 @@ export function make({
     write(type, id, values);
   }
 
-  effects.forEach(([effect, values], slot) => {
-    addEffect(state, 0, effect);
-    write(effect, slot, values);
+  [effects, bus].forEach((list, rack) => {
+    list.forEach(([effect, values], slot) => {
+      addEffect(state, rack, effect);
+      write(effect, effectId(rack, slot), values);
+    });
   });
 
   for (const [source, target, setting, amount, aux = 0] of modulations) {
@@ -151,6 +156,11 @@ export const DRIVEN = 192.25;
 export const VOCAL = 224.1;
 export const HOLLOW = 256;
 
+/** The number of the first effect of bus 1 */
+export const BUS = effectId(1, 0);
+
+/** Past the filters, to the effects. The first oscillator goes to the filter without it. */
+export const TO_MAIN = "kRoutingDestMaster";
 export const TO_FILTER = "kRoutingDestFilter";
 export const TO_DIRECT = "kRoutingDestDirect";
 
