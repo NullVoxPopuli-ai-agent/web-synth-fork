@@ -445,17 +445,17 @@ module("Application | synth", function (hooks) {
 
   test("cables show the bindings of what the pointer is on", async function (assert) {
     const file = presetFile();
-    const connect = (index: number, source: number, type: string, name: string) =>
+    const connect = (index: number, source: number, type: string, name: string, id = 0) =>
       writeModSlot(file.state, {
-        ...{ index, source, type, name },
-        ...{ id: 0, aux: 0, amount: 50, isBipolar: false },
+        ...{ index, source, type, name, id },
+        ...{ aux: 0, amount: 50, isBipolar: false },
       });
 
-    // both ends of these are always on the page, and the last one is not
+    // LFO 6 is not open, so its rate is not on the page
     connect(0, SOURCES.env, "Env", "kParamDecay");
     connect(1, SOURCES.lfo, "Env", "kParamDecay");
     connect(2, SOURCES.lfoY, "Env", "kParamHold");
-    connect(3, SOURCES.lfo, "FXReverb", "kParamWet");
+    connect(3, SOURCES.lfo, "LFO", "kParamRate", 5);
 
     // the page of the tests cuts off most of the app, and cables only go to what shows
     const container = document.querySelector("#ember-testing-container")!;
