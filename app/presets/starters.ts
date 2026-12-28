@@ -13,7 +13,9 @@ import { FOLEY } from "./foley.ts";
 import { GLITCH_HOP } from "./glitch-hop.ts";
 import { GLITCH_VOCALS } from "./glitch-vocals.ts";
 import { PSYTRANCE } from "./psytrance.ts";
+import { REAL_CHOPS } from "./real-chops.ts";
 import { make, type Recipe } from "./recipe.ts";
+import { STRINGS } from "./strings.ts";
 import { VOCAL_CHOPS } from "./vocal-chops.ts";
 import { VOCALS } from "./vocals.ts";
 
@@ -37,9 +39,11 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Glitch-hop", GLITCH_HOP],
   ["Bass", BASSES],
   [ARPS, [...CHORD_ARPS, ...RIFF_ARPS]],
+  ["Strings", STRINGS],
   ["Vocals", VOCALS],
   ["Vocal chops", VOCAL_CHOPS],
   ["Glitch vocals", GLITCH_VOCALS],
+  ["Real voices", REAL_CHOPS],
   ["Psytrance", PSYTRANCE],
   ["Dreamsynth", [...DREAMSYNTH, ...DREAM_TEXTURES, ...DREAM_ARPS]],
   ["Argent metal", [...ARGENT_METAL, ...ARGENT_TEXTURES, ...ARGENT_ARPS]],

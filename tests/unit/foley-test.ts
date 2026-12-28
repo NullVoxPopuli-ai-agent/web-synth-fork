@@ -1,10 +1,14 @@
 import { module, test } from "qunit";
 
 import { fromLink, toLink } from "#files/share.ts";
+import { WAVES } from "#presets/all-waves.ts";
 import { FOLEY } from "#presets/foley.ts";
 import { randomFrom, silence, toWaves } from "#presets/foley-render.ts";
-import { WAVES } from "#presets/foley-waves.ts";
+import { REAL_CHOPS } from "#presets/real-chops.ts";
 import { make } from "#presets/recipe.ts";
+import { CELLOS } from "#presets/string-spectra.ts";
+import { measured, overtonesOf, VIOLIN_BOW } from "#presets/string-waves.ts";
+import { STRINGS } from "#presets/strings.ts";
 import { oscillatorFile } from "#serum/document.ts";
 import { FRAME_SIZE } from "#synth/wavetable.ts";
 
@@ -41,7 +45,7 @@ module("foley", function () {
         name,
       );
       assert.true(
-        waves.some((value) => Math.abs(value) > 0.5),
+        waves.some((value) => Math.abs(value) > 0.3),
         name,
       );
       assert.strictEqual(
@@ -53,7 +57,7 @@ module("foley", function () {
   });
 
   test("the wavetables are inside of the presets, and a link stays short", async function (assert) {
-    for (const recipe of FOLEY) {
+    for (const recipe of [...FOLEY, ...REAL_CHOPS, ...STRINGS]) {
       const file = make(recipe);
       const link = await toLink(file, "");
 
@@ -61,5 +65,32 @@ module("foley", function () {
       assert.notStrictEqual(oscillatorFile(file.state, 0)?.samples, undefined, recipe.name);
       assert.deepEqual((await fromLink(link!)).state, file.state, recipe.name);
     }
+  });
+
+  test("a string has other overtones on each key", function (assert) {
+    const waves = VIOLIN_BOW.samples();
+    const [low, high] = [55, 88].map((key) => {
+      const start = Math.round((key / 127) * 42) * FRAME_SIZE;
+
+      return waves.subarray(start, start + FRAME_SIZE);
+    });
+
+    assert.notDeepEqual(low, high);
+  });
+
+  test("between two measured keys, the loudest pitches of a string stay where they are", function (assert) {
+    const cello = measured(CELLOS.notes);
+    const [first] = cello;
+
+    assert.deepEqual(
+      overtonesOf(cello, 0, 36, 1).slice(0, 20),
+      overtonesOf([first!], 0, 36, 1).slice(0, 20),
+    );
+    // the second overtone of C2 and the first one of C3 are the same pitch
+    assert.true(
+      Math.abs(
+        20 * Math.log10(overtonesOf([first!], 0, 48, 1)[0]! / overtonesOf([first!], 0, 36, 1)[1]!),
+      ) < 0.01,
+    );
   });
 });

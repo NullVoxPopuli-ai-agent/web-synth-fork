@@ -1,5 +1,3 @@
-import { FRAME_SIZE } from "#synth/wavetable.ts";
-
 import {
   CRYSTAL,
   DISHES,
@@ -19,78 +17,16 @@ import {
   chatter,
   drop,
   fizz,
-  normalize,
   type Random,
-  randomFrom,
   RATE,
   ring,
   silence,
-  type Sound,
   stream,
   type Throat,
-  toWaves,
-  wrap,
 } from "./foley-render.ts";
+import { mix, newWaves } from "./waves.ts";
 
-/** A sound of the kitchen, as the waves of a wavetable */
-export interface Wave {
-  name: string;
-  /** How long it takes from the first to the last wave */
-  seconds: number;
-  isLoop: boolean;
-  samples: () => Sound;
-}
-
-let seeds = 0;
-
-/** All of them by name, so that a link to a sound only needs the name */
-export const WAVES = new Map<string, Wave>();
-
-function wave(name: string, seconds: number, render: (random: Random) => Sound, isLoop = false) {
-  const seed = ++seeds;
-  const turns = Math.ceil((seconds * RATE) / FRAME_SIZE);
-  // the last wave of a sound that ends is silence
-  const last = isLoop ? turns : turns + 1;
-  let samples: Sound | undefined;
-
-  const made: Wave = {
-    name,
-    seconds: (last * FRAME_SIZE) / RATE,
-    isLoop,
-    samples: () => {
-      if (samples) return samples;
-
-      const sound = render(randomFrom(seed));
-      const whole = isLoop
-        ? wrap(sound, (turns * FRAME_SIZE) / RATE)
-        : fadeOut(sound.slice(0, turns * FRAME_SIZE));
-
-      samples = toWaves(normalize(whole, 0.9), isLoop);
-
-      return samples;
-    },
-  };
-
-  WAVES.set(name, made);
-
-  return made;
-}
-
-function fadeOut(sound: Sound) {
-  const length = Math.min(sound.length, 0.03 * RATE);
-
-  for (let i = 0; i < length; i++) sound[sound.length - 1 - i]! *= i / length;
-
-  return sound;
-}
-
-const mix = (seconds: number, ...parts: [Sound, at: number, gain?: number, speed?: number][]) => {
-  const out = silence(seconds);
-
-  for (const [sound, at, gain, speed] of parts) add(out, sound, at, gain, speed);
-
-  return out;
-};
+const wave = newWaves();
 
 // throats, from the front of the mouth to deep down
 const UH: Throat = [560, 1250, 2300, 3300, 4400];

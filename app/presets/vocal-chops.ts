@@ -53,7 +53,7 @@ const SCOOP: Modulations[number] = [env + 1, "Oscillator 0", "kParamCoarsePit", 
 const CONSONANT: Modulations[number] = [env + 1, "Oscillator 3", "kParamVolume", 32];
 
 /** A body of glass or metal that rings on the note, after the mouth */
-const resonator = (resonance: number, octaves = 0): Settings => ({
+export const resonator = (resonance: number, octaves = 0): Settings => ({
   "RoutingSlot 5": { kParamRoutingDest: TO_FILTER },
   "VoiceFilter 1": {
     kParamEnable: true,

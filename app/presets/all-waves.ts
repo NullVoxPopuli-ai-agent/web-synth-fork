@@ -1,0 +1,6 @@
+import "./foley-waves.ts";
+import "./string-waves.ts";
+import "./voice-waves.ts";
+
+/** Every computed wavetable of the built-in presets, by its name */
+export { WAVES } from "./waves.ts";

@@ -1,4 +1,4 @@
-import { WAVES } from "#presets/foley-waves.ts";
+import { WAVES } from "#presets/all-waves.ts";
 import { type CborMap, decodeCbor, encodeCbor, isMap } from "#serum/cbor.ts";
 import { newPreset } from "#serum/document.ts";
 
