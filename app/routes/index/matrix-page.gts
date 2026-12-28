@@ -12,6 +12,8 @@ import { MOD_SLOT_COUNT, type ModSlot } from "#serum/document.ts";
 import { crossSources, MODULES, type ModuleType, type Specs } from "#synth/params.ts";
 import { SOURCE_NAMES, SOURCES } from "#synth/patch.ts";
 
+import { settingKey } from "./setting-key.ts";
+
 import type PatchService from "#services/patch.ts";
 
 const SOURCE_LIST = [...SOURCE_NAMES].map(([id, label]) => ({ id, label }));
@@ -20,9 +22,6 @@ interface Target {
   key: string;
   label: string;
 }
-
-const keyOf = ({ type, id, name }: Pick<ModSlot, "type" | "id" | "name">) =>
-  `${type}.${id}.${name}`;
 
 /** All modulations as a list */
 export class MatrixPage extends Component {
@@ -67,7 +66,7 @@ export class MatrixPage extends Component {
         targets: Object.entries(specs)
           .filter(([, spec]) => !spec.options && !spec.isToggle)
           .filter(([name]) => type !== "wsCross" || crossSources(id).includes(name))
-          .map(([name, { label }]) => ({ key: keyOf({ type, id, name }), label })),
+          .map(([name, { label }]) => ({ key: settingKey({ type, id, name }), label })),
       };
     });
   }
@@ -84,11 +83,11 @@ export class MatrixPage extends Component {
     this.patch.addModulation(SOURCES.lfo, { type: "VoiceFilter", id: 0, name: "kParamFreq" });
   };
 
-  isTarget = (slot: ModSlot, target: Target) => keyOf(slot) === target.key;
+  isTarget = (slot: ModSlot, target: Target) => settingKey(slot) === target.key;
 
   /** A preset can modulate something that is not in our list */
   isListed = (slot: ModSlot) =>
-    this.targets.some(({ targets }) => targets.some(({ key }) => key === keyOf(slot)));
+    this.targets.some(({ targets }) => targets.some(({ key }) => key === settingKey(slot)));
 
   describe = (slot: ModSlot) =>
     `${labelOf(slot.type, slot.id)}: ${slot.name.replace(/^(kParam|ws)/, "")}`;
@@ -139,7 +138,7 @@ export class MatrixPage extends Component {
         </thead>
         <tbody>
           {{#each this.rows key="index" as |slot|}}
-            <tr>
+            <tr data-mod-slot={{slot.index}}>
               <td>
                 <select aria-label="Source" {{on "change" (fn this.setSource slot)}}>
                   {{#each SOURCE_LIST as |source|}}

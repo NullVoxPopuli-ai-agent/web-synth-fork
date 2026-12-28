@@ -43,6 +43,7 @@ export class SourceChip extends Component<Signature> {
       type="button"
       class="chip"
       draggable="true"
+      data-source={{@source}}
       title="Drag onto a knob to modulate it"
       aria-pressed="{{if @isActive true false}}"
       {{on "dragstart" this.drag}}

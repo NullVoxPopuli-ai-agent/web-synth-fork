@@ -4,7 +4,7 @@ A wavetable synthesizer for the browser that opens Serum 2 presets, and exports 
 
 - 3 oscillators (wavetable, multisample, sample, granular, spectral), a sub and a noise source
 - 2 voice filters with all of Serum 2's filter types by name, 4 envelopes, 10 LFOs, 8 macros and a
-  modulation matrix with 64 rows
+  modulation matrix with 64 rows. Hover a source, a bound knob or a row, and cables show what moves what
 - LFOs that draw a curve or follow a path over a square, with points that can be modulated
 - 16 effects in a main rack and two buses
 - An arpeggiator and clips with 12 slots each, drawn patterns, swing, and a scale that notes snap to

@@ -7,6 +7,7 @@ import { ToggleButton } from "nvp.ui/toggle-button";
 
 import { fromDrop } from "#utils/pick.ts";
 
+import { Cables } from "./cables.gts";
 import { EffectsPage } from "./effects-page.gts";
 import { EnvelopePanel } from "./envelope-panel.gts";
 import { ExtrasPage } from "./extras-page.gts";
@@ -107,6 +108,7 @@ export class Synth extends Component {
       </div>
 
       <Keyboard />
+      <Cables />
     </main>
 
     <style scoped>
