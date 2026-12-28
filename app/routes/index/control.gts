@@ -5,6 +5,7 @@ import { FILTER_GROUPS } from "#synth/filter-types.ts";
 import { optionLabel } from "#utils/labels.ts";
 
 import { Knob } from "./knob.gts";
+import { settingKey } from "./setting-key.ts";
 
 import type PatchService from "#services/patch.ts";
 import type { ModuleType } from "#synth/params.ts";
@@ -71,11 +72,18 @@ export class Control extends Component<Signature> {
         type="button"
         class="switch"
         aria-pressed="{{this.setting.isOn}}"
+        data-setting={{settingKey this.setting}}
         {{on "click" this.setting.toggle}}
         ...attributes
       >{{this.label}}</button>
     {{else if this.setting.spec.options}}
-      <select class="menu" aria-label={{this.label}} {{on "change" this.choose}} ...attributes>
+      <select
+        class="menu"
+        aria-label={{this.label}}
+        data-setting={{settingKey this.setting}}
+        {{on "change" this.choose}}
+        ...attributes
+      >
         {{#each this.groups as |group|}}
           {{#if group.label}}
             <optgroup label={{group.label}}>

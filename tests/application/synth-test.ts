@@ -6,8 +6,16 @@ import { fromLink, toLink } from "#files/share.ts";
 import { storage } from "#files/storage.ts";
 import { type CborMap } from "#serum/cbor.ts";
 import { readSerumFile, writeSerumFile } from "#serum/container.ts";
-import { addEffect, newPreset, oscillatorFile, readValue, writeValue } from "#serum/document.ts";
+import {
+  addEffect,
+  newPreset,
+  oscillatorFile,
+  readValue,
+  writeModSlot,
+  writeValue,
+} from "#serum/document.ts";
 import { SHAPES } from "#synth/params.ts";
+import { SOURCES } from "#synth/patch.ts";
 import { sine, wavBytes } from "#test-helpers/audio.ts";
 import { setupController } from "#test-helpers/midi.ts";
 
@@ -433,6 +441,52 @@ module("Application | synth", function (hooks) {
 
     await click("[aria-label='Remove Chorus 1']");
     assert.dom("tbody").containsText("Nothing is modulated");
+  });
+
+  test("cables show the bindings of what the pointer is on", async function (assert) {
+    const file = presetFile();
+    const connect = (index: number, source: number, type: string, name: string, id = 0) =>
+      writeModSlot(file.state, {
+        ...{ index, source, type, name, id },
+        ...{ aux: 0, amount: 50, isBipolar: false },
+      });
+
+    // LFO 6 is not open, so its rate is not on the page
+    connect(0, SOURCES.env, "Env", "kParamDecay");
+    connect(1, SOURCES.lfo, "Env", "kParamDecay");
+    connect(2, SOURCES.lfoY, "Env", "kParamHold");
+    connect(3, SOURCES.lfo, "LFO", "kParamRate", 5);
+
+    // the page of the tests cuts off most of the app, and cables only go to what shows
+    const container = document.querySelector("#ember-testing-container")!;
+
+    container.classList.add("ember-testing-container-full-screen");
+
+    try {
+      await visit("/");
+      await openList();
+      await choose("input[accept*=SerumPreset]", [
+        new File([writeSerumFile(file)], "My Bass.SerumPreset"),
+      ]);
+      await waitUntil(() => /My Bass/.test(find("[title='Open the preset list']")!.textContent));
+
+      if (find("dialog[open]")) await click("dialog[open] [aria-label=Close]");
+
+      const cables = async (selector: string, count: number) => {
+        await triggerEvent(selector, "pointerover");
+        await waitUntil(() => findAll("[data-test-cable]").length === count);
+        assert.dom("[data-test-cable]").exists({ count });
+      };
+
+      find("[aria-label=Envelopes]")!.scrollIntoView();
+      await cables("[aria-label=Envelopes] [aria-label=Decay]", 2);
+      await cables("[aria-label=Envelopes] [aria-label=Sustain]", 0);
+      await cables("[aria-label='LFO 1']", 2);
+      await cables(`[data-source="${SOURCES.env}"]`, 1);
+      await cables("[aria-label='LFO 2']", 0);
+    } finally {
+      container.classList.remove("ember-testing-container-full-screen");
+    }
   });
 
   test("the file of an oscillator can be changed", async function (assert) {

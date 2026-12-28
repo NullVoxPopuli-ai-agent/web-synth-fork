@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import { valueLabel } from "#utils/labels.ts";
 
 import { SOURCE_DRAG } from "./drag.ts";
+import { settingKey } from "./setting-key.ts";
 
 import type PatchService from "#services/patch.ts";
 import type { Setting } from "#services/patch.ts";
@@ -192,6 +193,7 @@ export class Knob extends Component<Signature> {
       aria-valuemax={{@setting.spec.max}}
       aria-valuenow={{@setting.value}}
       aria-valuetext={{this.text}}
+      data-setting={{settingKey @setting}}
       data-target={{this.isTarget}}
       {{on "pointerdown" this.start}}
       {{on "pointermove" this.turn}}
