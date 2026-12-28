@@ -3,11 +3,12 @@ import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 
 import { ButtonGroup } from "nvp.ui/button-group";
+import { Tile, TileTree, type WindowLayout } from "nvp.ui/tile-tree";
 import { ToggleButton } from "nvp.ui/toggle-button";
 
 import { fromDrop } from "#utils/pick.ts";
 
-import { EffectsPage } from "./effects-page.gts";
+import { EffectsPanel } from "./effects-panel.gts";
 import { EnvelopePanel } from "./envelope-panel.gts";
 import { ExtrasPage } from "./extras-page.gts";
 import { FilterPanel } from "./filter-panel.gts";
@@ -23,9 +24,19 @@ import { TopBar } from "./top-bar.gts";
 
 import type LibraryService from "#services/library.ts";
 
-const PAGES = ["Oscillators", "Effects", "Matrix", "Arp & clips", "Global", "Extras"] as const;
+const PAGES = ["Oscillators", "Matrix", "Arp & clips", "Global", "Extras"] as const;
 
 type Page = (typeof PAGES)[number];
+
+/** The saved layout knows a tile by its place in this list, so a new one goes at the end */
+const TILES = ["editor", "effects"] as const;
+
+const LAYOUT: WindowLayout = {
+  orientation: "horizontal",
+  sizes: [76, 24],
+  first: TILES.indexOf("editor"),
+  second: TILES.indexOf("effects"),
+};
 
 export class Synth extends Component {
   @service declare library: LibraryService;
@@ -67,44 +78,73 @@ export class Synth extends Component {
     >
       <TopBar />
 
-      <nav>
-        <ButtonGroup aria-label="Pages">
-          {{#each PAGES as |page|}}
-            <ToggleButton @pressed={{eq this.page page}} @onClick={{fn this.open page}}>
-              {{page}}
-            </ToggleButton>
-          {{/each}}
-        </ButtonGroup>
-      </nav>
+      <TileTree
+        class="tiles"
+        @tiles={{TILES}}
+        @defaultLayout={{LAYOUT}}
+        @storageKey="web-synth:layout"
+        @resizeLabel="Resize the effects"
+        as |tile|
+      >
+        {{#if (eq tile "editor")}}
+          <Tile
+            class="editor-tile"
+            @title="Editor"
+            @decorations={{false}}
+            @minWidth="960px"
+            @minHeight="620px"
+          >
+            <div class="editor">
+              <nav>
+                <ButtonGroup aria-label="Pages">
+                  {{#each PAGES as |page|}}
+                    <ToggleButton @pressed={{eq this.page page}} @onClick={{fn this.open page}}>
+                      {{page}}
+                    </ToggleButton>
+                  {{/each}}
+                </ButtonGroup>
+              </nav>
 
-      {{#if (eq this.page "Oscillators")}}
-        <div class="top">
-          <SidePanel />
-          <OscillatorPanel @id={{0}} />
-          <OscillatorPanel @id={{1}} />
-          <OscillatorPanel @id={{2}} />
-          <div class="filters">
-            <FilterPanel @id={{0}} />
-            <FilterPanel @id={{1}} />
-          </div>
-        </div>
-      {{else if (eq this.page "Effects")}}
-        <EffectsPage />
-      {{else if (eq this.page "Matrix")}}
-        <MatrixPage />
-      {{else if (eq this.page "Arp & clips")}}
-        <SequencePage />
-      {{else if (eq this.page "Extras")}}
-        <ExtrasPage />
-      {{else}}
-        <GlobalPage />
-      {{/if}}
+              {{#if (eq this.page "Oscillators")}}
+                <div class="top">
+                  <SidePanel />
+                  <OscillatorPanel @id={{0}} />
+                  <OscillatorPanel @id={{1}} />
+                  <OscillatorPanel @id={{2}} />
+                  <div class="filters">
+                    <FilterPanel @id={{0}} />
+                    <FilterPanel @id={{1}} />
+                  </div>
+                </div>
+              {{else if (eq this.page "Matrix")}}
+                <MatrixPage />
+              {{else if (eq this.page "Arp & clips")}}
+                <SequencePage />
+              {{else if (eq this.page "Extras")}}
+                <ExtrasPage />
+              {{else}}
+                <GlobalPage />
+              {{/if}}
 
-      <div class="bottom">
-        <Macros />
-        <EnvelopePanel />
-        <LfoPanel />
-      </div>
+              <div class="bottom">
+                <Macros />
+                <EnvelopePanel />
+                <LfoPanel />
+              </div>
+            </div>
+          </Tile>
+        {{else}}
+          <Tile
+            class="effects-tile"
+            @title="Effects"
+            @size={{24}}
+            @minWidth="280px"
+            @minHeight="180px"
+          >
+            <EffectsPanel />
+          </Tile>
+        {{/if}}
+      </TileTree>
 
       <Keyboard />
     </main>
@@ -112,7 +152,7 @@ export class Synth extends Component {
     <style scoped>
       .synth {
         display: grid;
-        grid-template-rows: auto auto minmax(27rem, 1fr) 19rem auto;
+        grid-template-rows: auto 1fr auto;
         gap: 0.5rem;
         height: 100vh;
         min-height: 60rem;
@@ -124,11 +164,50 @@ export class Synth extends Component {
         outline-offset: -6px;
       }
 
+      .synth .tiles {
+        --tile-tree-gap: 0.5rem;
+
+        padding: 0;
+      }
+
+      /* the panels in it have their own borders, and the effects are the tile to drag */
+      .tiles .editor-tile {
+        background: none;
+        border: 0;
+        border-radius: 0;
+      }
+
+      .tiles .editor-tile :global(.nvp__window__drag-strip) {
+        display: none;
+      }
+
+      .tiles .editor-tile :global(.nvp__window__body) {
+        padding: 0;
+        overflow: hidden;
+      }
+
+      .tiles .effects-tile :global(.nvp__window__body) {
+        padding: 0 0.5rem 0.5rem;
+        scrollbar-width: thin;
+      }
+
+      .editor {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) 19rem;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.5rem;
+        height: 100%;
+        container: editor / inline-size;
+      }
+
       .top {
         display: grid;
+        grid-template-rows: minmax(27rem, 1fr);
         grid-template-columns: 13rem repeat(3, minmax(0, 1fr)) 17rem;
         gap: 0.5rem;
         min-height: 0;
+        overflow-y: auto;
+        scrollbar-width: thin;
       }
 
       .filters {
@@ -143,6 +222,28 @@ export class Synth extends Component {
         grid-template-columns: 17rem 1fr 1.25fr;
         gap: 0.5rem;
         min-height: 0;
+      }
+
+      /* too narrow for five columns: the filters and the small sources go below */
+      @container editor (width < 78rem) {
+        .top {
+          grid-template-rows: minmax(27rem, 1fr) 25rem;
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+        }
+
+        .top > * {
+          grid-column: span 2;
+        }
+
+        .top > :first-child {
+          grid-row: 2;
+        }
+
+        .filters {
+          grid-template-rows: auto;
+          grid-template-columns: 1fr 1fr;
+          grid-column: span 4;
+        }
       }
     </style>
   </template>

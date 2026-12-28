@@ -10,7 +10,9 @@ export const paint = modifier((canvas: HTMLCanvasElement, [draw]: [Draw]) => {
     const context = canvas.getContext("2d");
     const { clientWidth, clientHeight } = canvas;
 
-    if (!context || clientWidth === 0) return;
+    // it also draws at a size of 0, as in a tile that is not on the page yet: what `draw` reads
+    // the first time is what makes it run again
+    if (!context) return;
 
     drawnWidth = clientWidth;
     drawnHeight = clientHeight;
