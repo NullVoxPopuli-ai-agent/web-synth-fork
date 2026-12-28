@@ -1,7 +1,9 @@
+import { ARGENT_ARPS } from "./argent-arps.ts";
+import { ARGENT_METAL } from "./argent-metal.ts";
 import { BASICS } from "./basics.ts";
 import { BASSES } from "./bass.ts";
 import { BELLS } from "./bells.ts";
-import { DOOM } from "./doom.ts";
+import { DREAM_ARPS } from "./dream-arps.ts";
 import { DREAMSYNTH } from "./dreamsynth.ts";
 import { GLITCH_HOP } from "./glitch-hop.ts";
 import { make, type Recipe } from "./recipe.ts";
@@ -17,12 +19,12 @@ export interface Starter {
 }
 
 const FOLDERS: [folder: string, recipes: Recipe[]][] = [
-  ["Built in", BASICS],
-  ["Built in: bells", BELLS],
-  ["Built in: glitch-hop", GLITCH_HOP],
-  ["Built in: bass", BASSES],
-  ["Built in: like GHOST DATA", DREAMSYNTH],
-  ["Built in: like DOOM", DOOM],
+  ["Basics", BASICS],
+  ["Bells", BELLS],
+  ["Glitch-hop", GLITCH_HOP],
+  ["Bass", BASSES],
+  ["Dreamsynth", [...DREAMSYNTH, ...DREAM_ARPS]],
+  ["Argent metal", [...ARGENT_METAL, ...ARGENT_ARPS]],
 ];
 
 /** Presets of our own, so that there is something to play before the user adds their own */

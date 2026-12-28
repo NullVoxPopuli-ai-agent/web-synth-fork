@@ -1,7 +1,9 @@
 import { module, test } from "qunit";
 
+import { make, riff } from "#presets/recipe.ts";
 import { STARTERS } from "#presets/starters.ts";
 import { type CborMap, decodeCbor, encodeCbor } from "#serum/cbor.ts";
+import { readClip } from "#serum/clips.ts";
 import { compile } from "#serum/compile.ts";
 import { readSerumFile, writeSerumFile } from "#serum/container.ts";
 import {
@@ -74,6 +76,28 @@ module("Unit | Serum files", function () {
       // `forSerum` changes the state that it gets
       assert.deepEqual(forSerum(starter.make().state), starter.make().state, starter.name);
     }
+  });
+
+  test("a riff of a built-in preset gives each step its own pitch", function (assert) {
+    const { state } = make({
+      name: "Riff",
+      tags: [],
+      settings: {},
+      pattern: riff("0 -2! . 12 _ 1? 7"),
+    });
+    const { notes, end } = readClip(state.ArpClip0);
+
+    assert.deepEqual(
+      notes.map(({ start, length, semitones }) => [start, length, semitones]),
+      [
+        [0, 0.25, 0],
+        [0.25, 0.25, -2],
+        [0.75, 0.5, 12],
+        [1.25, 0.25, 1],
+        [1.5, 0.25, 7],
+      ],
+    );
+    assert.strictEqual(end, 2);
   });
 
   test("a default value is left out, like Serum does", function (assert) {

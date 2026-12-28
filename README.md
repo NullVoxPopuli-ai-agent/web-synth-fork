@@ -85,6 +85,6 @@ pnpm build
 - `cross.ts` and `morph.ts` in `app/synth` are the engine of the Extras. In a preset, their settings
   start with `ws`, and `forSerum` in `app/serum/document.ts` takes them out of an export.
 - `app/files` reads WAV and SFZ files, and opens folders on the disk, and stores the rest in IndexedDB.
-- `app/presets` has the built-in presets, with one file for each folder in the preset list. They are our
+- `app/presets` has the built-in presets, with a file or two for each folder in the preset list. They are our
   own sounds, and use only what Serum has, so that they can be exported.
 - `app/services` connects these to the app, and `app/routes/index` is the interface.
