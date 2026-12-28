@@ -8,6 +8,7 @@ import UpSvg from "@material-symbols/svg-600/outlined/arrow_upward.svg";
 import CloseSvg from "@material-symbols/svg-600/outlined/close.svg";
 import { Button } from "nvp.ui/button";
 import { ButtonGroup } from "nvp.ui/button-group";
+import { Menu } from "nvp.ui/menu";
 import { ToggleButton } from "nvp.ui/toggle-button";
 
 import { Icon } from "#components/icon.gts";
@@ -33,7 +34,8 @@ const settingsOf = (name: EffectName) =>
 const effectLabel = (name: EffectName) => EFFECT_LABELS[name];
 const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
-export class EffectsPage extends Component {
+/** The effects of one rack, in the order that the sound goes through them */
+export class EffectsPanel extends Component {
   @service declare files: FilesService;
   @service declare patch: PatchService;
 
@@ -74,8 +76,8 @@ export class EffectsPage extends Component {
   };
 
   <template>
-    <div class="page">
-      <aside class="panel">
+    <div class="effects">
+      <header class="tools">
         <ButtonGroup aria-label="Effect rack">
           {{#each RACKS as |rack|}}
             <ToggleButton @pressed={{eq this.rack rack.id}} @onClick={{fn this.select rack.id}}>
@@ -84,29 +86,30 @@ export class EffectsPage extends Component {
             </ToggleButton>
           {{/each}}
         </ButtonGroup>
-        <h2>Add an effect</h2>
-        <ul>
-          {{#each EFFECT_NAMES as |name|}}
-            <li>
-              <button type="button" class="add" {{on "click" (fn this.add name)}}>
-                <Icon @svg={{AddSvg}} />
-                {{effectLabel name}}
-              </button>
-            </li>
-          {{/each}}
-        </ul>
-        {{#if this.rack}}
-          <div class="bus">
-            {{#if (eq this.rack 1)}}
-              <Control @type="Global" @name="kParamFXBus1Vol" />
-              <Control @type="Global" @name="kParamFXBus1Dest" />
-            {{else}}
-              <Control @type="Global" @name="kParamFXBus2Vol" />
-              <Control @type="Global" @name="kParamFXBus2Dest" />
-            {{/if}}
-          </div>
-        {{/if}}
-      </aside>
+        <Menu @placement="bottom-end" as |menu|>
+          <menu.Trigger>
+            <Icon @svg={{AddSvg}} />
+            Add
+          </menu.Trigger>
+          <menu.Content as |items|>
+            {{#each EFFECT_NAMES as |name|}}
+              <items.Item @onSelect={{fn this.add name}}>{{effectLabel name}}</items.Item>
+            {{/each}}
+          </menu.Content>
+        </Menu>
+      </header>
+
+      {{#if this.rack}}
+        <div class="bus">
+          {{#if (eq this.rack 1)}}
+            <Control @type="Global" @name="kParamFXBus1Vol" />
+            <Control @type="Global" @name="kParamFXBus1Dest" />
+          {{else}}
+            <Control @type="Global" @name="kParamFXBus2Vol" />
+            <Control @type="Global" @name="kParamFXBus2Dest" />
+          {{/if}}
+        </div>
+      {{/if}}
 
       <ol class="rack">
         {{#each this.effects key="item" as |effect|}}
@@ -154,70 +157,42 @@ export class EffectsPage extends Component {
             </div>
           </li>
         {{else}}
-          <li class="empty">No effects here yet. Add one on the left.</li>
+          <li class="empty">No effects here yet. Pick one from the Add menu.</li>
         {{/each}}
       </ol>
     </div>
 
     <style scoped>
-      .page {
+      .effects {
         display: grid;
-        grid-template-columns: 15rem 1fr;
         gap: 0.5rem;
-        min-height: 0;
       }
 
-      aside {
-        overflow-y: auto;
-        scrollbar-width: thin;
+      .tools {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        justify-content: space-between;
+        padding-block: 0.5rem;
+        background: var(--window-background);
       }
 
-      h2 {
-        margin: 0.4rem 0 0;
-        font-size: 0.8rem;
-        color: #9fb2d9;
-      }
-
-      ul,
-      ol {
+      .rack {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+        gap: 0.5rem;
         padding: 0;
         margin: 0;
         list-style: none;
-      }
-
-      .add {
-        display: flex;
-        gap: 0.4rem;
-        align-items: center;
-        width: 100%;
-        padding: 0.1rem 0.4rem;
-        font: inherit;
-        font-size: 0.82rem;
-        color: #cbd8f5;
-        text-align: left;
-        cursor: pointer;
-        background: none;
-        border: 0;
-        border-radius: 0.3rem;
-      }
-
-      .add:hover {
-        color: var(--app-accent);
-        background: #131c33;
       }
 
       .bus {
         display: flex;
         gap: 0.5rem;
         align-items: center;
-      }
-
-      .rack {
-        display: grid;
-        gap: 0.5rem;
-        align-content: start;
-        overflow-y: auto;
-        scrollbar-width: thin;
       }
 
       .effect header {
@@ -259,7 +234,8 @@ export class EffectsPage extends Component {
       }
 
       .empty {
-        padding: 3rem;
+        grid-column: 1 / -1;
+        padding: 3rem 1rem;
         color: #7f93bf;
         text-align: center;
       }

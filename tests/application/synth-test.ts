@@ -286,7 +286,7 @@ module("Application | synth", function (hooks) {
 
   test("there is no export while a preset uses what Serum does not have", async function (assert) {
     await visit("/");
-    await click(findAll("nav button")[5]!);
+    await click(findAll("nav button")[4]!);
 
     const before = find("[title='Open the preset list'] strong")!.textContent;
 
@@ -376,7 +376,7 @@ module("Application | synth", function (hooks) {
 
   test("a pattern for the arpeggiator can be drawn", async function (assert) {
     await visit("/");
-    await click(findAll("nav button")[3]!);
+    await click(findAll("nav button")[2]!);
     await fillIn("[aria-label=Shape]", String(SHAPES.indexOf("Pattern")));
 
     const grid = find("[aria-label='Pattern of the arpeggiator']")!;
@@ -404,17 +404,34 @@ module("Application | synth", function (hooks) {
     assert.dom("[data-test-note]").doesNotExist();
   });
 
+  test("the graphs show the sound, also when it loads after they are there", async function (assert) {
+    await visit("/");
+
+    const canvas = find("[aria-label='Osc A'] canvas") as HTMLCanvasElement;
+    const isDrawn = () =>
+      canvas.width * canvas.height > 0 &&
+      canvas
+        .getContext("2d")!
+        .getImageData(0, 0, canvas.width, canvas.height)
+        .data.some((value) => value > 0);
+
+    await waitUntil(isDrawn, { timeout: 5000 });
+    assert.true(isDrawn());
+  });
+
   test("effects and modulations can be added and removed", async function (assert) {
     await visit("/");
     await openList();
     await click(findAll("ul[aria-label=Presets] button")[0]!);
     await click("dialog[open] [aria-label=Close]");
 
-    await click(findAll("nav button")[1]!);
-    await click(findAll("aside li button").find((b) => b.textContent.trim() === "Chorus")!);
+    // the effects are beside the oscillators
+    assert.dom("[aria-label='Osc A']").exists();
+    await click(findAll("button").find((b) => b.textContent.trim() === "Add")!);
+    await click(findAll("[role=menuitem]").find((b) => b.textContent.trim() === "Chorus")!);
     assert.dom("[aria-label='Remove Chorus 1']").exists();
 
-    await click(findAll("nav button")[2]!);
+    await click(findAll("nav button")[1]!);
     await click(findAll("button").find((b) => b.textContent.trim() === "Add a row")!);
     await fillIn(
       "[aria-label='Goes to']",
@@ -422,9 +439,7 @@ module("Application | synth", function (hooks) {
     );
     assert.dom("tbody tr").exists({ count: 1 });
 
-    await click(findAll("nav button")[1]!);
     await click("[aria-label='Remove Chorus 1']");
-    await click(findAll("nav button")[2]!);
     assert.dom("tbody").containsText("Nothing is modulated");
   });
 
