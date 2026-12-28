@@ -9,7 +9,7 @@ import {
   type ParamSpec,
   type Specs,
 } from "../synth/params.ts";
-import { asText, type CborMap, isMap } from "./cbor.ts";
+import { asText, type CborMap, type CborValue, isMap } from "./cbor.ts";
 import { SETTING_NUMBERS } from "./setting-numbers.ts";
 
 import type { SerumFile } from "./container.ts";
@@ -309,25 +309,40 @@ export function fileReference(module: CborMap | undefined, kind: FileKind) {
 }
 
 /** The same samples always get the same name */
-function nameOfSamples(samples: Float32Array) {
+function nameOfSamples(samples: Float32Array, label = "") {
   let hash = 0;
 
   for (const word of new Uint32Array(samples.buffer)) hash = (Math.imul(hash, 31) + word) | 0;
 
-  return `Inside of the preset/${samples.length}-${(hash >>> 0).toString(16)}`;
+  return `Inside of the preset/${label && `${label} `}${samples.length}-${(hash >>> 0).toString(16)}`;
 }
 
 const nameOfText = (text: string) =>
   nameOfSamples(Float32Array.from(text, (letter) => letter.charCodeAt(0)));
+
+/** These are large, and the app asks for them often */
+const embeddedTables = new WeakMap<CborValue[], FileReference>();
 
 function embeddedTable(module: CborMap | undefined): FileReference | undefined {
   const data = module?.embeddedWTData;
 
   if (!Array.isArray(data) || data.length < 2048) return;
 
-  const samples = Float32Array.from(data, Number);
+  const known = embeddedTables.get(data);
 
-  return { kind: "wavetable", path: nameOfSamples(samples), samples };
+  if (known) return known;
+
+  const samples = Float32Array.from(data, Number);
+  const label = fileReference(module, "wavetable")?.path.split("/").at(-1);
+  const found: FileReference = {
+    kind: "wavetable",
+    path: nameOfSamples(samples, label?.replace(/\.wav$/i, "")),
+    samples,
+  };
+
+  embeddedTables.set(data, found);
+
+  return found;
 }
 
 const SOUND_MODULES = [

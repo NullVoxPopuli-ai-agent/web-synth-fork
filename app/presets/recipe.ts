@@ -5,6 +5,7 @@ import {
   addEffect,
   newPreset,
   readModSlots,
+  setOscillatorFile,
   writeModSlot,
   writeScale,
   writeValue,
@@ -30,6 +31,8 @@ export interface Recipe {
   macros?: string[];
   /** The shapes of the LFOs, by their number. Without one, an LFO is a triangle. */
   curves?: Record<number, Curve>;
+  /** The wavetables of oscillator A, B and C, which are then inside of the preset */
+  waves?: Record<number, { name: string; samples: () => Float32Array }>;
   /** What the arpeggiator plays instead of one of its shapes */
   pattern?: Step[];
   /**
@@ -106,6 +109,7 @@ export function make({
   modulations = [],
   macros = [],
   curves = {},
+  waves = {},
   pattern,
   variations = [],
   scale,
@@ -131,6 +135,17 @@ export function make({
     const { type, id } = split(target);
 
     write(type, id, values);
+  }
+
+  for (const [id, { name: label, samples }] of Object.entries(waves)) {
+    const info = { frames: samples().length, channels: 1, sampleRate: 44100 };
+
+    setOscillatorFile(state, Number(id), `${label}.wav`, info);
+
+    const oscillator = state[`Oscillator${id}`];
+    const module = isMap(oscillator) ? oscillator[`WTOsc${id}`] : undefined;
+
+    if (isMap(module)) module.embeddedWTData = Array.from(samples());
   }
 
   [effects, bus].forEach((list, rack) => {
