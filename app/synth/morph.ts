@@ -1,5 +1,7 @@
 import { Engine, limit } from "./engine.ts";
 import { fromKnob, Layout, type ModuleType, PLAIN_MODULES, toKnob } from "./params.ts";
+import { TAPS, Taps } from "./taps.ts";
+import { BLOCK } from "./warp.ts";
 
 import type { EngineStatus, Patch, ToEngine } from "./patch.ts";
 
@@ -92,6 +94,8 @@ export class Morpher {
   #movedAt = 0;
   #steps = 0;
   #peak = 0;
+  /** For what comes out of both engines */
+  #taps = new Taps();
   #left = new Float32Array(STEP);
   #right = new Float32Array(STEP);
 
@@ -108,6 +112,13 @@ export class Morpher {
     }
 
     this.#first.handle(message);
+
+    // the scopes show the first preset, and what comes out of both
+    if (message.type === "taps") {
+      this.#taps.choose(message.names.filter((name) => name === TAPS.output));
+
+      return;
+    }
 
     if (message.type === "value") {
       if (this.#morph && message.index < this.#morph.from.length) {
@@ -219,12 +230,22 @@ export class Morpher {
       right[i] = limit(right[i]! * first + otherRight[i]! * second);
       this.#peak = Math.max(this.#peak, Math.abs(left[i]!), Math.abs(right[i]!));
     }
+
+    for (let i = 0; i + BLOCK <= left.length; i += BLOCK) {
+      this.#taps.clear();
+      this.#taps.add(TAPS.output, left.subarray(i), right.subarray(i));
+      this.#taps.record();
+    }
   }
 
   status(): EngineStatus {
     const status = this.#first.status();
 
-    if (this.#morph) status.peak = this.#peak;
+    if (this.#morph) {
+      status.peak = this.#peak;
+      Object.assign(status.taps, this.#taps.take());
+    }
+
     this.#peak = 0;
 
     return status;

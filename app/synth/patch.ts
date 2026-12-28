@@ -1,4 +1,5 @@
 import type { LfoShape } from "./lfo-shape.ts";
+import type { Pair } from "./pair.ts";
 import type { EffectName } from "./params.ts";
 import type { Sample, Zone } from "./sample.ts";
 import type { NoteClip } from "./sequence.ts";
@@ -139,6 +140,8 @@ export type ToEngine =
   | { type: "tempo"; bpm: number }
   /** Starts a clip, or stops it */
   | { type: "clip"; id: number }
+  /** The places to copy the sound from, by their names in `TAPS` */
+  | { type: "taps"; names: string[] }
   | { type: "stop" };
 
 /** A look at what plays, for the screen */
@@ -154,4 +157,6 @@ export interface EngineStatus {
   arpPosition: number;
   /** Where each clip is, in beats, or -1 when it does not play */
   clipPositions: Float32Array;
+  /** The sound at each place that a scope listens to, since the last status */
+  taps: Record<string, Pair>;
 }

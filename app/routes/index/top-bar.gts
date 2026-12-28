@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 
+import ScopeSvg from "@material-symbols/svg-600/outlined/airwave.svg";
 import LeftSvg from "@material-symbols/svg-600/outlined/chevron_left.svg";
 import RightSvg from "@material-symbols/svg-600/outlined/chevron_right.svg";
 import DownloadSvg from "@material-symbols/svg-600/outlined/download.svg";
@@ -10,6 +11,7 @@ import PianoSvg from "@material-symbols/svg-600/outlined/piano.svg";
 import SaveSvg from "@material-symbols/svg-600/outlined/save.svg";
 import { Button } from "nvp.ui/button";
 import { Dialog } from "nvp.ui/dialog";
+import { ToggleButton } from "nvp.ui/toggle-button";
 
 import { Icon } from "#components/icon.gts";
 import { saveToDisk } from "#files/folder.ts";
@@ -27,7 +29,14 @@ import type MidiService from "#services/midi.ts";
 import type PatchService from "#services/patch.ts";
 import type SynthService from "#services/synth.ts";
 
-export class TopBar extends Component {
+export interface Signature {
+  Args: {
+    showsScopes: boolean;
+    toggleScopes: () => void;
+  };
+}
+
+export class TopBar extends Component<Signature> {
   @service declare files: FilesService;
   @service declare library: LibraryService;
   @service declare midi: MidiService;
@@ -171,6 +180,9 @@ export class TopBar extends Component {
         </span>
         <span class="voices" data-test-voices>{{this.synth.status.voices}} voices</span>
         <div class="meter" aria-hidden="true"><div style={{this.meter}}></div></div>
+        <ToggleButton data-test-scopes @pressed={{@showsScopes}} @onClick={{@toggleScopes}}>
+          <span class="scopes"><Icon @svg={{ScopeSvg}} /> Scopes</span>
+        </ToggleButton>
         {{#if this.patch.morphName}}<Control @type="wsMorph" @name="wsPosition" />{{/if}}
         <Control @type="Global" @name="kParamMasterVolume" />
       </div>
@@ -273,6 +285,12 @@ export class TopBar extends Component {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+
+      .scopes {
+        display: flex;
+        gap: 0.4rem;
+        align-items: center;
       }
 
       .voices {

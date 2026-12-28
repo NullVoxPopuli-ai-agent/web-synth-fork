@@ -12,10 +12,12 @@ import {
   OSCILLATOR_TYPES,
   type OscillatorSettings,
 } from "./oscillator.ts";
+import { newPair, type Pair } from "./pair.ts";
 import { fromKnob, type Layout, MODULES, type ModuleType, toKnob } from "./params.ts";
 import { type Modulation, type Patch, type Sound, SOURCE_COUNT, SOURCES } from "./patch.ts";
 import { LOOP_FORWARD, LOOP_OFF, Playhead } from "./playhead.ts";
 import { readSample, type Zone } from "./sample.ts";
+import { TAPS, type Taps } from "./taps.ts";
 import { Unison } from "./unison.ts";
 import { BLOCK, parseWarp, type Warp } from "./warp.ts";
 
@@ -91,10 +93,6 @@ export class Program {
   }
 }
 
-export type Pair = [Float32Array, Float32Array];
-
-export const newPair = (): Pair => [new Float32Array(BLOCK), new Float32Array(BLOCK)];
-
 const clearPair = ([left, right]: Pair) => {
   left.fill(0);
   right.fill(0);
@@ -138,6 +136,8 @@ export interface Performance {
   main: Pair;
   buses: [Pair, Pair];
   direct: Pair;
+  /** For the scopes */
+  taps: Taps;
 }
 
 /** The warps by module type and option. Making them for each block would be slow. */
@@ -1086,7 +1086,7 @@ export class Voice {
   /** Sends a sound source to a filter, to the effects, and to the buses */
   #route(
     { ids }: Program,
-    { main, buses, direct }: Performance,
+    { main, buses, direct, taps }: Performance,
     i: number,
     sound: Pair,
     from: number,
@@ -1112,6 +1112,8 @@ export class Voice {
       right[n] = sound[1][n]! * gain * Math.min(1, 1 + pan);
     }
 
+    taps.add(TAPS.sources[i]!, left, right);
+
     const target = values[routing.kParamRoutingDest!]!;
 
     if (target === TO_FILTER) {
@@ -1133,7 +1135,7 @@ export class Voice {
     addInto(buses[1], scaled, values[routing.kParamFXBus2Level!]! / 100);
   }
 
-  #renderFilters({ ids }: Program, { main, buses, direct }: Performance) {
+  #renderFilters({ ids }: Program, { main, buses, direct, taps }: Performance) {
     const { values } = this;
 
     for (let i = 0; i < FILTERS; i++) {
@@ -1168,6 +1170,7 @@ export class Voice {
       }
 
       this.#raw[`filter${i}`]!.set(sound[0]);
+      taps.add(TAPS.filters[i]!, sound[0], sound[1]);
 
       const routing = ids.routing[SOUND_SOURCES + i]!;
       const target = values[routing.kParamRoutingDest!]!;

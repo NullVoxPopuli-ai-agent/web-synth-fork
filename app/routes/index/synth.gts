@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 
+import { modifier } from "ember-modifier";
 import { ButtonGroup } from "nvp.ui/button-group";
 import { Tile, TileTree, type WindowLayout } from "nvp.ui/tile-tree";
 import { ToggleButton } from "nvp.ui/toggle-button";
@@ -18,6 +19,7 @@ import { LfoPanel } from "./lfo-panel.gts";
 import { Macros } from "./macros.gts";
 import { MatrixPage } from "./matrix-page.gts";
 import { OscillatorPanel } from "./oscillator-panel.gts";
+import { ScopesPanel } from "./scopes-panel.gts";
 import { SequencePage } from "./sequence-page.gts";
 import { SidePanel } from "./side-panel.gts";
 import { TopBar } from "./top-bar.gts";
@@ -29,7 +31,8 @@ const PAGES = ["Oscillators", "Matrix", "Arp & clips", "Global", "Extras"] as co
 type Page = (typeof PAGES)[number];
 
 /** The saved layout knows a tile by its place in this list, so a new one goes at the end */
-const TILES = ["editor", "effects"] as const;
+const TILES = ["editor", "effects", "scopes"] as const;
+const LAYOUT_KEY = "web-synth:layout";
 
 const LAYOUT: WindowLayout = {
   orientation: "horizontal",
@@ -38,11 +41,47 @@ const LAYOUT: WindowLayout = {
   second: TILES.indexOf("effects"),
 };
 
+const isIn = (layout: WindowLayout | null, tile: number): boolean =>
+  typeof layout === "object" && layout !== null
+    ? isIn(layout.first, tile) || isIn(layout.second, tile)
+    : layout === tile;
+
+/** The scopes come back after a reload when their tile was open, and the layout knows that */
+function hadScopes() {
+  try {
+    const layout = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? "null") as WindowLayout | null;
+
+    return isIn(layout, TILES.indexOf("scopes"));
+  } catch {
+    // the storage is blocked, or has something else in it
+    return false;
+  }
+}
+
 export class Synth extends Component {
   @service declare library: LibraryService;
 
   @tracked page: Page = "Oscillators";
   @tracked isDropping = false;
+  @tracked showsScopes = hadScopes();
+
+  #effects: HTMLElement | undefined;
+
+  get tiles() {
+    return this.showsScopes ? TILES : TILES.filter((tile) => tile !== "scopes");
+  }
+
+  rememberEffects = modifier((element: HTMLElement) => {
+    this.#effects = element;
+  });
+
+  toggleScopes = () => {
+    // A new tile splits the tile that was used last, and there is no other way to say which.
+    // This makes it the effects, because the editor needs its width. It does not bubble, so that
+    // only the tiles notice it.
+    if (!this.showsScopes) this.#effects?.dispatchEvent(new PointerEvent("pointerdown"));
+    this.showsScopes = !this.showsScopes;
+  };
 
   open = (page: Page) => (this.page = page);
 
@@ -76,14 +115,14 @@ export class Synth extends Component {
       {{on "dragleave" this.dragLeave}}
       {{on "drop" this.drop}}
     >
-      <TopBar />
+      <TopBar @showsScopes={{this.showsScopes}} @toggleScopes={{this.toggleScopes}} />
 
       <TileTree
         class="tiles"
-        @tiles={{TILES}}
+        @tiles={{this.tiles}}
         @defaultLayout={{LAYOUT}}
-        @storageKey="web-synth:layout"
-        @resizeLabel="Resize the effects"
+        @storageKey={{LAYOUT_KEY}}
+        @resizeLabel="Resize the tiles"
         as |tile|
       >
         {{#if (eq tile "editor")}}
@@ -133,6 +172,18 @@ export class Synth extends Component {
               </div>
             </div>
           </Tile>
+        {{else if (eq tile "scopes")}}
+          <Tile
+            class="scopes-tile"
+            @title="Scopes"
+            @size={{45}}
+            @minWidth="280px"
+            @minHeight="180px"
+            @closeLabel="Close the scopes"
+            @onClose={{this.toggleScopes}}
+          >
+            <ScopesPanel />
+          </Tile>
         {{else}}
           <Tile
             class="effects-tile"
@@ -140,6 +191,7 @@ export class Synth extends Component {
             @size={{24}}
             @minWidth="280px"
             @minHeight="180px"
+            {{this.rememberEffects}}
           >
             <EffectsPanel />
           </Tile>
@@ -186,7 +238,8 @@ export class Synth extends Component {
         overflow: hidden;
       }
 
-      .tiles .effects-tile :global(.nvp__window__body) {
+      .tiles .effects-tile :global(.nvp__window__body),
+      .tiles .scopes-tile :global(.nvp__window__body) {
         padding: 0 0.5rem 0.5rem;
         scrollbar-width: thin;
       }

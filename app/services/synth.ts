@@ -12,6 +12,7 @@ import {
 import { soundId } from "#serum/compile.ts";
 import { type FileReference, isDefaultTable } from "#serum/document.ts";
 import processorUrl from "#synth/processor.ts?worker&url";
+import { Trace } from "#synth/trace.ts";
 
 import type FilesService from "./files.ts";
 import type { EngineStatus, Patch, ToEngine } from "#synth/patch.ts";
@@ -26,6 +27,7 @@ const idle: EngineStatus = {
   peak: 0,
   arpPosition: -1,
   clipPositions: new Float32Array(12).fill(-1),
+  taps: {},
 };
 
 /** The audio engine, which runs on its own thread, and the sound files that it uses */
@@ -43,6 +45,9 @@ export default class SynthService extends Service {
   /** The sounds of the current preset, by id */
   @tracked sounds: ReadonlyMap<string, LoadedSound> = new Map();
   @tracked missing: readonly FileReference[] = [];
+
+  /** What the scopes show. It changes with each `status`. */
+  readonly traces = new Map<string, Trace>();
 
   #context: AudioContext | undefined;
   #node: AudioWorkletNode | undefined;
@@ -79,7 +84,9 @@ export default class SynthService extends Service {
     });
 
     node.port.onmessage = ({ data }: MessageEvent<EngineStatus>) => {
-      if (!this.isDestroying) this.status = data;
+      if (this.isDestroying) return;
+      for (const [name, sound] of Object.entries(data.taps)) this.traces.get(name)?.push(sound);
+      this.status = data;
     };
 
     node.onprocessorerror = () => {
@@ -112,6 +119,10 @@ export default class SynthService extends Service {
     const { baseLatency = 0, outputLatency = 0 } = this.#context ?? {};
 
     return Math.round((baseLatency + outputLatency) * 1000);
+  }
+
+  get sampleRate() {
+    return this.#context?.sampleRate ?? 48000;
   }
 
   send(message: ToEngine) {
@@ -191,6 +202,15 @@ export default class SynthService extends Service {
     this.resume();
     this.send({ type: "clip", id });
   };
+
+  /** Lets the scopes hear these places in the engine, by their names in `TAPS` */
+  listenTo(names: string[]) {
+    for (const name of this.traces.keys()) if (!names.includes(name)) this.traces.delete(name);
+
+    for (const name of names) if (!this.traces.has(name)) this.traces.set(name, new Trace());
+
+    this.send({ type: "taps", names });
+  }
 
   setBend = (value: number) => {
     this.bend = value;

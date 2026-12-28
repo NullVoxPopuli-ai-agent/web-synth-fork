@@ -507,6 +507,34 @@ module("Application | synth", function (hooks) {
     }
   });
 
+  test("scopes show the places that are chosen, and close again", async function (assert) {
+    const place = (label: string) =>
+      findAll("[aria-label='Places to show'] button").find((b) => b.textContent.trim() === label)!;
+    const levelOf = (label: string) => find(`[data-test-scope='${label}'] span`)!.textContent;
+
+    await visit("/");
+    assert.dom("[data-test-scope]").doesNotExist();
+
+    await click("[data-test-scopes]");
+    assert.dom("[data-test-scope]").exists({ count: 1 });
+    assert.dom("[data-test-scope=Output]").exists();
+
+    await click(place("Osc A"));
+    await send(0x90, 60, 100);
+    await waitUntil(() => /dB/.test(levelOf("Osc A")) && /dB/.test(levelOf("Output")), {
+      timeout: 5000,
+    });
+    await send(0x80, 60, 0);
+    assert.dom("[data-test-scope]").exists({ count: 2 });
+
+    await click("[aria-label='Close the scopes']");
+    assert.dom("[data-test-scope]").doesNotExist();
+    assert.dom("[aria-label='Effect rack']").exists("the effects are still there");
+
+    await click("[data-test-scopes]");
+    assert.dom("[data-test-scope]").exists({ count: 2 }, "the choice stays");
+  });
+
   test("the file of an oscillator can be changed", async function (assert) {
     await visit("/");
     await choose("[aria-label='Osc A'] input[type=file]", [
