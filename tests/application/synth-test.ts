@@ -118,6 +118,24 @@ module("Application | synth", function (hooks) {
     return readSerumFile(new Uint8Array(await downloads.at(-1)!.arrayBuffer()));
   };
 
+  test("the arpeggios have a folder, with the ones from other folders", async function (assert) {
+    await visit("/");
+    await openList();
+
+    const folder = findAll("[aria-label='Folders'] button").find((button) =>
+      button.textContent.includes("Arps"),
+    )!;
+
+    await click(folder);
+
+    const names = presetNames();
+
+    assert.true(names.includes("Four Clocks"));
+    assert.true(names.includes("Slay Machine"), "it is in Argent metal too");
+    assert.false(names.includes("Hell Engine"));
+    assert.strictEqual(Number(folder.querySelector("span")?.textContent), names.length);
+  });
+
   test("a Serum 2 preset can be uploaded, and the export is the same", async function (assert) {
     const original = presetFile();
 

@@ -35,8 +35,10 @@ export class PresetBrowser extends Component {
   get folders() {
     const counts = new Map<string, number>();
 
-    for (const { folder } of this.library.entries)
+    for (const { folder, alsoIn } of this.library.entries) {
       counts.set(folder, (counts.get(folder) ?? 0) + 1);
+      if (alsoIn !== undefined) counts.set(alsoIn, (counts.get(alsoIn) ?? 0) + 1);
+    }
 
     return [...counts].map(([name, total]) => ({ name, total }));
   }
@@ -44,8 +46,9 @@ export class PresetBrowser extends Component {
   get entries() {
     const words = this.query.toLowerCase().split(/\s+/).filter(Boolean);
 
-    return this.library.entries.filter(({ name, author, folder, tags }) => {
-      if (this.folder !== undefined && folder !== this.folder) return false;
+    return this.library.entries.filter(({ name, author, folder, alsoIn, tags }) => {
+      if (this.folder !== undefined && folder !== this.folder && alsoIn !== this.folder)
+        return false;
 
       const text = [name, author, folder, ...tags].join(" ").toLowerCase();
 

@@ -1,8 +1,16 @@
 import { type CborMap, isMap } from "#serum/cbor.ts";
 import { STEP } from "#serum/clips.ts";
 import { writeCurve } from "#serum/compile.ts";
-import { addEffect, newPreset, readModSlots, writeModSlot, writeValue } from "#serum/document.ts";
+import {
+  addEffect,
+  newPreset,
+  readModSlots,
+  writeModSlot,
+  writeScale,
+  writeValue,
+} from "#serum/document.ts";
 import { effectId, type EffectName, MODULES, type ModuleType, type Specs } from "#synth/params.ts";
+import { SCALES } from "#synth/scales.ts";
 
 import type { SerumFile } from "#serum/container.ts";
 import type { Curve } from "#synth/curve.ts";
@@ -24,6 +32,13 @@ export interface Recipe {
   curves?: Record<number, Curve>;
   /** What the arpeggiator plays instead of one of its shapes */
   pattern?: Step[];
+  /**
+   * What is in the slots of the arpeggiator after the first one: another pattern, or other settings.
+   * They start with the settings of the first slot.
+   */
+  variations?: (Step[] | Values)[];
+  /** All notes go to this scale. The key is 1 for C to 12 for B. */
+  scale?: [name: string, key: number];
 }
 
 /** A note of an arpeggio. Times are in steps. */
@@ -34,26 +49,47 @@ interface Step {
   row: number;
   semitones: number;
   velocity: number;
+  /** How often it plays, from 0 to 1 */
+  chance: number;
+  /** How often it jumps up an octave, from 0 to 1 */
+  jump: number;
 }
 
-/** The jump of a note always happens, which makes it a melody that one key can play */
-const toNote = ({ start, length, row, semitones, velocity }: Step): CborMap => ({
-  attributes: [
-    velocity,
-    1,
-    0,
-    0.5,
-    semitones === 0 ? 0 : 1,
-    // a little further than the semitone, because the player rounds towards 0
-    (semitones + 0.1 * Math.sign(semitones) + 12) / 24,
-    0,
-    0.5,
-  ],
-  channel: 0,
-  length: length * STEP,
-  noteNum: row,
-  timeStamp: start * STEP,
-});
+/** A little further than the number, because the player rounds towards 0 */
+const past = (number: number) => number + 0.1 * Math.sign(number);
+
+/** The jump of a riff always happens, which makes it a melody that one key can play */
+function toNote({ start, length, row, semitones, velocity, chance, jump }: Step): CborMap {
+  // a note only has room for 12 semitones, and the octaves are next to them
+  const octaves = Math.abs(semitones) > 12 ? Math.trunc(semitones / 12) : 0;
+  const rest = semitones - octaves * 12;
+
+  return {
+    attributes: [
+      velocity,
+      chance,
+      octaves === 0 ? jump : 1,
+      (past(octaves || Math.ceil(jump)) + 8) / 16,
+      rest === 0 ? 0 : 1,
+      (past(rest) + 12) / 24,
+      0,
+      0.5,
+    ],
+    channel: 0,
+    length: length * STEP,
+    noteNum: row,
+    timeStamp: start * STEP,
+  };
+}
+
+function toClip(pattern: Step[]): CborMap {
+  const end = Math.max(0, ...pattern.map(({ start, length }) => start + length));
+
+  return {
+    notes: pattern.filter(({ velocity }) => velocity > 0).map(toNote),
+    regionEndBeats: Math.round(end) * STEP,
+  };
+}
 
 const split = (target: string) => {
   const [type = "", id = "0"] = target.split(" ");
@@ -71,6 +107,8 @@ export function make({
   macros = [],
   curves = {},
   pattern,
+  variations = [],
+  scale,
 }: Recipe): SerumFile {
   const file = newPreset(name);
   const { state } = file;
@@ -124,19 +162,34 @@ export function make({
     state[`LFO${id}`] = { ...(isMap(lfo) ? lfo : {}), curveData: writeCurve(curve) };
   }
 
-  if (pattern) {
-    const { start = 0, length = 0 } = pattern.at(-1) ?? {};
+  const writePattern = (slot: number, notes: Step[]) => {
+    const module = state[`ArpClip${slot}`];
 
+    write("ArpClip", slot, { kParamShape: "Pattern" });
+    state[`ArpClip${slot}`] = { ...(isMap(module) ? module : {}), clip: toClip(notes) };
+  };
+
+  if (pattern) {
     write("Arp", 0, { kParamEnabled: true });
-    write("ArpClip", 0, { kParamShape: "Pattern" });
-    state.ArpClip0 = {
-      ...(isMap(state.ArpClip0) ? state.ArpClip0 : {}),
-      clip: {
-        notes: pattern.filter(({ velocity }) => velocity > 0).map(toNote),
-        // whole beats
-        regionEndBeats: Math.ceil((start + length) * STEP - 1e-6),
-      },
-    };
+    writePattern(0, pattern);
+  }
+
+  variations.forEach((variation, index) => {
+    const slot = index + 1;
+
+    write("ArpClip", slot, settings["ArpClip 0"] ?? {});
+    if (Array.isArray(variation)) writePattern(slot, variation);
+    else write("ArpClip", slot, variation);
+  });
+
+  if (scale) {
+    const [scaleName, key] = scale;
+    const notes = SCALES[scaleName];
+
+    if (!notes) throw new Error(`${name}: there is no scale ${scaleName}`);
+
+    writeScale(state, scaleName, notes);
+    write("PitchQuantizer", 0, { kParamKey: String(key) });
   }
 
   file.header.tags = tags;
@@ -187,26 +240,59 @@ export const PUMP: Curve = { xs: [0, 0.15, 0.7, 1], ys: [0, 0.1, 1, 1], bends: [
 /** The rate of an arpeggio: `stepsOf(1 / 16)` is a sixteenth note. A drawn step takes as long. */
 export const stepsOf = (length: number) => (3 * -Math.log2(length)) / 26;
 
+/** The keys or semitones, and then how they are played */
+const WORD = /^(-?\d+(?:\+-?\d+)*)([!?]?)(?:x(\d))?(?:%(\d+))?(\^?)$/;
+
+const VELOCITIES: Record<string, number> = { "!": 0.7, "?": 0.3 };
+
 /**
  * One word per step: a number is a note, "." is a rest and "_" makes the note before it longer.
- * "!" after a number makes it loud, and "?" makes it quiet.
+ * After the number come, in this order:
+ * - "+7": one more note at the same time
+ * - "!" for a loud note, and "?" for a quiet one
+ * - "x3": three quick notes in the time of one
+ * - "%40": it only plays 40% of the time
+ * - "^": half of the time, it jumps up an octave
  */
 function readSteps(text: string, place: (number: number) => Pick<Step, "row" | "semitones">) {
   const found: Step[] = [];
+  let last: Step[] = [];
 
   text
     .trim()
     .split(/\s+/)
     .forEach((word, start) => {
-      const last = found.at(-1);
+      if (word === "_") {
+        for (const step of last) step.length++;
 
-      if (word === "_" && last) last.length++;
-      else {
-        const velocity =
-          word === "." ? 0 : word.endsWith("!") ? 0.7 : word.endsWith("?") ? 0.3 : 0.5;
-
-        found.push({ start, length: 1, velocity, ...place(parseInt(word) || 0) });
+        return;
       }
+
+      const rest = { start, length: 1, velocity: 0, chance: 1, jump: 0, row: 0, semitones: 0 };
+
+      if (word === ".") last = [rest];
+      else {
+        const [, numbers, accent = "", times = "1", chance = "100", jump] = WORD.exec(word) ?? [];
+
+        if (!numbers) throw new Error(`"${word}" is not a step`);
+
+        const length = 1 / Number(times);
+
+        last = Array.from({ length: Number(times) }, (_, i) =>
+          numbers.split("+").map((number) => ({
+            ...rest,
+            ...place(Number(number)),
+            start: start + i * length,
+            length,
+            // the first one of a roll is the loudest
+            velocity: (VELOCITIES[accent] ?? 0.5) * (i === 0 ? 1 : 0.8),
+            chance: Number(chance) / 100,
+            jump: jump ? 0.5 : 0,
+          })),
+        ).flat();
+      }
+
+      found.push(...last);
     });
 
   return found;
@@ -215,5 +301,20 @@ function readSteps(text: string, place: (number: number) => Pick<Step, "row" | "
 /** The numbers are keys of the held chord, from 0 for the lowest */
 export const keys = (text: string) => readSteps(text, (row) => ({ row, semitones: 0 }));
 
-/** The numbers are semitones above the lowest key, up to 12, so that one key plays a riff */
+/** The numbers are semitones above the lowest key, so that one key plays a riff */
 export const riff = (text: string) => readSteps(text, (semitones) => ({ row: 0, semitones }));
+
+/** Each key of the chord repeats at its own pace, until they all meet again after `length` steps */
+export function weave(length: number, ...lines: [every: number, from?: number][]): Step[] {
+  return lines.flatMap(([every, from = 0], row) =>
+    Array.from({ length: Math.ceil((length - from) / every) }, (_, i) => ({
+      start: from + i * every,
+      length: Math.min(every, length - from - i * every),
+      row,
+      semitones: 0,
+      velocity: i === 0 ? 0.7 : 0.5,
+      chance: 1,
+      jump: 0,
+    })),
+  );
+}

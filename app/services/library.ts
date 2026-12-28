@@ -26,6 +26,8 @@ export interface PresetEntry {
   name: string;
   author: string;
   folder: string;
+  /** A second folder that it is shown in */
+  alsoIn?: string;
   tags: string[];
   isStarter: boolean;
   /** It is a file in the user's folder, and not in the storage of the browser */
@@ -125,11 +127,12 @@ export default class LibraryService extends Service {
 
   @cached
   get entries(): PresetEntry[] {
-    const starters = STARTERS.map(({ id, name, folder, tags }) => ({
+    const starters = STARTERS.map(({ id, name, folder, alsoIn, tags }) => ({
       id,
       name,
       author: "",
       folder,
+      alsoIn,
       tags,
       isStarter: true,
     }));
