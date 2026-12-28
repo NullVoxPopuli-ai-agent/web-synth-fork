@@ -135,6 +135,18 @@ export class LfoPanel extends Component {
         border: 1px solid var(--app-line);
         border-radius: 0.3rem;
       }
+
+      @container editor (width < 78rem) {
+        .controls {
+          flex-wrap: wrap;
+          justify-content: space-between;
+        }
+
+        .menus {
+          flex-basis: 100%;
+          justify-content: start;
+        }
+      }
     </style>
   </template>
 }

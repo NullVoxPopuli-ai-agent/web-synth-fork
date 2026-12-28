@@ -22,6 +22,11 @@ html.theme-dark {
   --reason-background-color: #131c33;
   --dialog-background: var(--app-panel);
   --dialog-border-color: var(--app-line);
+  --window-background: var(--app-background);
+  --window-border-color: var(--app-line);
+  --window-title-bar-background: var(--app-panel);
+  --window-active-title-bar-background: var(--app-panel);
+  --window-active-border-color: var(--app-line);
   --ring-color: var(--app-accent-2);
 }
 

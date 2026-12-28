@@ -107,7 +107,8 @@ export class FilterView extends Component<{ Args: { id: number } }> {
 
     <style scoped>
       canvas {
-        display: block;
+        position: absolute;
+        inset: 0;
         width: 100%;
         height: 100%;
       }

@@ -123,6 +123,14 @@ export class EnvelopePanel extends Component {
         display: flex;
         justify-content: space-between;
       }
+
+      @container editor (width < 78rem) {
+        .knobs {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          justify-items: center;
+        }
+      }
     </style>
   </template>
 }

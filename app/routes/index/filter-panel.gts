@@ -38,6 +38,7 @@ export const FilterPanel: TOC<{ Args: { id: number } }> = <template>
     }
 
     .view {
+      position: relative;
       flex: 1;
       min-height: 2.5rem;
       background: #080d1a;
