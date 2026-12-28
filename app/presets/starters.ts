@@ -14,6 +14,7 @@ import { GLITCH_HOP } from "./glitch-hop.ts";
 import { GLITCH_VOCALS } from "./glitch-vocals.ts";
 import { PSYTRANCE } from "./psytrance.ts";
 import { make, type Recipe } from "./recipe.ts";
+import { VOCAL_CHOPS } from "./vocal-chops.ts";
 import { VOCALS } from "./vocals.ts";
 
 import type { SerumFile } from "#serum/container.ts";
@@ -37,6 +38,7 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Bass", BASSES],
   [ARPS, [...CHORD_ARPS, ...RIFF_ARPS]],
   ["Vocals", VOCALS],
+  ["Vocal chops", VOCAL_CHOPS],
   ["Glitch vocals", GLITCH_VOCALS],
   ["Psytrance", PSYTRANCE],
   ["Dreamsynth", [...DREAMSYNTH, ...DREAM_TEXTURES, ...DREAM_ARPS]],
