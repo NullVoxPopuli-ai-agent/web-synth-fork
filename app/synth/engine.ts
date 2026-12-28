@@ -2,10 +2,12 @@ import { Arp, type ArpSettings, type Player } from "./arp.ts";
 import { ClipPlayer, type ClipSettings } from "./clips.ts";
 import { Rack } from "./effects/rack.ts";
 import { syncedRate } from "./lfo.ts";
+import { newPair, type Pair } from "./pair.ts";
 import { effectId, Layout, toKnob } from "./params.ts";
 import { toScale } from "./scales.ts";
 import { swingBeat } from "./sequence.ts";
-import { newPair, type Pair, type Performance, Program, Voice } from "./voice.ts";
+import { TAPS, Taps } from "./taps.ts";
+import { type Performance, Program, Voice } from "./voice.ts";
 import { BLOCK } from "./warp.ts";
 
 import type { EffectContext } from "./effects/effect.ts";
@@ -51,7 +53,8 @@ export class Engine {
   #layoutKey = "";
   #layout: Layout | undefined;
   #voices: Voice[];
-  #racks = [new Rack(), new Rack(), new Rack()];
+  #taps = new Taps();
+  #racks = [new Rack(this.#taps), new Rack(this.#taps), new Rack(this.#taps)];
   #context: EffectContext;
   #performance: Performance;
   #arp: Arp;
@@ -97,6 +100,7 @@ export class Engine {
       main: newPair(),
       buses: [newPair(), newPair()],
       direct: newPair(),
+      taps: this.#taps,
     };
     this.#arp = new Arp({
       press: (note, velocity) => {
@@ -188,6 +192,10 @@ export class Engine {
         this.#performance.bpm = message.bpm;
 
         break;
+      case "taps":
+        this.#taps.choose(message.names);
+
+        break;
       case "stop":
         this.stop();
 
@@ -250,6 +258,7 @@ export class Engine {
           impulseId === undefined ? undefined : this.#performance.sounds.get(impulseId);
 
         return {
+          id,
           name,
           read: (setting: string) => this.#leader.values[settings[setting]!]!,
           extras: {
@@ -611,6 +620,7 @@ export class Engine {
     const seconds = BLOCK / this.sampleRate;
 
     for (const pair of [main, ...buses, direct]) for (const samples of pair) samples.fill(0);
+    this.#taps.clear();
 
     this.#playSequences(program, seconds);
     this.#moveFreeLfos(program, seconds);
@@ -634,6 +644,9 @@ export class Engine {
       outR[i] = Number.isFinite(r) ? limit(r) : 0;
       this.#peak = Math.max(this.#peak, Math.abs(outL[i]!), Math.abs(outR[i]!));
     }
+
+    this.#taps.add(TAPS.output, outL, outR);
+    this.#taps.record();
   }
 
   #playSequences({ ids }: Program, seconds: number) {
@@ -661,6 +674,7 @@ export class Engine {
       const next =
         target === TO_OTHER_BUS && index === 0 ? buses[1] : target === TO_DIRECT ? direct : main;
 
+      this.#taps.add(TAPS.buses[index]!, bus[0], bus[1], volume);
       bus.forEach((samples, channel) => {
         const out = next[channel]!;
 
@@ -700,6 +714,7 @@ export class Engine {
       peak,
       arpPosition: this.#arp.position,
       clipPositions: this.#clips.positions(),
+      taps: this.#taps.take(),
     };
   }
 }

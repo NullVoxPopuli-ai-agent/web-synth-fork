@@ -1,4 +1,5 @@
 import { Filter, newFilterSettings } from "../filter.ts";
+import { TAPS, type Taps } from "../taps.ts";
 import { Bode } from "./bode.ts";
 import { Delay } from "./delay.ts";
 import { Distortion } from "./distortion.ts";
@@ -78,12 +79,15 @@ function create(name: Exclude<EffectName, SplitName>, sampleRate: number): Effec
 }
 
 export interface RackItem {
+  /** The number of the effect, as in its settings */
+  id: number;
   name: EffectName;
   read: Read;
   extras: EffectExtras;
 }
 
 interface Slot extends RackItem {
+  tap: string;
   effect?: Effect;
   splits: Crossover[];
   /** Left and right, for each part of a split */
@@ -98,23 +102,30 @@ interface Slot extends RackItem {
  */
 export class Rack {
   #slots: Slot[] = [];
+  #taps: Taps;
+
+  constructor(taps: Taps) {
+    this.#taps = taps;
+  }
 
   update(items: RackItem[], sampleRate: number) {
     const old = this.#slots;
 
     this.#slots = items.map((item, index) => {
       const before = old[index];
+      const tap = TAPS.effect(item.id);
 
       // an effect keeps its echoes when only its settings change
-      if (before?.name === item.name) return { ...before, ...item };
+      if (before?.name === item.name) return { ...before, ...item, tap };
 
       const { name } = item;
 
       if (!isSplit(name))
-        return { ...item, effect: create(name, sampleRate), splits: [], parts: [] };
+        return { ...item, tap, effect: create(name, sampleRate), splits: [], parts: [] };
 
       return {
         ...item,
+        tap,
         splits: Array.from({ length: 4 }, () => new Crossover()),
         parts: Array.from({ length: name === "FXSplit3" ? 3 : 2 }, () => [
           new Float32Array(MAX_BLOCK),
@@ -151,10 +162,16 @@ export class Rack {
 
       if (!slot.effect) {
         index = this.#split(slot, index, to, left, right, size, context);
+        this.#taps.add(slot.tap, left, right);
         continue;
       }
 
-      if (slot.read("kParamEnable") < 0.5) continue;
+      if (slot.read("kParamEnable") < 0.5) {
+        // the sound goes past it
+        this.#taps.add(slot.tap, left, right);
+        continue;
+      }
+
       slot.effect.process(left, right, size, slot.read, context, slot.extras);
 
       const gain = levelGain(slot.read("kParamLevelOut"));
@@ -165,6 +182,8 @@ export class Rack {
           right[i]! *= gain;
         }
       }
+
+      this.#taps.add(slot.tap, left, right);
     }
   }
 

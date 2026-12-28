@@ -8,6 +8,7 @@ A wavetable synthesizer for the browser that opens Serum 2 presets, and exports 
 - LFOs that draw a curve or follow a path over a square, with points that can be modulated
 - 16 effects in a main rack and two buses
 - An arpeggiator and clips with 12 slots each, drawn patterns, swing, and a scale that notes snap to
+- Scopes that show the wave after each oscillator, filter, effect and bus, and at the output
 - MIDI input with bend, mod wheel, aftertouch and sustain pedal, and MPE
 - `.SerumPreset` import and export
 - Three things that Serum does not have: see [Extras](#extras)
@@ -57,6 +58,17 @@ the app says which one it is. You can still save the preset, or share it.
 - **Share**: a link has the whole sound in it, behind the `#`, which browsers do not send to a server.
   Wavetables and samples from your folder are not in it, only their names.
 
+### Scopes
+
+**Scopes** in the top bar opens a tile that draws the sound. Pick any places in it: an oscillator, the
+sub, the noise, a filter, an effect, a bus or the output. Each one shows what comes out of it, with its
+level, for all notes together. The left channel is cyan, and the right one is pink where it is different.
+
+- An oscillator shows its sound after its level, its pan and envelope 1. One with its level at 0 that
+  only modulates another one is silent here.
+- An effect that is off shows the sound that goes past it.
+- While a preset morphs, the output has both presets, and all other places only the first.
+
 ### MPE
 
 The app notices an MPE controller by itself, when it announces MPE or when two notes at a time come in
@@ -84,6 +96,8 @@ pnpm build
 - `app/synth/processor.ts` runs the engine in an `AudioWorklet`.
 - `cross.ts` and `morph.ts` in `app/synth` are the engine of the Extras. In a preset, their settings
   start with `ws`, and `forSerum` in `app/serum/document.ts` takes them out of an export.
+- `taps.ts` in `app/synth` copies the sound at the places that a scope shows, and `trace.ts` finds where to
+  start drawing, so that the wave of a steady note stands still.
 - `app/files` reads WAV and SFZ files, and opens folders on the disk, and stores the rest in IndexedDB.
 - `app/presets` has the built-in presets, with a file or two for each folder in the preset list. They are our
   own sounds, and use only what Serum has, so that they can be exported.
