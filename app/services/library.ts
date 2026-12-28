@@ -48,7 +48,6 @@ export interface AddResult {
 /** The start of the id of a preset in the user's folder */
 const DISK = "disk:";
 const OPEN_KEY = "web-synth:open";
-const STARTER_FOLDER = "Built in";
 const PRESET_FILE = /\.serumpreset$/i;
 /** How many files are read at the same time */
 const AT_ONCE = 24;
@@ -126,11 +125,11 @@ export default class LibraryService extends Service {
 
   @cached
   get entries(): PresetEntry[] {
-    const starters = STARTERS.map(({ id, name, tags }) => ({
+    const starters = STARTERS.map(({ id, name, folder, tags }) => ({
       id,
       name,
       author: "",
-      folder: STARTER_FOLDER,
+      folder,
       tags,
       isStarter: true,
     }));

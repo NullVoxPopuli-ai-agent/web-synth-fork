@@ -67,6 +67,15 @@ module("Unit | Serum files", function () {
     }
   });
 
+  test("each built-in preset has its own name, and can be exported to Serum", function (assert) {
+    assert.strictEqual(new Set(STARTERS.map(({ name }) => name)).size, STARTERS.length);
+
+    for (const starter of STARTERS) {
+      // `forSerum` changes the state that it gets
+      assert.deepEqual(forSerum(starter.make().state), starter.make().state, starter.name);
+    }
+  });
+
   test("a default value is left out, like Serum does", function (assert) {
     const { state } = newPreset();
 
