@@ -1,4 +1,3 @@
-import { fft } from "#synth/fft.ts";
 import { FRAME_SIZE } from "#synth/wavetable.ts";
 
 import { loudest, type Random, randomFrom, RATE, ring, type Sound } from "./foley-render.ts";
@@ -18,7 +17,7 @@ import {
   VIOLINS,
   ZITHER,
 } from "./string-spectra.ts";
-import { newWaves, type Wave, WAVES } from "./waves.ts";
+import { newWaves, paint, type Wave, waveOf, WAVES } from "./waves.ts";
 
 const wave = newWaves();
 
@@ -106,24 +105,6 @@ export function overtonesOf(notes: Measured[], part: number, key: number, body: 
     return level < -74 && i > 0 ? 0 : 10 ** (level / 20);
   });
 }
-
-/** Turns the levels of the overtones into one wave */
-function paint(out: Sound, levels: number[], phases: number[]) {
-  const re = new Float64Array(FRAME_SIZE);
-  const im = new Float64Array(FRAME_SIZE);
-
-  levels.forEach((level, i) => {
-    const phase = phases[i] ?? 0;
-
-    re[i + 1] = level * FRAME_SIZE * Math.sin(phase);
-    im[i + 1] = -level * FRAME_SIZE * Math.cos(phase);
-  });
-  fft(FRAME_SIZE).inverse(re, im);
-  out.set(re);
-}
-
-const waveOf = (sound: Sound, frame: number) =>
-  sound.subarray(frame * FRAME_SIZE, (frame + 1) * FRAME_SIZE);
 
 /** The waves of the keys 36 to 96 */
 const LOWEST = 12;

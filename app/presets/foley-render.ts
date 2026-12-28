@@ -144,7 +144,7 @@ export function chatter(
 }
 
 /** A filter that rings at one pitch, and that can move */
-class Resonator {
+export class Resonator {
   #a = 0;
   #b = 0;
   #gain = 0;
@@ -174,7 +174,7 @@ class Resonator {
 }
 
 /** Reads points of [time from 0 to 1, height] with straight lines between them */
-function lineAt(points: [number, number][], time: number) {
+export function lineAt(points: [number, number][], time: number) {
   const next = points.findIndex(([at]) => at > time);
 
   if (next === -1) return points.at(-1)?.[1] ?? 0;

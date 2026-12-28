@@ -287,3 +287,44 @@ export const HELD_OO = held("Held Oo", TWO, 0.33);
 export const HELD_OH = held("Held Oh", GO_GO_GO, 0.84);
 export const HELD_EH = held("Held Eh", AH_YEAH, 0.72, 1.18);
 export const HELD_EE = held("Held Ee", THREE, 0.26);
+
+// hyperpop: tiny heads, high notes, and no time to breathe
+
+const tiny = (pitch: Chop["pitch"], head = 1.32): Partial<Chop> => ({ pitch, head });
+
+export const BUBBLEGUM_HOOK = phrase(
+  "Bubblegum Hook",
+  17,
+  on(0, REA, tiny(12)),
+  on(1.5, DY, tiny(16)),
+  on(3, GO, { ...tiny(19), lasts: STEP * 1.8 }),
+  ...stutter(SHORT_GO, 5, 3, 1, (i) => tiny([16, 14, 12][i] ?? 12)),
+  on(8, YOU, { ...tiny(12), lasts: STEP * 1.4 }),
+  on(9.5, WIN, { ...tiny(19), lasts: STEP * 1.4 }),
+  ...stutter(WIN, 11, 4, 0.25, (i) => tiny(21 + i)),
+  on(12, WIN, { ...tiny([24, 19]), lasts: STEP * 3.4, vibrato: 0.5 }),
+);
+
+export const SUGAR_RUSH = phrase(
+  "Sugar Rush",
+  17,
+  ...[0, 4, 7, 12].flatMap((pitch, i) => [
+    on(i * 2, LEV, { ...tiny(12 + pitch), lasts: STEP * 0.9 }),
+    on(i * 2 + 1, LEVEL_END, { ...tiny(12 + pitch, 1.4), lasts: STEP * 0.8 }),
+  ]),
+  ...stutter(YEAH, 8, 8, 0.5, (i) => tiny([24, 19, 16, 19, 24, 19, 28, 24][i] ?? 24)),
+  on(12, YEAH, { ...tiny([24, 12], 1.45), lasts: STEP * 3.6 }),
+);
+
+export const CUTIE_CRASH = phrase(
+  "Cutie Crash",
+  17,
+  on(0, { word: HEY, from: 0.02, to: 0.28 }, tiny(12)),
+  on(2, { word: HEY, from: 0.02, to: 0.28 }, tiny(12)),
+  ...stutter({ word: HEY, from: 0.02, to: 0.2 }, 3, 6, 1 / 3, (i) => tiny(12 + 2 * i)),
+  on(5, UP, tiny(24)),
+  on(6, backwards(YEAH), { ...tiny(12), lasts: STEP * 1.9 }),
+  on(8, YEAH, { ...tiny([19, 21]), lasts: STEP * 1.9 }),
+  ...stutter(TIE, 10, 8, 0.25, (i) => tiny(12 + i, 1.2 + i * 0.05)),
+  on(12, GO, { ...tiny([24, -12]), lasts: STEP * 3.8 }),
+);
