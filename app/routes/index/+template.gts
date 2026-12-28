@@ -1,3 +1,7 @@
+import { Cables } from "./cables.gts";
 import { Synth } from "./synth.gts";
 
-<template><Synth /></template>
+<template>
+  <Synth />
+  <Cables />
+</template>
