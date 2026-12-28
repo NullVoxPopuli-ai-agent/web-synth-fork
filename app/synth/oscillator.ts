@@ -75,6 +75,8 @@ export class Oscillator {
   #sampleRate: number;
   #phase = new Float64Array(MAX_UNISON);
   #last = new Float64Array(MAX_UNISON);
+  /** Where in the table each voice was at the end of the last block, or below 0 at the start */
+  #position = new Float64Array(MAX_UNISON).fill(-1);
   #heads = Array.from({ length: MAX_UNISON }, () => new Playhead());
   #scan = new Playhead();
   #finder = new StartFinder();
@@ -92,6 +94,7 @@ export class Oscillator {
     for (let i = 0; i < MAX_UNISON; i++) {
       this.#phase[i] = (phase + Math.random() * random) % 1;
       this.#last[i] = 0;
+      this.#position[i] = -1;
     }
 
     for (const filter of this.#filters) filter.reset();
@@ -210,16 +213,20 @@ export class Oscillator {
       settings.frame + settings.unisonFrame * settings.unison.spread[voice]!,
     );
 
+    const before = this.#position[voice]!;
+
+    this.#position[voice] = position;
+
     if (feedback > 0) {
       this.#readWithFeedback(table, position, settings.hasSteps, step * steepness, feedback, voice);
     } else {
-      readTableBlock(table, position, settings.hasSteps, step * steepness, mono);
+      readTableBlock(table, position, settings.hasSteps, step * steepness, mono, before);
     }
 
     if (evenOdd > 0) {
       // half a wave later, the odd harmonics are upside down and the even ones are not
       for (let i = 0; i < BLOCK; i++) phases[i] = (phases[i]! + 0.5) % 1;
-      readTableBlock(table, position, settings.hasSteps, step * steepness, antiphase);
+      readTableBlock(table, position, settings.hasSteps, step * steepness, antiphase, before);
 
       for (let i = 0; i < BLOCK; i++) {
         mono[i] = mono[i]! + ((mono[i]! + antiphase[i]!) / 2 - mono[i]!) * evenOdd;
@@ -610,8 +617,31 @@ function readTableBlock(
   hasSteps: boolean,
   step: number,
   out: Float32Array,
+  before: number,
 ) {
-  const found = locate(table, position, hasSteps, step);
+  const moved = (position - before) * (table.frames - 1);
 
-  for (let i = 0; i < BLOCK; i++) out[i] = readAt(table.data, found, phases[i]!);
+  // a jump is a jump, but a slow move has to be smooth, or each block starts with a tiny click
+  if (before < 0 || hasSteps || moved === 0 || Math.abs(moved) > 1) {
+    const found = locate(table, position, hasSteps, step);
+
+    for (let i = 0; i < BLOCK; i++) out[i] = readAt(table.data, found, phases[i]!);
+
+    return;
+  }
+
+  let found = locate(table, before, hasSteps, step);
+  let left = BLOCK;
+
+  for (let i = 0; i < BLOCK; i++) {
+    const mix = found.mix + moved / BLOCK;
+
+    left--;
+    // into the next or the previous wave
+    if (mix > 1 || mix < 0) {
+      found = locate(table, position - (moved * left) / BLOCK / (table.frames - 1), false, step);
+    } else found.mix = mix;
+
+    out[i] = readAt(table.data, found, phases[i]!);
+  }
 }
