@@ -9,9 +9,12 @@ import { BELLS } from "./bells.ts";
 import { DREAM_ARPS } from "./dream-arps.ts";
 import { DREAM_TEXTURES } from "./dream-textures.ts";
 import { DREAMSYNTH } from "./dreamsynth.ts";
+import { FOLEY } from "./foley.ts";
 import { GLITCH_HOP } from "./glitch-hop.ts";
+import { GLITCH_VOCALS } from "./glitch-vocals.ts";
 import { PSYTRANCE } from "./psytrance.ts";
 import { make, type Recipe } from "./recipe.ts";
+import { VOCALS } from "./vocals.ts";
 
 import type { SerumFile } from "#serum/container.ts";
 
@@ -33,9 +36,12 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Glitch-hop", GLITCH_HOP],
   ["Bass", BASSES],
   [ARPS, [...CHORD_ARPS, ...RIFF_ARPS]],
+  ["Vocals", VOCALS],
+  ["Glitch vocals", GLITCH_VOCALS],
   ["Psytrance", PSYTRANCE],
   ["Dreamsynth", [...DREAMSYNTH, ...DREAM_TEXTURES, ...DREAM_ARPS]],
   ["Argent metal", [...ARGENT_METAL, ...ARGENT_TEXTURES, ...ARGENT_ARPS]],
+  ["Foley", FOLEY],
 ];
 
 const isArp = ({ pattern, settings }: Recipe) =>
