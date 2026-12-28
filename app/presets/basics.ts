@@ -1,6 +1,6 @@
 import { SOURCES } from "#synth/patch.ts";
 
-import { type Recipe, SAW, SINE, SQUARE, TO_FILTER } from "./recipe.ts";
+import { HOLLOW, type Recipe, SAW, SINE, SQUARE, TO_FILTER } from "./recipe.ts";
 
 const { env, lfo, macro, modWheel, velocity } = SOURCES;
 
@@ -183,5 +183,225 @@ export const BASICS: Recipe[] = [
     },
     effects: [["FXReverb", { kParamWet: 35, kParamSize: 80 }]],
     modulations: [[lfo, "VoiceFilter 0", "kParamFreq", 50]],
+  },
+
+  {
+    name: "Velvet Keys",
+    tags: ["Keys", "Electric piano"],
+    settings: {
+      Global: { kParamMasterVolume: 0.72 },
+      "Oscillator 0": { kParamVolume: 0.75 },
+      "WTOsc 0": {
+        kParamTablePos: SINE,
+        kParamRandomPhase: 0,
+        kParamWarpMenu: "kPD_OSC",
+        kParamWarp: 0.06,
+      },
+      "Oscillator 1": { kParamEnable: true, kParamVolume: 0 },
+      "WTOsc 1": { kParamTablePos: SINE, kParamRandomPhase: 0 },
+      // the tine: high, short, and louder when you play harder
+      "Oscillator 2": { kParamEnable: true, kParamVolume: 0, kParamCoarsePit: 45.7 },
+      "WTOsc 2": { kParamTablePos: SINE, kParamRandomPhase: 0 },
+      "Env 0": { kParamAttack: 0.002, kParamDecay: 3.5, kParamSustain: 0.15, kParamRelease: 0.3 },
+      "Env 1": { kParamDecay: 0.7, kParamSustain: 0.1, kParamRelease: 0.3 },
+      "Env 2": { kParamDecay: 0.09, kParamSustain: 0, kParamRelease: 0.08 },
+      "LFO 0": { kParamBeatSync: false, kParamRate: 4.6, kParamMode: "Free" },
+    },
+    effects: [
+      ["FXDistortion", { kParamMode: "kTube", kParamDrive: 14, kParamWet: 50 }],
+      ["FXChorus", { kParamWet: 32, kParamRate: 0.6 }],
+      ["FXPhaser", { kParamWet: 15, kParamRate: 0.2 }],
+      ["FXReverb", { kParamWet: 16, kParamSize: 35 }],
+    ],
+    modulations: [
+      [env + 1, "WTOsc 0", "kParamWarp", 14],
+      [velocity, "WTOsc 0", "kParamWarp", 18, env + 1],
+      [env + 2, "Oscillator 2", "kParamVolume", 45, velocity],
+      [lfo, "Oscillator 0", "kParamPan", 28],
+      [macro, "WTOsc 0", "kParamWarp", 25],
+      [macro + 1, "FXPhaser 2", "kParamWet", 50],
+    ],
+    macros: ["Bark", "Swirl"],
+  },
+  {
+    name: "Rotary Organ",
+    tags: ["Keys", "Organ"],
+    settings: {
+      Global: { kParamMasterVolume: 0.57 },
+      // the drawbars: the note, its octave, and the fifth above that
+      "Oscillator 0": { kParamVolume: 0.7 },
+      "WTOsc 0": {
+        kParamTablePos: SINE,
+        kParamRandomPhase: 100,
+        kParamWarpMenu: "kDistTube",
+        kParamWarp: 0.1,
+      },
+      "Oscillator 1": { kParamEnable: true, kParamVolume: 0.5, kParamOctave: 1 },
+      "WTOsc 1": { kParamTablePos: HOLLOW },
+      "Oscillator 2": { kParamEnable: true, kParamVolume: 0.35, kParamOctave: 2, kParamPitch: 7 },
+      "WTOsc 2": { kParamTablePos: SINE },
+      "Oscillator 4": { kParamEnable: true, kParamVolume: 0.45, kParamOctave: -1 },
+      // the click of the key
+      "Oscillator 3": { kParamEnable: true, kParamVolume: 0 },
+      "NoiseOsc 3": { kParamNoiseType: "Pink" },
+      "Env 0": { kParamAttack: 0.003, kParamRelease: 0.05 },
+      "Env 1": { kParamDecay: 0.015, kParamSustain: 0 },
+      "LFO 0": { kParamBeatSync: false, kParamRate: 0.9, kParamMode: "Free" },
+    },
+    effects: [
+      ["FXDistortion", { kParamMode: "kOverdrive", kParamDrive: 18, kParamWet: 45 }],
+      ["FXChorus", { kParamBeatSync: false, kParamRate: 0.9, kParamDepth: 6, kParamWet: 45 }],
+      ["FXReverb", { kParamWet: 18, kParamSize: 45 }],
+    ],
+    modulations: [
+      [env + 1, "Oscillator 3", "kParamVolume", 40],
+      [lfo, "Oscillator 1", "kParamPan", 45],
+      [lfo, "Oscillator 2", "kParamPan", -45],
+      [lfo, "Oscillator 1", "kParamVolume", 12],
+      // the rotor speeds up
+      [modWheel, "LFO 0", "kParamRate", 24],
+      [modWheel, "FXChorus 1", "kParamRate", 25],
+      [macro, "FXDistortion 0", "kParamDrive", 55],
+    ],
+    macros: ["Growl"],
+  },
+  {
+    name: "Brass Section",
+    tags: ["Brass", "Chords"],
+    settings: {
+      Global: { kParamMasterVolume: 0.66 },
+      "Oscillator 0": { kParamUnison: 4, kParamDetune: 0.09, kParamVolume: 0.65 },
+      "WTOsc 0": { kParamTablePos: SAW },
+      "Oscillator 1": {
+        kParamEnable: true,
+        kParamUnison: 3,
+        kParamDetune: 0.07,
+        kParamOctave: -1,
+        kParamVolume: 0.5,
+      },
+      "WTOsc 1": { kParamTablePos: SAW, kParamWarpMenu: "kASYMPos", kParamWarp: 0.12 },
+      "RoutingSlot 1": { kParamRoutingDest: TO_FILTER },
+      "VoiceFilter 0": {
+        kParamEnable: true,
+        kParamType: "MgL18",
+        kParamFreq: 0.4,
+        kParamReso: 12,
+        kParamDrive: 25,
+        kParamKeyTrack: true,
+      },
+      "Env 0": { kParamAttack: 0.03, kParamRelease: 0.18 },
+      // each player is a little late, and starts a little low
+      "Env 1": { kParamAttack: 0.07, kParamDecay: 0.8, kParamSustain: 0.6, kParamRelease: 0.2 },
+      "Env 2": { kParamDecay: 0.09, kParamSustain: 0 },
+      "LFO 0": { kParamBeatSync: false, kParamRate: 5.3, kParamRise: 1 },
+    },
+    effects: [
+      ["FXHyperD", { kParamWet: 15, kParamDimEWet: 25 }],
+      ["FXReverb", { kParamType: "kHall", kParamWet: 22, kParamSize: 50 }],
+    ],
+    modulations: [
+      [env + 1, "VoiceFilter 0", "kParamFreq", 26],
+      [velocity, "VoiceFilter 0", "kParamFreq", 14, env + 1],
+      [env + 2, "Oscillator 0", "kParamFine", -22],
+      [SOURCES.random1, "Env 1", "kParamAttack", 7],
+      [lfo, "Oscillator 0", "kParamFine", 6],
+      [modWheel, "VoiceFilter 0", "kParamFreq", 20],
+    ],
+  },
+  {
+    name: "Living Strings",
+    tags: ["Strings", "Evolving"],
+    settings: {
+      Global: { kParamMasterVolume: 0.87 },
+      "Oscillator 0": { kParamUnison: 7, kParamDetune: 0.12, kParamVolume: 0.6 },
+      // each player has a slightly different violin
+      "WTOsc 0": { kParamTablePos: SAW, kParamUnisonWTPos: 12 },
+      "Oscillator 1": {
+        kParamEnable: true,
+        kParamUnison: 5,
+        kParamDetune: 0.1,
+        kParamOctave: 1,
+        kParamVolume: 0.3,
+      },
+      "WTOsc 1": { kParamTablePos: SAW, kParamWarpMenu: "kBendPos", kParamWarp: 0.1 },
+      "RoutingSlot 1": { kParamRoutingDest: TO_FILTER },
+      "Oscillator 3": { kParamEnable: true, kParamVolume: 0.05 },
+      "NoiseOsc 3": { kParamNoiseType: "Pink" },
+      "RoutingSlot 3": { kParamRoutingDest: TO_FILTER, kParamFilterBalance: 100 },
+      "VoiceFilter 0": { kParamEnable: true, kParamType: "MgL12", kParamFreq: 0.62, kParamReso: 8 },
+      // the wooden body
+      "VoiceFilter 1": { kParamEnable: true, kParamType: "B12", kParamFreq: 0.58, kParamReso: 25 },
+      "RoutingSlot 5": { kParamFXBus1Level: 35 },
+      "Env 0": { kParamAttack: 0.28, kParamSustain: 0.9, kParamRelease: 0.8 },
+      "LFO 0": { kParamBeatSync: false, kParamRate: 5, kParamRise: 1.4 },
+      "LFO 1": { kParamType: "Lorenz", kParamBeatSync: false, kParamRate: 0.5, kParamMode: "Free" },
+    },
+    effects: [["FXReverb", { kParamType: "kHall", kParamWet: 28, kParamSize: 65 }]],
+    // the far end of the hall
+    bus: [
+      ["FXChorus", { kParamWet: 60 }],
+      ["FXReverb", { kParamType: "kSpace", kParamWet: 100, kParamSize: 85 }],
+    ],
+    modulations: [
+      [lfo, "Oscillator 0", "kParamFine", 7],
+      [lfo, "Oscillator 1", "kParamFine", 9],
+      [lfo + 1, "VoiceFilter 0", "kParamFreq", 12],
+      [lfo + 1, "Oscillator 3", "kParamVolume", 8],
+      [velocity, "VoiceFilter 0", "kParamFreq", 10],
+      [modWheel, "VoiceFilter 0", "kParamFreq", 20],
+      [macro, "RoutingSlot 5", "kParamFXBus1Level", 60],
+    ],
+    macros: ["Distance"],
+  },
+  {
+    name: "Breathing Pad",
+    tags: ["Pad", "Evolving"],
+    settings: {
+      Global: { kParamMasterVolume: 0.58 },
+      "Oscillator 0": { kParamUnison: 6, kParamDetune: 0.13, kParamVolume: 0.6 },
+      // the voices are spread over the waves, and drift through them together
+      "WTOsc 0": {
+        kParamTablePos: 90,
+        kParamUnisonWTPos: 45,
+        kParamWarpMenu: "kASYMPosNeg",
+        kParamWarp: 0.45,
+      },
+      "Oscillator 1": { kParamEnable: true, kParamUnison: 4, kParamOctave: -1, kParamVolume: 0.45 },
+      "WTOsc 1": { kParamTablePos: HOLLOW, kParamWarpMenu: "kPD_OSC", kParamWarp: 0.03 },
+      "RoutingSlot 1": { kParamRoutingDest: TO_FILTER },
+      "Oscillator 3": { kParamEnable: true, kParamVolume: 0 },
+      "NoiseOsc 3": { kParamNoiseType: "Pink" },
+      "RoutingSlot 3": { kParamRoutingDest: TO_FILTER },
+      "VoiceFilter 0": {
+        kParamEnable: true,
+        kParamType: "LPH12",
+        kParamFreq: 0.5,
+        kParamReso: 18,
+        kParamVar: 15,
+      },
+      "Env 0": { kParamAttack: 0.9, kParamRelease: 2 },
+      "LFO 0": { kParamBeatSync: false, kParamRate: 0.14, kParamMode: "Free" },
+      "LFO 1": {
+        kParamType: "Rossler",
+        kParamBeatSync: false,
+        kParamRate: 0.4,
+        kParamMode: "Free",
+      },
+    },
+    curves: { 0: { xs: [0, 0.4, 0.55, 1], ys: [0, 1, 0.9, 0], bends: [0.4, 0.5, 0.6] } },
+    effects: [
+      ["FXChorus", { kParamWet: 35 }],
+      ["FXReverb", { kParamType: "kHall", kParamWet: 40, kParamSize: 80 }],
+    ],
+    modulations: [
+      [lfo, "VoiceFilter 0", "kParamFreq", 20],
+      [lfo, "Oscillator 3", "kParamVolume", 28],
+      [lfo + 1, "WTOsc 0", "kParamTablePos", 45],
+      [lfo + 1, "WTOsc 0", "kParamWarp", 30],
+      [lfo + 1, "WTOsc 1", "kParamWarp", 14],
+      [macro, "VoiceFilter 0", "kParamFreq", 35],
+      [macro + 1, "LFO 1", "kParamRate", 25],
+    ],
+    macros: ["Bright", "Restless"],
   },
 ];

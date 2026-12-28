@@ -14,6 +14,7 @@ import {
   newPreset,
   oscillatorFile,
   readModSlots,
+  readScale,
   readValue,
   removeEffect,
   setOscillatorFile,
@@ -22,6 +23,7 @@ import {
 } from "#serum/document.ts";
 import { md5 } from "#serum/md5.ts";
 import { SOURCES } from "#synth/patch.ts";
+import { SCALES } from "#synth/scales.ts";
 
 module("Unit | Serum files", function () {
   test("md5", function (assert) {
@@ -97,7 +99,58 @@ module("Unit | Serum files", function () {
         [1.5, 0.25, 7],
       ],
     );
-    assert.strictEqual(end, 2);
+    assert.strictEqual(end, 1.75, "a pattern can have any number of steps");
+  });
+
+  test("a step can have a chord, a roll, a chance and a jump", function (assert) {
+    const { state } = make({
+      name: "Steps",
+      tags: [],
+      settings: { "ArpClip 0": { kParamGate: 50 } },
+      pattern: riff("0+31! 7x2%40 -14^ 3^"),
+      variations: [riff("1"), { kParamShape: "Down" }],
+      scale: ["Minor", 10],
+    });
+
+    assert.deepEqual(
+      readClip(state.ArpClip0).notes.map((note) => [
+        note.start,
+        note.length,
+        note.octaveChance * note.octaves * 12 + note.semitoneChance * note.semitones,
+        note.chance,
+        note.octaveChance,
+      ]),
+      [
+        [0, 0.25, 0, 1, 0],
+        [0, 0.25, 31, 1, 1],
+        [0.25, 0.125, 7, 0.4, 0],
+        [0.375, 0.125, 7, 0.4, 0],
+        [0.5, 0.25, -14, 1, 1],
+        [0.75, 0.25, 9, 1, 0.5],
+      ],
+    );
+    assert.deepEqual((state.ArpClip1 as CborMap).plainParams, {
+      kParamGate: 50,
+      kParamShape: "Pattern",
+    });
+    assert.deepEqual((state.ArpClip2 as CborMap).plainParams, {
+      kParamGate: 50,
+      kParamShape: "Down",
+    });
+    assert.deepEqual(readScale(state), SCALES.Minor);
+    assert.throws(() => riff("0 oops"), /"oops" is not a step/);
+  });
+
+  test("the other arpeggios are in the list of arpeggios too", function (assert) {
+    const folders = (name: string) => {
+      const { folder, alsoIn } = STARTERS.find((starter) => starter.name === name)!;
+
+      return [folder, alsoIn];
+    };
+
+    assert.deepEqual(folders("Four Clocks"), ["Arps", undefined]);
+    assert.deepEqual(folders("Slay Machine"), ["Argent metal", "Arps"]);
+    assert.deepEqual(folders("Hell Engine"), ["Argent metal", undefined]);
   });
 
   test("a default value is left out, like Serum does", function (assert) {
