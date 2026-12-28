@@ -19,7 +19,7 @@ export default [
     files: [
       "app/synth/**/*.ts",
       "app/serum/md5.ts",
-      "app/presets/{foley-render,foley-waves}.ts",
+      "app/presets/{foley-render,foley-waves,string-waves,voice-render,voice-waves,waves}.ts",
       "app/routes/index/{envelope-panel,filter-view,lfo-editor,path-editor,scope-view,sound-view}.gts",
       "tests/**/*.ts",
     ],
