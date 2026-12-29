@@ -400,7 +400,8 @@ export class Voice {
       for (const raw of Object.values(this.#raw)) raw.fill(0);
     }
 
-    this.#modulate(program, performance);
+    // the first block moves the LFOs on, so that they stay in step with the oscillators
+    this.#modulate(program, performance, 0);
     this.#sortOscillators(program);
 
     for (let i = 0; i < OSCILLATORS; i++) this.#startOscillator(program, performance, i);
@@ -600,7 +601,7 @@ export class Voice {
   }
 
   /** Moves the envelopes and LFOs on, and works out all settings that something modulates */
-  #modulate(program: Program, performance: Performance) {
+  #modulate(program: Program, performance: Performance, lfoSeconds = BLOCK / this.#sampleRate) {
     const { ids, patch, targets, slots, layout } = program;
     const { values } = this;
     const sources = this.#sources;
@@ -644,7 +645,7 @@ export class Voice {
       lfoSettings.direction = values[id.kParamDirection!]!;
       lfoSettings.shape = patch.lfos[i]!;
       lfoSettings.buses = this.#pointBuses;
-      sources[SOURCES.lfo + i] = lfo.advance(seconds, lfoSettings);
+      sources[SOURCES.lfo + i] = lfo.advance(lfoSeconds, lfoSettings);
       sources[SOURCES.lfoY + i] = lfo.second;
     });
 

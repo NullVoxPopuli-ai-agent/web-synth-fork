@@ -1,12 +1,21 @@
+import { fft } from "#synth/fft.ts";
+
 import {
   ALARM_BELL,
   CASE,
-  CHIME_ROD,
-  CLOCKWORK,
+  COUNTING,
   GONG,
+  HALL,
   HAND_BELL,
+  KITCHEN,
+  LONGCASE,
+  MANTEL,
+  type Movement,
   PAWL,
   RATCHET,
+  STUDY,
+  WALL,
+  WATCH,
 } from "./clock-modes.ts";
 import {
   add,
@@ -27,65 +36,68 @@ const wave = newWaves();
 const FRAME = 2048 / RATE;
 const whole = (seconds: number) => Math.ceil(seconds / FRAME - 1e-6) * FRAME;
 
-interface Beat {
+interface Shape {
   pitch?: number;
-  wood?: number;
-  body?: number;
+  gain?: number;
 }
 
-type Hits = [at: number, gain: number, speed: number][];
+const SIZE = 8192;
+const STEP = 0.002 * RATE;
+const DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz";
+const levelOf = (digit: string) =>
+  digit === "0" ? 0 : 10 ** ((DIGITS.indexOf(digit) - 35) * 0.08);
 
-const TICK_HITS: Hits = [
-  [0, 0.3, 1.06],
-  [0.007, 0.16, 1.3],
-  [0.035, 1, 1],
-  [0.043, 0.4, 0.93],
-];
-const TOCK_HITS: Hits = [
-  [0, 0.55, 0.86],
-  [0.008, 0.6, 0.78],
-  [0.036, 0.3, 0.9],
-  [0.052, 0.4, 0.82],
-  [0.071, 0.85, 0.75],
-];
-const WATCH_HITS: Hits = [
-  [0, 0.45, 1.5],
-  [0.0032, 0.3, 1.8],
-  [0.0085, 1, 1.4],
-];
+function hiss(low: number, high: number, random: Random): Sound {
+  const re = new Float64Array(SIZE);
+  const im = new Float64Array(SIZE);
+  const from = Math.max(1, Math.floor((low / RATE) * SIZE));
+  const to = Math.min(SIZE / 2 - 1, Math.ceil((high / RATE) * SIZE));
+  const level = SIZE / Math.sqrt(2 * Math.max(1, to - from));
 
-function snap(random: Random): Sound {
-  const out = silence(0.05);
-  let slow = 0;
+  for (let i = from; i < Math.max(to, from + 1); i++) {
+    const angle = random(0, 2 * Math.PI);
 
-  for (let i = 0; i < out.length; i++) {
-    const noise = random(-1, 1);
-
-    slow += (noise - slow) * 0.12;
-    out[i] = (noise - 0.7 * slow) * Math.min(1, i / 8) * Math.exp(-i / (0.0045 * RATE));
+    re[i] = level * Math.cos(angle);
+    im[i] = level * Math.sin(angle);
+    re[SIZE - i] = re[i]!;
+    im[SIZE - i] = -im[i]!;
   }
 
-  return out;
+  fft(SIZE).inverse(re, im);
+
+  return Float32Array.from(re);
 }
 
-function beat(hits: Hits, random: Random, { pitch = 1, wood = 0.8, body = 1 }: Beat = {}): Sound {
-  const out = silence(0.24 / Math.min(1, pitch) + 0.1);
-  const metal = ring(CLOCKWORK, random, { brightness: -0.4, length: 0.5 });
-  const box = ring(CASE, random, { pitch: body });
+function beat(picture: string, random: Random, { pitch = 1 }: Shape = {}): Sound {
+  const out = silence(0.11);
 
-  for (const [at, gain, speed] of hits) {
-    add(out, metal, at, gain * random(0.9, 1), speed * pitch * random(0.98, 1.02));
-    add(out, snap(random), at, gain * 0.7, speed * pitch);
-    add(out, box, at, gain * wood, speed ** 0.5);
-  }
+  picture
+    .trim()
+    .split(/\s+/)
+    .forEach((row, band) => {
+      const levels = [...row].map(levelOf);
+      const noise = hiss(200 * 2 ** (band / 5), 200 * 2 ** ((band + 1) / 5), random);
 
-  return normalize(out);
+      for (let i = 0; i < Math.min(out.length, (levels.length + 1) * STEP); i++) {
+        const at = i / STEP - 0.5;
+        const cell = Math.floor(at);
+        const [one, other] = [levels[cell] ?? 0, levels[cell + 1] ?? 0];
+
+        out[i]! += noise[i]! * (one + (other - one) * (at - cell));
+      }
+    });
+
+  if (pitch === 1) return normalize(out);
+
+  const moved = silence(0.11 / pitch);
+
+  add(moved, out, 0, 1, pitch);
+
+  return normalize(moved);
 }
 
-const tick = (random: Random, more?: Beat) => beat(TICK_HITS, random, more);
-const tock = (random: Random, more?: Beat) => beat(TOCK_HITS, random, more);
-const watch = (random: Random, pitch = 1) =>
-  beat(WATCH_HITS, random, { pitch, wood: 0.12, body: 2.4 });
+const tick = ({ tick: it }: Movement, random: Random, more?: Shape) => beat(it, random, more);
+const tock = ({ tock: it }: Movement, random: Random, more?: Shape) => beat(it, random, more);
 
 function loop(name: string, seconds: number, render: (length: number, random: Random) => Sound) {
   const length = whole(seconds);
@@ -93,41 +105,52 @@ function loop(name: string, seconds: number, render: (length: number, random: Ra
   return wave(name, length - FRAME / 2, (random) => render(length, random), true);
 }
 
-const swing = (length: number, low: Sound, high: Sound) =>
-  mix(length + 1.5, [high, 0, 0.85], [low, length / 2, 1]);
+function swing(
+  length: number,
+  random: Random,
+  movement: Movement,
+  { count = 2, uneven = 0, gain = 1, ...more }: Shape & { count?: number; uneven?: number } = {},
+) {
+  const out = silence(length + 0.3);
 
-export const TICK = wave("Clock Tick", 0.24, (random) => tick(random));
-export const TOCK = wave("Clock Tock", 0.28, (random) => tock(random));
-export const DEEP_TOCK = wave("Deep Tock", 0.4, (random) =>
-  tock(random, { pitch: 0.7, wood: 1.5, body: 0.6 }),
-);
-export const WATCH_TICK = wave("Watch Tick", 0.1, (random) => watch(random));
+  for (let i = 0; i < count; i++) {
+    const isTock = i % 2 === 1;
+    const hit = isTock ? tock(movement, random, more) : tick(movement, random, more);
 
-export const MANTEL_CLOCK = loop("Mantel Clock", 1, (length, random) =>
-  swing(length, tock(random), tick(random)),
-);
-export const GRANDFATHER = loop("Grandfather Clock", 2, (length, random) => {
-  const out = swing(
-    length,
-    tock(random, { pitch: 0.72, wood: 1.6, body: 0.6 }),
-    tick(random, { pitch: 0.78, wood: 1.4, body: 0.64 }),
-  );
-  const hum = ring(CHIME_ROD, random, { pitch: 0.5, length: 0.12, brightness: -0.3 });
-
-  add(out, hum, 0.036, 0.05);
-  add(out, hum, length / 2 + 0.07, 0.07);
-
-  return out;
-});
-export const POCKET_WATCH = loop("Pocket Watch", 0.8, (length, random) => {
-  const out = silence(length + 0.4);
-
-  for (let i = 0; i < 4; i++) {
-    add(out, watch(random, i % 2 === 0 ? 1.05 : 0.94), (i * length) / 4, i % 2 === 0 ? 1 : 0.8);
+    add(out, hit, ((i + (isTock ? uneven : 0)) * length) / count, isTock ? gain : 1);
   }
 
   return out;
-});
+}
+
+const PAIR = 0.11;
+
+export const TICK = wave("Clock Tick", PAIR, (random) => tick(STUDY, random));
+export const TOCK = wave("Clock Tock", PAIR, (random) => tock(STUDY, random));
+export const DEEP_TOCK = wave("Deep Tock", 0.16, (random) =>
+  tock(LONGCASE, random, { pitch: 0.75 }),
+);
+export const WATCH_TICK = wave("Watch Tick", PAIR, (random) => tick(WATCH, random));
+
+export const GRANDFATHER = loop("Grandfather Clock", 2, (length, random) =>
+  swing(length, random, LONGCASE, { uneven: 0.16 }),
+);
+export const WALL_CLOCK = loop("Wall Clock", 2, (length, random) => swing(length, random, WALL));
+export const KITCHEN_CLOCK = loop("Kitchen Clock", 2, (length, random) =>
+  swing(length, random, KITCHEN),
+);
+export const SLOW_CLOCK = loop("Slow Clock", 2, (length, random) =>
+  swing(length, random, HALL, { gain: 0.85 }),
+);
+export const MANTEL_CLOCK = loop("Mantel Clock", 0.93, (length, random) =>
+  swing(length, random, MANTEL, { count: 4 }),
+);
+export const COUNTING_CLOCK = loop("Counting Clock", 1.02, (length, random) =>
+  swing(length, random, COUNTING, { count: 4, gain: 0.5 }),
+);
+export const POCKET_WATCH = loop("Pocket Watch", 0.88, (length, random) =>
+  swing(length, random, WATCH, { count: 4, uneven: -0.035 }),
+);
 
 function clicks(out: Sound, hit: Sound, random: Random, at: number, count: number, gap: number) {
   for (let i = 0; i < count; i++) {
@@ -173,7 +196,7 @@ export const ALARM = loop("Alarm Clock", 1, (length, random) => {
       0.9,
       [ring(ALARM_BELL, random, { pitch, length: 0.32 }), 0, 0.8],
       [ring(ALARM_BELL, random, { pitch: pitch / 2, length: 0.3 }), 0, 0.5],
-      [ring(CLOCKWORK, random), 0, 0.4],
+      [ring(PAWL, random), 0, 0.3],
     ),
   );
 
@@ -227,7 +250,7 @@ function pipe(seconds: number, hz: number, random: Random): Sound {
         0.16 * Math.sin(2 * angle) +
         0.2 * Math.sin(3 * angle) +
         0.05 * Math.sin(5 * angle) +
-        throat.process(random(-1, 1)) * (1.4 + 6 * Math.exp(-time / 0.02)));
+        throat.process(random(-1, 1)) * (0.5 + 5 * Math.exp(-time / 0.02)));
   }
 
   return normalize(out);
@@ -236,27 +259,51 @@ function pipe(seconds: number, hz: number, random: Random): Sound {
 export const CUCKOO = wave("Cuckoo", 1.15, (random) =>
   mix(
     1.15,
-    [beat(TOCK_HITS, random, { pitch: 0.9, wood: 1.6 }), 0, 0.3],
+    [tock(STUDY, random), 0, 0.4],
     [pipe(0.2, 740, random), 0.09, 0.9],
     [ring(CASE, random), 0.33, 0.2],
     [pipe(0.4, 587, random), 0.42, 1],
-    [beat(TICK_HITS, random, { pitch: 0.8, wood: 1.6 }), 0.9, 0.35],
+    [ring(CASE, random, { pitch: 1.3 }), 0.87, 0.3],
   ),
 );
+
+const ROD_PARTS = [
+  [1, 60, 3.4],
+  [2.8, 99, 2.6],
+  [5.49, 70, 1.5],
+  [9.07, 45, 0.8],
+  [13.5, 24, 0.4],
+  [18.9, 14, 0.2],
+] as const;
+
+function rod(hz: number, random: Random, length = 1): Sound {
+  const modes = ROD_PARTS.flatMap(([ratio, level, seconds]) =>
+    [0.9988, 1.0012].map(
+      (beside, i) =>
+        `${hz * ratio * beside}:${level * (i === 0 ? 0.6 : 0.4)}:${100 * seconds * length}`,
+    ),
+  ).join(" ");
+
+  return mix(
+    3.4,
+    [ring(modes, random), 0, 1],
+    [ring(PAWL, random, { length: 2 }), 0, 0.3],
+    [ring(CASE, random, { pitch: 1.6 }), 0, 0.12],
+  );
+}
 
 export const STRIKE = wave("Clock Strike", 3.2, (random) =>
   mix(
     3.2,
-    [ring(GONG, random, { pitch: 0.42, length: 1.5, brightness: -0.5 }), 0, 0.75],
-    [ring(CHIME_ROD, random, { pitch: 0.5, length: 0.7 }), 0, 0.75],
-    [ring(CHIME_ROD, random, { pitch: 0.753, length: 0.6 }), 0, 0.35],
-    [ring(CASE, random, { pitch: 0.7 }), 0, 0.35],
+    [rod(196, random), 0, 0.8],
+    [rod(246.9, random, 0.9), 0.004, 0.6],
+    [rod(164.8, random), 0.007, 0.7],
   ),
 );
 
 const TOWER = `
-  131:40:900 262:70:700 311:75:420 392:30:330 523:99:380 659:28:240 784:44:230 1047:52:170 1319:20:110
-  1568:26:90 1865:14:70 2140:18:60 2790:12:40 3480:9:28 4230:6:20
+  131:40:900 262:60:700 311:75:420 392:35:330 523:99:380 659:40:240 784:60:230 1047:80:190 1319:36:130
+  1568:50:110 1865:28:80 2140:36:70 2790:26:50 3480:18:34 4230:12:24
 `;
 
 export const TOWER_BELL = wave("Tower Bell", 3.6, (random) =>
@@ -269,14 +316,7 @@ export const TOWER_BELL = wave("Tower Bell", 3.6, (random) =>
   ),
 );
 
-export const CHIME = wave("Chime Rod", 3, (random) =>
-  mix(
-    3,
-    [ring(CHIME_ROD, random, { pitch: 0.991, length: 0.7 }), 0, 1],
-    [ring(HAND_BELL, random, { pitch: 1.077, length: 0.5 }), 0, 0.12],
-    [ring(PAWL, random, { length: 1.5 }), 0, 0.12],
-  ),
-);
+export const CHIME = wave("Chime Rod", 3, (random) => rod(261.6, random));
 
 export const GEARS = loop("Gears", 2, (length, random) => {
   const out = silence(length + 0.6);
@@ -296,7 +336,7 @@ export const GEARS = loop("Gears", 2, (length, random) => {
   }
 
   for (let i = 0; i < 4; i++) {
-    const hit = i % 2 === 0 ? tick(random, { wood: 1.2 }) : tock(random, { wood: 1.4 });
+    const hit = i % 2 === 0 ? tick(WALL, random) : tock(WALL, random);
 
     add(out, hit, (i * length) / 4, 0.9);
   }
@@ -306,19 +346,18 @@ export const GEARS = loop("Gears", 2, (length, random) => {
 
 function shop(length: number, random: Random): Sound {
   const out = silence(length + 0.6);
-  const clocks: [beats: number, pitch: number, wood: number, gain: number][] = [
-    [4, 0.7, 1.6, 0.9],
-    [6, 0.9, 1, 0.6],
-    [8, 1.1, 0.8, 0.5],
-    [10, 1.25, 0.5, 0.4],
-    [14, 1.5, 0.3, 0.3],
-    [20, 1.8, 0.1, 0.25],
+  const clocks: [beats: number, movement: Movement, pitch: number, gain: number][] = [
+    [4, LONGCASE, 1, 0.9],
+    [4, STUDY, 0.9, 0.7],
+    [6, WALL, 1, 0.6],
+    [10, KITCHEN, 1.1, 0.4],
+    [14, MANTEL, 1, 0.4],
+    [16, WATCH, 1, 0.3],
   ];
 
-  for (const [beats, pitch, wood, gain] of clocks) {
+  for (const [beats, movement, pitch, gain] of clocks) {
     const start = random();
-    const more = { pitch, wood, body: pitch };
-    const [one, other] = [tick(random, more), tock(random, more)];
+    const [one, other] = [tick(movement, random, { pitch }), tock(movement, random, { pitch })];
 
     for (let i = 0; i < beats; i++) {
       add(out, i % 2 === 0 ? one : other, (((i + start) % beats) * length) / beats, gain);
@@ -366,7 +405,7 @@ export const FLIP = wave("Flip Clock", 0.42, (random) => {
 
 export const TIME_SLOWS = wave("Time Slows", 3.8, (random) => {
   const out = silence(3.8);
-  const beats = [tick(random, { wood: 1.1 }), tock(random, { wood: 1.3 })];
+  const beats = [tick(WALL, random), tock(WALL, random)];
   let at = 0;
   let gap = 0.085;
   let speed = 1.25;
@@ -419,7 +458,7 @@ export const COUNTDOWN = wave("Bomb Countdown", 3.9, (random) => {
 
   while (at < end - 0.02) {
     add(out, beep(Math.min(0.05, gap * 0.6), 2093), at, 0.55);
-    add(out, tick(random, { wood: 1.4 }), at, 0.5);
+    add(out, tick(WALL, random), at, 0.5);
     at += gap;
     gap = Math.max(0.035, gap * 0.84);
   }

@@ -3,8 +3,8 @@ import { STEP } from "#serum/clips.ts";
 import { writeCurve } from "#serum/compile.ts";
 import {
   addEffect,
+  MOD_SLOT_COUNT,
   newPreset,
-  readModSlots,
   setOscillatorFile,
   writeModSlot,
   writeScale,
@@ -17,6 +17,8 @@ import type { SerumFile } from "#serum/container.ts";
 import type { Curve } from "#synth/curve.ts";
 
 export type Values = Record<string, number | string | boolean>;
+
+export const NEXT_SLOT = "the next modulation";
 
 export interface Recipe {
   name: string;
@@ -94,6 +96,9 @@ function toClip(pattern: Step[]): CborMap {
   };
 }
 
+const nextSlot = (modulations: NonNullable<Recipe["modulations"]>, from: number) =>
+  modulations.findIndex(([, target], i) => i > from && target !== NEXT_SLOT);
+
 const split = (target: string) => {
   const [type = "", id = "0"] = target.split(" ");
 
@@ -155,17 +160,22 @@ export function make({
     });
   });
 
-  for (const [source, target, setting, amount, aux = 0] of modulations) {
+  if (modulations.length > MOD_SLOT_COUNT)
+    throw new Error(`${name} has too many modulations: ${modulations.length}`);
+
+  modulations.forEach(([source, target, setting, amount, aux = 0], index) => {
     writeModSlot(state, {
-      ...split(target),
-      index: readModSlots(state).length,
+      ...(target === NEXT_SLOT
+        ? { type: "ModSlot", id: nextSlot(modulations, index) }
+        : split(target)),
+      index,
       source,
       aux,
       name: setting,
       amount,
       isBipolar: false,
     });
-  }
+  });
 
   macros.forEach((macro, id) => {
     state[`Macro${id}`] = { name: macro, plainParams: "default" };

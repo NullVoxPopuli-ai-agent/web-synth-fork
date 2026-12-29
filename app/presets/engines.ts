@@ -18,7 +18,16 @@ import {
   WARP_LOOP,
 } from "./engine-waves.ts";
 import { dirt, type Effect, GLIDE, plain, room, squash, wide } from "./moving.ts";
-import { bars, DRIVEN, hits, type Recipe, steps, THIN_PULSE, TO_DIRECT } from "./recipe.ts";
+import {
+  bars,
+  DRIVEN,
+  hits,
+  NEXT_SLOT,
+  type Recipe,
+  steps,
+  THIN_PULSE,
+  TO_DIRECT,
+} from "./recipe.ts";
 import { line } from "./speech.ts";
 import { scene, type Take, tune } from "./takes.ts";
 
@@ -117,9 +126,11 @@ function ship(
   return {
     ...recipe,
     waves,
-    modulations: recipe.modulations?.filter(
-      ([, target, setting]) => !own.includes(`${target} ${setting}`),
-    ),
+    modulations: recipe.modulations?.filter((_, i, all) => {
+      const [, target, setting] = all.slice(i).find(([, name]) => name !== NEXT_SLOT) ?? [];
+
+      return !own.includes(`${target} ${setting}`);
+    }),
   };
 }
 
