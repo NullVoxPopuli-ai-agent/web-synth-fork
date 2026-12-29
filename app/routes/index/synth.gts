@@ -21,21 +21,24 @@ import { MatrixPage } from "./matrix-page.gts";
 import { OscillatorPanel } from "./oscillator-panel.gts";
 import { PresetBrowser } from "./preset-browser.gts";
 import { ScopesPanel } from "./scopes-panel.gts";
-import { SequencePage } from "./sequence-page.gts";
+import { SequencePanel } from "./sequence-panel.gts";
 import { SidePanel } from "./side-panel.gts";
 import { TopBar } from "./top-bar.gts";
 
 import type Owner from "@ember/owner";
 import type LibraryService from "#services/library.ts";
 
-const PAGES = ["Oscillators", "Matrix", "Arp & clips", "Global", "Extras"] as const;
+const PAGES = ["Oscillators", "Matrix", "Global", "Extras"] as const;
 
 type Page = (typeof PAGES)[number];
 
-const TILES = ["editor", "effects", "keyboard", "scopes", "presets"] as const;
+/** A saved layout has the places in this list, so a new tile goes at the end */
+const TILES = ["editor", "effects", "keyboard", "scopes", "presets", "sequence"] as const;
 
 /** The tiles that can be closed */
-type Extra = "scopes" | "presets";
+const EXTRAS = ["scopes", "presets", "sequence"] as const;
+
+type Extra = (typeof EXTRAS)[number];
 
 const OPEN_KEY = "web-synth:open-tiles";
 
@@ -60,7 +63,7 @@ function readOpen(): ReadonlySet<Extra> {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "[]");
 
-    return new Set((["scopes", "presets"] as const).filter((t) => (saved as Extra[]).includes(t)));
+    return new Set(EXTRAS.filter((t) => (saved as Extra[]).includes(t)));
   } catch {
     // the storage is blocked, or has something else in it
     return new Set();
@@ -107,6 +110,10 @@ export class Synth extends Component {
     return this.openTiles.has("scopes");
   }
 
+  get showsSequence() {
+    return this.openTiles.has("sequence");
+  }
+
   /** The tile stays open in the saved list on a small screen, and comes back on a large one */
   get showsPresets() {
     return this.isLarge && this.openTiles.has("presets");
@@ -115,7 +122,9 @@ export class Synth extends Component {
   get tiles() {
     return TILES.filter(
       (tile) =>
-        (tile !== "scopes" || this.showsScopes) && (tile !== "presets" || this.showsPresets),
+        (tile !== "scopes" || this.showsScopes) &&
+        (tile !== "presets" || this.showsPresets) &&
+        (tile !== "sequence" || this.showsSequence),
     );
   }
 
@@ -184,6 +193,8 @@ export class Synth extends Component {
       <TopBar
         @showsScopes={{this.showsScopes}}
         @toggleScopes={{fn this.toggle "scopes"}}
+        @showsSequence={{this.showsSequence}}
+        @toggleSequence={{fn this.toggle "sequence"}}
         @showsPresets={{this.showsPresets}}
         @togglePresets={{if this.isLarge (fn this.toggle "presets")}}
       />
@@ -228,8 +239,6 @@ export class Synth extends Component {
                 </div>
               {{else if (eq this.page "Matrix")}}
                 <MatrixPage />
-              {{else if (eq this.page "Arp & clips")}}
-                <SequencePage />
               {{else if (eq this.page "Extras")}}
                 <ExtrasPage />
               {{else}}
@@ -267,6 +276,18 @@ export class Synth extends Component {
           >
             <PresetBrowser @isTile={{true}} />
           </Tile>
+        {{else if (eq tile "sequence")}}
+          <Tile
+            class="sequence-tile"
+            @title="Arp & clips"
+            @decorations={{false}}
+            @size={{50}}
+            @minWidth="280px"
+            @minHeight="240px"
+            @onClose={{fn this.toggle "sequence"}}
+          >
+            <SequencePanel />
+          </Tile>
         {{else if (eq tile "keyboard")}}
           <Tile
             class="keyboard-tile"
@@ -298,6 +319,7 @@ export class Synth extends Component {
       .synth {
         display: grid;
         grid-template-rows: auto 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 0.5rem;
         height: 100vh;
         min-height: 60rem;
@@ -333,10 +355,16 @@ export class Synth extends Component {
 
       .tiles .effects-tile :global(.nvp__window__body),
       .tiles .scopes-tile :global(.nvp__window__body),
-      .tiles .presets-tile :global(.nvp__window__body) {
+      .tiles .presets-tile :global(.nvp__window__body),
+      .tiles .sequence-tile :global(.nvp__window__body) {
         /* the strip that moves the tile is on the top padding */
         padding: var(--padding-3) 0.5rem 0.5rem;
         scrollbar-width: thin;
+      }
+
+      /* the arpeggiator and the clips are side by side where they fit */
+      .tiles .sequence-tile :global(.nvp__window__body) {
+        container: sequence / inline-size;
       }
 
       /* its toolbar sticks to the top, and has the padding instead */

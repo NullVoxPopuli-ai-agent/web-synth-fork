@@ -311,7 +311,7 @@ module("Application | synth", function (hooks) {
 
   test("there is no export while a preset uses what Serum does not have", async function (assert) {
     await visit("/");
-    await click(findAll("nav button")[4]!);
+    await click(findAll("nav button")[3]!);
 
     const before = find("[data-test-preset] strong")!.textContent;
 
@@ -401,8 +401,8 @@ module("Application | synth", function (hooks) {
 
   test("a pattern for the arpeggiator can be drawn", async function (assert) {
     await visit("/");
-    await click(findAll("nav button")[2]!);
-    await fillIn("[aria-label=Shape]", String(SHAPES.indexOf("Pattern")));
+    await click("[data-test-sequence]");
+    await fillIn("[aria-label=Arpeggiator] [aria-label=Shape]", String(SHAPES.indexOf("Pattern")));
 
     const grid = find("[aria-label='Pattern of the arpeggiator']")!;
     const { left, bottom, width } = grid.getBoundingClientRect();
@@ -577,6 +577,22 @@ module("Application | synth", function (hooks) {
     const layout = localStorage.getItem("web-synth:layout:editor+effects+keyboard+scopes")!;
 
     assert.strictEqual((JSON.parse(layout) as typeof saved).first, 2, "the app saves the new list");
+  });
+
+  test("the arpeggiator and the clips have a tile that the app remembers", async function (assert) {
+    await visit("/");
+    assert.dom("[aria-label=Arpeggiator]").doesNotExist();
+
+    await click("[data-test-sequence]");
+    assert.dom("section[data-tiled] [aria-label=Arpeggiator]").exists();
+    assert.dom("section[data-tiled] [aria-label=Clips]").exists();
+    assert.dom("[aria-label=Envelopes]").exists("the editor is still there");
+    assert.dom("[aria-label='Effect rack']").exists("the effects are still there");
+    assert.deepEqual(JSON.parse(localStorage.getItem("web-synth:open-tiles")!), ["sequence"]);
+
+    await click("[data-test-sequence]");
+    assert.dom("[aria-label=Arpeggiator]").doesNotExist();
+    assert.deepEqual(JSON.parse(localStorage.getItem("web-synth:open-tiles")!), []);
   });
 
   test("the presets have a tile that the app remembers", async function (assert) {

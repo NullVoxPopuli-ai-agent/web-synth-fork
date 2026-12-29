@@ -8,6 +8,7 @@ import RightSvg from "@material-symbols/svg-600/outlined/chevron_right.svg";
 import DownloadSvg from "@material-symbols/svg-600/outlined/download.svg";
 import LibrarySvg from "@material-symbols/svg-600/outlined/library_music.svg";
 import PianoSvg from "@material-symbols/svg-600/outlined/piano.svg";
+import SequenceSvg from "@material-symbols/svg-600/outlined/queue_music.svg";
 import SaveSvg from "@material-symbols/svg-600/outlined/save.svg";
 import { Button } from "nvp.ui/button";
 import { Dialog } from "nvp.ui/dialog";
@@ -33,6 +34,8 @@ export interface Signature {
   Args: {
     showsScopes: boolean;
     toggleScopes: () => void;
+    showsSequence: boolean;
+    toggleSequence: () => void;
     showsPresets: boolean;
     /** Only where the presets have a tile. Without it, they open in a dialog. */
     togglePresets: (() => void) | undefined;
@@ -185,8 +188,11 @@ export class TopBar extends Component<Signature> {
         </span>
         <span class="voices" data-test-voices>{{this.synth.status.voices}} voices</span>
         <div class="meter" aria-hidden="true"><div style={{this.meter}}></div></div>
+        <ToggleButton data-test-sequence @pressed={{@showsSequence}} @onClick={{@toggleSequence}}>
+          <span class="tile-toggle"><Icon @svg={{SequenceSvg}} /> Arp &amp; clips</span>
+        </ToggleButton>
         <ToggleButton data-test-scopes @pressed={{@showsScopes}} @onClick={{@toggleScopes}}>
-          <span class="scopes"><Icon @svg={{ScopeSvg}} /> Scopes</span>
+          <span class="tile-toggle"><Icon @svg={{ScopeSvg}} /> Scopes</span>
         </ToggleButton>
         {{#if this.patch.morphName}}<Control @type="wsMorph" @name="wsPosition" />{{/if}}
         <Control @type="Global" @name="kParamMasterVolume" />
@@ -217,6 +223,8 @@ export class TopBar extends Component<Signature> {
       .preset {
         display: flex;
         align-items: center;
+        /* it gets smaller before the bar is wider than the window */
+        min-width: 13rem;
       }
 
       .name {
@@ -241,7 +249,13 @@ export class TopBar extends Component<Signature> {
         border-color: var(--app-accent);
       }
 
+      .name strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
       .name span {
+        flex-shrink: 100;
         overflow: hidden;
         font-size: 0.78rem;
         color: #7f93bf;
@@ -293,7 +307,7 @@ export class TopBar extends Component<Signature> {
         white-space: nowrap;
       }
 
-      .scopes {
+      .tile-toggle {
         display: flex;
         gap: 0.4rem;
         align-items: center;
