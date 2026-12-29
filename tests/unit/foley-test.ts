@@ -12,6 +12,7 @@ import { HYPERPOP } from "#presets/hyperpop.ts";
 import { KICKS } from "#presets/kicks.ts";
 import { REAL_CHOPS } from "#presets/real-chops.ts";
 import { make } from "#presets/recipe.ts";
+import { SHREDDED } from "#presets/shredded.ts";
 import { SITARS } from "#presets/sitar.ts";
 import { CELLOS } from "#presets/string-spectra.ts";
 import { measured, overtonesOf, VIOLIN_BOW } from "#presets/string-waves.ts";
@@ -73,6 +74,7 @@ module("foley", function () {
   for (const [folder, recipes] of Object.entries({
     FOLEY,
     REAL_CHOPS,
+    SHREDDED,
     STRINGS,
     BOUNCE,
     KICKS,

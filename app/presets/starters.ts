@@ -27,6 +27,7 @@ import { PHAT } from "./phat.ts";
 import { PSYTRANCE } from "./psytrance.ts";
 import { REAL_CHOPS } from "./real-chops.ts";
 import { make, type Recipe } from "./recipe.ts";
+import { SHREDDED } from "./shredded.ts";
 import { SITARS } from "./sitar.ts";
 import { STRINGS } from "./strings.ts";
 import { VOCAL_CHOPS } from "./vocal-chops.ts";
@@ -63,6 +64,7 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Vocal chops", VOCAL_CHOPS],
   ["Glitch vocals", GLITCH_VOCALS],
   ["Real voices", REAL_CHOPS],
+  ["Shredded voices", SHREDDED],
   ["Hyperpop", HYPERPOP],
   ["Whimsy", WHIMSY],
   ["Cyberpunk", CYBERPUNK],
