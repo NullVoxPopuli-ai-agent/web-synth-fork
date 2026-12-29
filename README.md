@@ -24,7 +24,8 @@ the right sounds, open the preset list and open your `Xfer Records/Serum 2 Prese
 A click on the name of the preset opens the list. In a window of 1280 pixels or wider, it is a tile
 beside the synth that you can move, resize and keep open. In a narrower one, it is a dialog.
 
-The effects, the keyboard, the scopes and the presets are tiles. A strip shows at the top of a tile
+The effects, the keyboard, the scopes, the presets, and the arpeggiator with the clips are tiles.
+**Arp & clips** and **Scopes** in the top bar open and close theirs. A strip shows at the top of a tile
 under the pointer: drag it to move the tile. Drag the gap between two tiles to resize them. The browser
 remembers which tiles are open, where they are and their sizes.
 

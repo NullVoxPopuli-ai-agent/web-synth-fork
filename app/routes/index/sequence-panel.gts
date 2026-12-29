@@ -23,7 +23,7 @@ const PATTERN = SHAPES.indexOf("Pattern");
 const numberOf = (id: number) => id + 1;
 
 /** Serum's arpeggiator and its clips, with 12 slots each */
-export class SequencePage extends Component {
+export class SequencePanel extends Component {
   @service declare patch: PatchService;
   @service declare synth: SynthService;
 
@@ -95,7 +95,7 @@ export class SequencePage extends Component {
   };
 
   <template>
-    <div class="page">
+    <div class="sequence">
       <section class="panel" aria-label="Arpeggiator">
         <header>
           <h2>Arpeggiator</h2>
@@ -220,16 +220,17 @@ export class SequencePage extends Component {
     </div>
 
     <style scoped>
-      .page {
+      .sequence {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 0.5rem;
-        min-height: 0;
+        min-height: 100%;
       }
 
-      section {
-        min-width: 0;
-        overflow-y: auto;
+      @container sequence (width >= 56rem) {
+        .sequence {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
       }
 
       h2,
