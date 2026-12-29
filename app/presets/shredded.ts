@@ -94,8 +94,7 @@ const hook = (
     },
   );
 
-const sub = (volume: number) =>
-  plain(4, SINE, volume, { kParamOctave: 0 }, TO_DIRECT);
+const sub = (volume: number) => plain(4, SINE, volume, { kParamOctave: 0 }, TO_DIRECT);
 
 function cuts(text: string) {
   const count = text.length;
