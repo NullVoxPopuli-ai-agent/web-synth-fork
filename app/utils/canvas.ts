@@ -14,10 +14,19 @@ export const paint = modifier((canvas: HTMLCanvasElement, [draw]: [Draw]) => {
     // the first time is what makes it run again
     if (!context) return;
 
+    const width = Math.floor(clientWidth * devicePixelRatio);
+    const height = Math.floor(clientHeight * devicePixelRatio);
+
     drawnWidth = clientWidth;
     drawnHeight = clientHeight;
-    canvas.width = clientWidth * devicePixelRatio;
-    canvas.height = clientHeight * devicePixelRatio;
+
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    } else {
+      context.reset();
+    }
+
     context.scale(devicePixelRatio, devicePixelRatio);
     draw(context, clientWidth, clientHeight);
   };

@@ -22,6 +22,7 @@ import { GLITCH_VOCALS } from "./glitch-vocals.ts";
 import { HYPERPOP } from "./hyperpop.ts";
 import { KICKS } from "./kicks.ts";
 import { ATMOSPHERIC, HARDWAVE, KAWAII } from "./melodic-styles.ts";
+import { CYBERPUNK, SYNTHWAVE } from "./night-styles.ts";
 import { PHAT } from "./phat.ts";
 import { PSYTRANCE } from "./psytrance.ts";
 import { REAL_CHOPS } from "./real-chops.ts";
@@ -30,6 +31,7 @@ import { SITARS } from "./sitar.ts";
 import { STRINGS } from "./strings.ts";
 import { VOCAL_CHOPS } from "./vocal-chops.ts";
 import { VOCALS } from "./vocals.ts";
+import { WHIMSY } from "./whimsy.ts";
 
 import type { SerumFile } from "#serum/container.ts";
 
@@ -62,6 +64,9 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Glitch vocals", GLITCH_VOCALS],
   ["Real voices", REAL_CHOPS],
   ["Hyperpop", HYPERPOP],
+  ["Whimsy", WHIMSY],
+  ["Cyberpunk", CYBERPUNK],
+  ["Synthwave", SYNTHWAVE],
   ["Color bass", COLOR_BASS],
   ["Kawaii future bass", KAWAII],
   ["Hardwave", HARDWAVE],

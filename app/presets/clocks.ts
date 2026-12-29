@@ -25,84 +25,20 @@ import {
   WATCH_TICK,
   WINDING,
 } from "./clock-waves.ts";
-import { dirt, type Effect, room, squash } from "./moving.ts";
+import { dirt, squash } from "./moving.ts";
 import { tone } from "./phat.ts";
-import {
-  bars,
-  HOLLOW,
-  keys,
-  type Recipe,
-  riff,
-  SAW,
-  stepsOf,
-  TO_FILTER,
-  TRIANGLE,
-  type Values,
-  VOCAL,
-} from "./recipe.ts";
+import { bars, HOLLOW, keys, type Recipe, riff, SAW, TRIANGLE, VOCAL } from "./recipe.ts";
 import { line } from "./speech.ts";
-import { join } from "./styles.ts";
-import { type Scene, scene, type Take } from "./takes.ts";
+import { arp, filter, join, layer, scenes } from "./styles.ts";
 import { SEMITONE } from "./vocals.ts";
 
-const { alternate1, alternate2, env, lfo, macro, modWheel, random1, velocity } = SOURCES;
+const { alternate1, alternate2, env, lfo, modWheel, random1, velocity } = SOURCES;
 
 const MONO = { kParamMonoToggle: true };
 const HIT = { ...MONO, kParamLegato: false, kParamPortamentoTime: 0 };
 const POLY = { kParamPolyCount: 8 };
 
-type More = Partial<Omit<Scene, "name" | "tags" | "volume" | "takes" | "effects">>;
-
-const clock = (
-  name: string,
-  tags: string[],
-  volume: number,
-  takes: Take[],
-  effects: Effect[] = [],
-  { modulations = [], ...more }: More = {},
-): Recipe =>
-  scene({
-    name,
-    tags: ["Clocks", ...tags],
-    volume,
-    global: MONO,
-    release: 0.12,
-    size: -12,
-    takes,
-    effects: [...effects, room(0, 45)],
-    macros: ["Larger", "Hall"],
-    ...more,
-    modulations: [[macro + 1, `FXReverb ${effects.length}`, "kParamWet", 45], ...modulations],
-  });
-
-const layer = (
-  id: number,
-  shape: number,
-  volume: number,
-  octave: number,
-  more: Values = {},
-): Recipe["settings"] => ({
-  [`Oscillator ${id}`]: {
-    kParamEnable: true,
-    kParamVolume: volume,
-    kParamOctave: octave,
-    ...more,
-  },
-  [`WTOsc ${id}`]: { kParamTablePos: shape },
-  [`RoutingSlot ${id}`]: { kParamRoutingDest: TO_FILTER },
-});
-const filter = (type: string, cutoff: number, resonance: number, drive = 20) => ({
-  "VoiceFilter 0": {
-    kParamEnable: true,
-    kParamType: type,
-    kParamFreq: cutoff,
-    kParamReso: resonance,
-    kParamDrive: drive,
-  },
-});
-const arp = (length: number, gate: number) => ({
-  "ArpClip 0": { kParamRate: stepsOf(length), kParamGate: gate },
-});
+const clock = scenes("Clocks", "Larger", -12);
 const by = (source: number, id: number, amount: number): [number, string, string, number] => [
   source,
   `Oscillator ${id}`,

@@ -1,14 +1,15 @@
 import { SOURCES } from "#synth/patch.ts";
 
-import { type Modulations } from "./moving.ts";
+import { type Effect, type Modulations, room } from "./moving.ts";
 import { type Phat, phat, POLY, PUNCH, punch, STACCATO } from "./phat.ts";
 import { bars, keys, type Recipe, riff, SINE, stepsOf, TO_FILTER, type Values } from "./recipe.ts";
 import { line } from "./speech.ts";
+import { type Scene, scene, type Take } from "./takes.ts";
 import { SEMITONE } from "./vocals.ts";
 
 import type { Curve } from "#synth/curve.ts";
 
-const { env, fixed, lfo } = SOURCES;
+const { env, fixed, lfo, macro } = SOURCES;
 
 type Settings = Recipe["settings"];
 
@@ -151,3 +152,58 @@ export const style =
       ],
     };
   };
+
+type More = Partial<Omit<Scene, "name" | "tags" | "volume" | "takes" | "effects">>;
+
+export const scenes =
+  (genre: string, sizeName: string, size: number) =>
+  (
+    name: string,
+    tags: string[],
+    volume: number,
+    takes: Take[],
+    effects: Effect[] = [],
+    { modulations = [], ...more }: More = {},
+  ): Recipe =>
+    scene({
+      name,
+      tags: [genre, ...tags],
+      volume,
+      global: { kParamMonoToggle: true },
+      release: 0.12,
+      size,
+      takes,
+      effects: [...effects, room(0, 45)],
+      macros: [sizeName, "Hall"],
+      ...more,
+      modulations: [[macro + 1, `FXReverb ${effects.length}`, "kParamWet", 45], ...modulations],
+    });
+
+export const layer = (
+  id: number,
+  shape: number,
+  volume: number,
+  octave: number,
+  more: Values = {},
+): Recipe["settings"] => ({
+  [`Oscillator ${id}`]: {
+    kParamEnable: true,
+    kParamVolume: volume,
+    kParamOctave: octave,
+    ...more,
+  },
+  [`WTOsc ${id}`]: { kParamTablePos: shape },
+  [`RoutingSlot ${id}`]: { kParamRoutingDest: TO_FILTER },
+});
+export const filter = (type: string, cutoff: number, resonance: number, drive = 20) => ({
+  "VoiceFilter 0": {
+    kParamEnable: true,
+    kParamType: type,
+    kParamFreq: cutoff,
+    kParamReso: resonance,
+    kParamDrive: drive,
+  },
+});
+export const arp = (length: number, gate: number) => ({
+  "ArpClip 0": { kParamRate: stepsOf(length), kParamGate: gate },
+});
