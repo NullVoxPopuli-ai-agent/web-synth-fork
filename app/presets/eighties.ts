@@ -24,6 +24,8 @@ import {
   SQUARE,
   steps,
   THIN_PULSE,
+  TO_DIRECT,
+  TO_FILTER,
   TRIANGLE,
   type Values,
   VOCAL,
@@ -34,7 +36,7 @@ import { SEMITONE } from "./vocals.ts";
 
 import type { Curve } from "#synth/curve.ts";
 
-const { env, lfo, macro, modWheel, random1, velocity } = SOURCES;
+const { env, fixed, lfo, macro, modWheel, note, random1, velocity } = SOURCES;
 
 type Settings = NonNullable<Recipe["settings"]>;
 
@@ -356,7 +358,143 @@ const drum = scenes("80s", "Bigger", -12);
 
 const PERCUSSIVE: Values = { kParamPolyCount: 8 };
 
+interface Quake {
+  wait: number;
+  slide: number;
+  isBackwards?: boolean;
+  isOneFinger?: boolean;
+}
+
+const CLOUD_KEY = 60;
+
+function quake(
+  name: string,
+  tags: string[],
+  volume: number,
+  { wait, slide, isBackwards = false, isOneFinger = false }: Quake,
+): Recipe {
+  const cloud = isOneFinger
+    ? [
+        { voices: 12, stack: "kOctave2", lands: -24, starts: -6, level: 0.8 },
+        { voices: 16, stack: "kOctaveFifth2", lands: 0, starts: -6, level: 0.8 },
+        { voices: 8, stack: "kOctave1", lands: 16, starts: 0, level: 0.5 },
+      ]
+    : [
+        { voices: 5, stack: "kOff", lands: 0, starts: 0, level: 0.8 },
+        { voices: 4, stack: "kOff", lands: -12, starts: -3, level: 0.75 },
+        { voices: 4, stack: "kOctave1", lands: 12, starts: 3, level: 0.55 },
+      ];
+  const travel = (longer: number): Values =>
+    isBackwards
+      ? { kParamAttack: slide * longer, kParamHold: 30, kParamCurve1: 60, kParamRelease: 20 }
+      : {
+          kParamAttack: 0,
+          kParamHold: wait,
+          kParamDecay: slide * longer,
+          kParamSustain: 0,
+          kParamCurve2: 35,
+          kParamRelease: 20,
+        };
+  const settings: Settings = {
+    Global: {
+      kParamMasterVolume: volume,
+      ...(isOneFinger ? { kParamMonoToggle: true } : { kParamPolyCount: 12 }),
+    },
+    "VoiceFilter 0": {
+      kParamEnable: true,
+      kParamType: "MgL12",
+      kParamFreq: 0.88,
+      kParamReso: 5,
+      kParamDrive: 25,
+    },
+    "Env 0": {
+      kParamAttack: isBackwards ? 0.05 : (wait + slide) * 0.8,
+      kParamCurve1: 58,
+      kParamRelease: 1.2,
+    },
+  };
+  const modulations: Modulations = [
+    [env + 2, "VoiceFilter 0", "kParamFreq", -34],
+    [macro, "VoiceFilter 0", "kParamFreq", -30],
+    [macro + 1, "FXDistortion 0", "kParamDrive", 50],
+    [macro + 2, "FXReverb 3", "kParamWet", 45],
+  ];
+
+  if (isOneFinger) {
+    settings["Oscillator 4"] = { kParamEnable: true, kParamVolume: 0, kParamOctave: -2 };
+    settings["RoutingSlot 4"] = { kParamRoutingDest: TO_DIRECT };
+    modulations.push(
+      [fixed, "Oscillator 4", "kParamVolume", 75],
+      [env + 2, "Oscillator 4", "kParamVolume", -75],
+    );
+  }
+
+  cloud.forEach(({ voices, stack, lands, starts, level }, id) => {
+    const envelope = env + 1 + id;
+    const pitch = `Oscillator ${id}`;
+
+    settings[pitch] = {
+      kParamEnable: true,
+      kParamVolume: level,
+      kParamCoarsePit: lands,
+      kParamUnison: voices,
+      kParamUnisonStack: stack,
+      kParamUnisonRange: 24,
+      kParamDetune: 0.008,
+      kParamDetuneMode: "kDetuneRandom",
+      kParamDetuneWid: 100,
+      kParamUnisonStereo: 100,
+    };
+    settings[`WTOsc ${id}`] = { kParamTablePos: SAW, kParamRandomPhase: 100 };
+    settings[`RoutingSlot ${id}`] = { kParamRoutingDest: TO_FILTER };
+    settings[`Env ${id + 1}`] = travel([1, 0.86, 1.1][id] ?? 1);
+    settings[`LFO ${id}`] = { ...free([0.31, 0.23, 0.42][id] ?? 0.3), kParamMode: "Free" };
+
+    if (!isOneFinger)
+      modulations.push(
+        [note, pitch, "kParamCoarsePit", -127 * SEMITONE, envelope],
+        [envelope, pitch, "kParamCoarsePit", CLOUD_KEY * SEMITONE],
+        [random1, pitch, "kParamCoarsePit", 7 * SEMITONE, envelope],
+      );
+
+    modulations.push(
+      [envelope, pitch, "kParamCoarsePit", (starts - lands) * SEMITONE],
+      [envelope, pitch, "kParamDetune", 62],
+      [lfo + id, pitch, "kParamCoarsePit", 5 * SEMITONE, envelope],
+      [lfo + ((id + 1) % 3), pitch, "kParamDetune", 24, envelope],
+    );
+  });
+
+  return {
+    name,
+    tags: ["80s", "Cinema", ...tags],
+    settings,
+    curves: { 0: UNEVEN, 1: UNEVEN, 2: UNEVEN },
+    effects: [dirt("kSoftSat", 25, 50), squash(30), tone(3, 1), room(14, 75), ["FXUtils", {}]],
+    modulations,
+    macros: ["Darker", "Dirt", "Bigger room"],
+  };
+}
+
 export const EIGHTIES: Recipe[] = [
+  quake("Front Row Earthquake", ["Riser", "Huge", "Chords", "Hold a big chord"], 0.6, {
+    wait: 4,
+    slide: 5.5,
+  }),
+  quake("Trailer Quake", ["Riser", "Huge", "Chords", "Hold a big chord"], 0.6, {
+    wait: 0.7,
+    slide: 2.4,
+  }),
+  quake("Earthquake in Reverse", ["Downer", "Huge", "Chords", "Hold a big chord"], 0.6, {
+    wait: 0,
+    slide: 5,
+    isBackwards: true,
+  }),
+  quake("One Finger Earthquake", ["Riser", "Huge", "Chord", "Mono"], 0.6, {
+    wait: 4,
+    slide: 5.5,
+    isOneFinger: true,
+  }),
   eighties("Glass Tine Piano", ["Keys", "Electric piano", "FM"], 0.46, {
     voices: [
       [SINE, 0.85, 0, 2, 0.03],

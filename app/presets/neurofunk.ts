@@ -58,7 +58,7 @@ const LURCH = line(
 );
 
 export const MORE_NEUROFUNK: Recipe[] = [
-  neuro("Hydraulic Spine", ["Bass", "Reese", "Moving", "Mono"], 0.52, {
+  neuro("Hydraulic Spine", ["Bass", "Reese", "Moving", "Mono"], 0.53, {
     voices: [
       [SAW, 0.8, -1, 5, 0.15],
       [SAW, 0.7, -1, 3, 0.24],
@@ -92,7 +92,7 @@ export const MORE_NEUROFUNK: Recipe[] = [
     effects: [dirt("kOverdrive", 50, 80), squash(60), tone(5, 0)],
     modulations: [warps(0, 0, 30), faster(0)],
   }),
-  neuro("Cybernetic Swamp Thing", ["Bass", "Growl", "Wet", "Mono"], 0.52, {
+  neuro("Cybernetic Swamp Thing", ["Bass", "Growl", "Wet", "Mono"], 0.56, {
     voices: [
       [HOLLOW, 0.8, -1, 3, 0.1],
       [SAW, 0.7, -1, 4, 0.17],
@@ -113,7 +113,7 @@ export const MORE_NEUROFUNK: Recipe[] = [
     ],
     modulations: [warps(0, 0, 35), moves(1, 1, 40), faster(0)],
   }),
-  neuro("Plasma Cutter", ["Bass", "Sync", "Tearing", "Mono"], 0.53, {
+  neuro("Plasma Cutter", ["Bass", "Sync", "Tearing", "Mono"], 0.51, {
     voices: [
       [SAW, 0.85, -1, 2, 0.05],
       [SAW, 0.65, -1, 3, 0.16],
@@ -128,7 +128,7 @@ export const MORE_NEUROFUNK: Recipe[] = [
     effects: [dirt("kDiode2", 55, 85), notches(0.5, "BandReject", 45), squash(60), tone(4, 0)],
     modulations: [warps(1, 0, 70), moves(1, 1, -35), faster(1)],
   }),
-  neuro("Insectoid Senate", ["Bass", "Chattering", "Weird", "Mono"], 0.5, {
+  neuro("Insectoid Senate", ["Bass", "Chattering", "Weird", "Mono"], 0.51, {
     voices: [
       [PULSE, 0.75, -1, 2, 0.07],
       [SAW, 0.7, 0, 3, 0.12],
@@ -151,7 +151,7 @@ export const MORE_NEUROFUNK: Recipe[] = [
       faster(1),
     ],
   }),
-  neuro("Tectonic Drift", ["Bass", "Reese", "Slow", "Wide"], 0.5, {
+  neuro("Tectonic Drift", ["Bass", "Reese", "Slow", "Wide"], 0.48, {
     voices: [
       [SAW, 0.8, -1, 7, 0.2],
       [SQUARE, 0.5, -1, 3, 0.12],
@@ -185,7 +185,7 @@ export const MORE_NEUROFUNK: Recipe[] = [
     effects: [dirt("kOverdrive", 60, 85), squash(65), dirt("kTube", 35, 60), tone(6, 1)],
     modulations: [faster(0)],
   }),
-  neuro("Vantablack Growl", ["Bass", "Growl", "Dark", "Heavy", "Mono"], 0.46, {
+  neuro("Vantablack Growl", ["Bass", "Growl", "Dark", "Heavy", "Mono"], 0.49, {
     voices: [
       [SAW, 0.8, -1, 3, 0.09],
       [DRIVEN, 0.75, -2],
@@ -235,7 +235,7 @@ export const MORE_NEUROFUNK: Recipe[] = [
     ],
     macros: ["Metal", "Dirt"],
   }),
-  neuro("Ghost in the Gearbox", ["Bass", "Mechanical", "Gated", "Mono"], 0.49, {
+  neuro("Ghost in the Gearbox", ["Bass", "Mechanical", "Gated", "Mono"], 0.42, {
     voices: [
       [SAW, 0.8, -1, 3, 0.1],
       [SQUARE, 0.65, -1],
@@ -254,7 +254,7 @@ export const MORE_NEUROFUNK: Recipe[] = [
     gate: { curve: steps(1, 0.2, 1, 1, 0.1, 1, 0.6, 1, 0, 1, 1, 0.3, 1, 0, 1, 1), rate: 1 },
     effects: [dirt("kDiode2", 50, 80), squash(60), tone(2, 4)],
   }),
-  neuro("Subterranean Convoy", ["Bass", "Rolling", "Dark"], 0.5, {
+  neuro("Subterranean Convoy", ["Bass", "Rolling", "Dark"], 0.48, {
     voices: [
       [SAW, 0.8, -1, 4, 0.13],
       [DRIVEN, 0.6, -1],
@@ -274,7 +274,7 @@ export const MORE_NEUROFUNK: Recipe[] = [
       "0! . 12! 0 . 0! 0 . 5! . 3! 3 . 1! 0 _",
     ],
   }),
-  neuro("Quantum Woodpecker", ["Bass", "Technical", "Fill"], 0.44, {
+  neuro("Quantum Woodpecker", ["Bass", "Technical", "Fill"], 0.49, {
     voices: [
       [SAW, 0.8, -1, 2, 0.07],
       [THIN_PULSE, 0.6, 0, 2, 0.05],
@@ -298,7 +298,7 @@ export const MORE_NEUROFUNK: Recipe[] = [
       "0! 0x2 0x4 . 12!x3 0 . 6! 0!x6 _ 0 . 3!x4 1 0x2 .",
     ],
   }),
-  neuro("Orbital Bombardment", ["Bass", "Kick", "Sequence", "Huge"], 0.57, {
+  neuro("Orbital Bombardment", ["Bass", "Kick", "Sequence", "Huge"], 0.53, {
     voices: [
       [SAW, 0.8, -1, 4, 0.13],
       [SQUARE, 0.6, -1],
@@ -314,7 +314,7 @@ export const MORE_NEUROFUNK: Recipe[] = [
     modulations: [moves(1, 1, 40)],
     riffs: ["0! _ _ 0 . _ 0 _ . _ 0! _ 1! _ 0 .", "0! _ 0 _ . 3! _ 0 _ . 0! _ 6! 5 3 1"],
   }),
-  neuro("Airlock Failure", ["Chords", "Stab", "Dark", "Wide"], 0.4, {
+  neuro("Airlock Failure", ["Chords", "Stab", "Dark", "Wide"], 0.49, {
     voices: [
       [SAW, 0.75, 0, 7, 0.17],
       [PULSE, 0.6, -1, 3, 0.1],
@@ -354,7 +354,7 @@ export const MORE_NEUROFUNK: Recipe[] = [
     modulations: [moves(1, 1, 45), [macro + 2, "FXReverb 5", "kParamWet", 40]],
     macros: ["Open", "Dirt", "Room"],
   }),
-  neuro("Laser Scalpel", ["Lead", "Screaming", "Glide", "Mono"], 0.55, {
+  neuro("Laser Scalpel", ["Lead", "Screaming", "Glide", "Mono"], 0.46, {
     voices: [
       [SAW, 0.8, 0, 3, 0.09],
       [SQUARE, 0.6, -1, 2, 0.06],
@@ -374,7 +374,7 @@ export const MORE_NEUROFUNK: Recipe[] = [
       faster(1),
     ],
   }),
-  neuro("Call and Response Unit", ["Bass", "Alternating", "Talking", "Mono"], 0.53, {
+  neuro("Call and Response Unit", ["Bass", "Alternating", "Talking", "Mono"], 0.56, {
     voices: [
       [SAW, 0.8, -1, 3, 0.1],
       [VOCAL, 0.7, -1, 2, 0.05],
@@ -396,7 +396,7 @@ export const MORE_NEUROFUNK: Recipe[] = [
       faster(0),
     ],
   }),
-  neuro("Reactor Meltdown Riser", ["Riser", "Effect", "Tearing", "Mono"], 0.41, {
+  neuro("Reactor Meltdown Riser", ["Riser", "Effect", "Tearing", "Mono"], 0.4, {
     voices: [
       [SAW, 0.8, -1, 7, 0.22],
       [SAW, 0.7, 0, 5, 0.18],
