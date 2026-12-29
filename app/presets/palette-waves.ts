@@ -16,15 +16,17 @@ import { mix, newWaves, type Wave } from "./waves.ts";
 
 const { exp, log2, max, min, sin, cos, PI, abs } = Math;
 const wave = newWaves();
-const near = (overtone: number, center: number, octaves: number) =>
+
+export const near = (overtone: number, center: number, octaves: number) =>
   exp(-((log2(overtone / center) / octaves) ** 2));
+
 const only =
   (levels: Record<number, number>) =>
   (overtone: number): number =>
     levels[overtone] ?? 0;
 const isOdd = (overtone: number) => overtone % 2 === 1;
 
-const tones = (
+export const tones = (
   name: string,
   count: number,
   level: (overtone: number, time: number) => number,

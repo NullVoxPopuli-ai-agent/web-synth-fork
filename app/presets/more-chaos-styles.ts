@@ -18,7 +18,6 @@ import { STACCATO, TIGHT, tone } from "./phat.ts";
 import {
   bars,
   DRIVEN,
-  hits,
   HOLLOW,
   keys,
   PULSE,
@@ -33,7 +32,6 @@ import {
   TRIANGLE,
   VOCAL,
 } from "./recipe.ts";
-import { line } from "./speech.ts";
 import { style } from "./styles.ts";
 import { NO_LOWS, scene, thin } from "./takes.ts";
 import { SEMITONE } from "./vocals.ts";
@@ -197,25 +195,6 @@ export const MORE_DARIACORE: Recipe[] = [
       [macro + 1, "FXDistortion 0", "kParamDrive", 35],
     ],
     macros: ["Smaller", "Crush"],
-  }),
-  dariacore("Trampoline Lawsuit", ["Drums", "Bass", "Gated"], 0.56, {
-    voices: [
-      [SQUARE, 0.75, -1],
-      [SAW, 0.65, 0, 5, 0.14],
-      [SINE, 0.7, -1],
-    ],
-    global: { kParamMonoToggle: true },
-    sub: 0.95,
-    filter: [0.5, 15, 60],
-    gate: { curve: hits(1, 0.5, 1, 1, 0, 1, 0.6, 1), rate: 1 / 2 },
-    settings: { "LFO 1": { kParamRate: bars(1 / 4) } },
-    curves: { 1: line([0, 1], [0.35, 0], [1, 0]) },
-    effects: [dirt("kSoftSat", 50, 80), squash(50), tone(4, 0)],
-    modulations: [
-      [lfo + 1, "Oscillator 0", "kParamCoarsePit", 12 * SEMITONE],
-      [lfo + 1, "Oscillator 2", "kParamCoarsePit", 12 * SEMITONE],
-      [modWheel, "LFO 5", "kParamRate", 9],
-    ],
   }),
 ];
 

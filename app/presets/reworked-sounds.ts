@@ -3,12 +3,14 @@ import { SOURCES } from "#synth/patch.ts";
 import { TONGUE } from "./didgeridoo-waves.ts";
 import { BIG_SNARE, ORCHESTRA } from "./eighties-waves.ts";
 import { GLASS_HIT } from "./foley-waves.ts";
+import { DEMON } from "./growl-waves.ts";
 import { LATEX_BASS } from "./hyper-waves.ts";
 import { CHORUS, crush, DEEP_CHORUS, FLANGER, PHASER, sweep } from "./kit.ts";
 import { dirt, room, squash, wide } from "./moving.ts";
 import * as raw from "./palette-waves.ts";
 import { tone } from "./phat.ts";
 import {
+  bars,
   HOLLOW,
   PULSE,
   type Recipe,
@@ -50,6 +52,9 @@ const whimsy = kind("Whimsy", 110);
 const phonk = kind("Drift phonk", 140);
 const dream = kind("Dreamsynth", 110);
 const argent = kind("Argent metal", 120);
+
+const dariacore = kind("Dariacore", 170);
+const futurepop = kind("Futurepop", 132);
 
 const BLINK = steps(1, 0, 0.6, 0, 1, 1, 0, 0.3);
 
@@ -421,6 +426,14 @@ export const REWORKED_SOUNDS: Record<string, Recipe[]> = {
     }),
   ],
   EBM: [
+    ebm("Megaphone Command", ["Voice", "Shout", "Mono"], 0.81, {
+      parts: [shot(DEMON, 0.9, { follow: 0.35, pitch: 14 }), hit(raw.WHIP, 0.3)],
+      play: "mono",
+      riffs: ["0! . . . 0! . . 0 0! . . . 3! . -2! ."],
+      shape: [0.001, 0.22, 0.2, 0.04],
+      fx: [sweep("B12", 0.6, 45), dirt("kHardClip", 45, 70)],
+      sub: 0.5,
+    }),
     ebm("Drill Sergeant Stab", ["Stab", "Orchestra", "Command"], 0.76, {
       parts: [shot(ORCHESTRA, 0.7, { pitch: -5 }), hit(raw.WHIP, 0.4)],
       play: "mono",
@@ -696,6 +709,30 @@ export const REWORKED_SOUNDS: Record<string, Recipe[]> = {
       step: 1 / 32,
       fx: [dirt("kHardClip", 65, 80), squash(35)],
       shape: [0.001, 0.5, 0.4, 0.03],
+    }),
+  ],
+  Dariacore: [
+    dariacore("Trampoline Lawsuit", ["Mallet", "Bouncy", "Riff"], 0.74, {
+      parts: [
+        hit(raw.OIL_DRUM, 0.4, 5),
+        tab(raw.MARIMBA, 0.6, 0.9, 0),
+        tab(raw.CLAVINET, 0.5, 0.5, -1),
+      ],
+      riffs: ["0! 12 . 7 0! . 19 12 5! 17 . 12 -2! 10 7 ."],
+      falls: [12, 0.09],
+      shape: [0.001, 0.3, 0.1, 0.05],
+      sub: 0.5,
+      fx: [dirt("kSoftSat", 45, 60)],
+    }),
+  ],
+  Futurepop: [
+    futurepop("Heartbeat Protocol", ["Drums", "Pulse", "Glass"], 0.61, {
+      parts: [hit(raw.HEARTBEAT, 0.9), cycle(raw.DIGITAL_WIND, 3, 0.6, 0, uni(3, 0.1))],
+      shape: [0.15, 1, 0.9, 0.2],
+      set: { "LFO 7": { kParamRate: bars(1 / 2) } },
+      curves: { 7: line([0, 0], [0.04, 1], [0.2, 0], [0.24, 0.7], [0.45, 0], [1, 0]) },
+      moves: [[lfo + 7, "Oscillator 1", "kParamVolume", 45]],
+      sub: 0.4,
     }),
   ],
 };

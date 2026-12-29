@@ -20,6 +20,7 @@ import { DREAM_ARPS } from "./dream-arps.ts";
 import { DREAM_TEXTURES } from "./dream-textures.ts";
 import { DREAMSYNTH } from "./dreamsynth.ts";
 import { DREAM_MACHINES, DREAMWAVE, RETROWAVE } from "./dreamwave.ts";
+import { CYMBALS, SNARES } from "./drums.ts";
 import { EIGHTIES, VHS } from "./eighties.ts";
 import { ENGINES } from "./engines.ts";
 import { FOLEY } from "./foley.ts";
@@ -36,6 +37,7 @@ import {
   INDUSTRIAL,
   WITCH_HOUSE,
 } from "./goth-styles.ts";
+import { GROWLS } from "./growls.ts";
 import { HYPERPOP } from "./hyperpop.ts";
 import { KICKS } from "./kicks.ts";
 import { ATMOSPHERIC, HARDWAVE, KAWAII } from "./melodic-styles.ts";
@@ -86,8 +88,11 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Bells", BELLS],
   ["Glitch-hop", GLITCH_HOP],
   ["Bass", BASSES],
+  ["Growls", GROWLS],
   ["Bouncy", BOUNCE],
   ["Kicks", KICKS],
+  ["Snares", SNARES],
+  ["Cymbals", CYMBALS],
   [ARPS, [...CHORD_ARPS, ...RIFF_ARPS]],
   ["Strings", STRINGS],
   ["Sitar", SITARS],
