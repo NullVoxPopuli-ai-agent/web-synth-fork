@@ -9,10 +9,8 @@ import { STACCATO, TIGHT, tone } from "./phat.ts";
 import {
   bars,
   DRIVEN,
-  hits,
   HOLLOW,
   keys,
-  PULSE,
   type Recipe,
   riff,
   SAW,
@@ -24,7 +22,6 @@ import {
   TRIANGLE,
   VOCAL,
 } from "./recipe.ts";
-import { line } from "./speech.ts";
 import { style } from "./styles.ts";
 import { NO_LOWS, scene, thin } from "./takes.ts";
 import { SYLLABLES } from "./voice-waves.ts";
@@ -432,22 +429,6 @@ export const HEXD: Recipe[] = [
     pluck: [20, 0.2],
     effects: [crush(13, 80), dirt("kSoftSat", 35, 65), squash(30), tone(5, -3)],
   }),
-  hexd("Shareware Trance", ["Trance", "Bitcrushed", "Supersaw"], 0.6, {
-    voices: [
-      [SAW, 0.8, 0, 7, 0.15],
-      [SAW, 0.6, 1, 5, 0.12],
-      [PULSE, 0.55, -1],
-    ],
-    sub: 0.7,
-    filter: [0.52, 12, 30],
-    pluck: [32, 0.12],
-    shape: [0.0005, 0.25, 0.5, 0.03],
-    effects: [crush(12, 75), dirt("kSoftSat", 40, 70), squash(35), tone(4, -3)],
-    riffs: [
-      "0! 12 7 0 12! 7 0 12 3! 15 10 3 -2! 10 5 -2",
-      "0! . 12 . 0 12! . 14 15! . 12 . 10 7! . 3",
-    ],
-  }),
   scene({
     name: "Autotune Ghost",
     tags: ["Hexd", "Vocals", "Chop", "Bitcrushed", "Arp", "Hold one key", "160 BPM"],
@@ -517,19 +498,5 @@ export const HEXD: Recipe[] = [
       keys("5! 4 3 2 1 0 . 2x4 6! 5 4 3 2 1 . 3x4"),
       keys("0! . 0x3 . 3! . 2 4 . 4x3 . 5! . 1"),
     ],
-  }),
-  hexd("Melting Hard Drive", ["Bass", "Glitch", "Bitcrushed", "Mono"], 0.59, {
-    voices: [
-      [SAW, 0.75, -1, 4, 0.12],
-      [DRIVEN, 0.65, -1],
-      [HOLLOW, 0.45, 0, 2, 0.07],
-    ],
-    sub: 0.75,
-    filter: [0.5, 25, 60],
-    wobble: { rate: 1 / 2, curve: hits(1, 0.4, 0.8, 0.2, 1, 0.6), amount: 35, isFree: false },
-    settings: { "LFO 1": { kParamRate: bars(1) } },
-    curves: { 1: line([0, 0], [0.4, 0.2], [0.5, 1], [0.6, 0.1], [0.85, 0.7], [1, 0]) },
-    effects: [crush(10, 80), dirt("kDiode1", 45, 70), squash(45), tone(4, -2)],
-    modulations: [[lfo + 1, "FXDistortion 0", "kParamDrive", 30]],
   }),
 ];

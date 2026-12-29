@@ -16,7 +16,6 @@ import {
   SQUARE,
   steps,
   THIN_PULSE,
-  TRIANGLE,
   VOCAL,
 } from "./recipe.ts";
 import { line } from "./speech.ts";
@@ -78,41 +77,6 @@ export const MORE_NEUROFUNK: Recipe[] = [
     ],
     modulations: [moves(1, 1, 38), moves(2, 4, -30)],
   }),
-  neuro("Yoi Machine", ["Bass", "Talking", "Growl", "Mono"], 0.56, {
-    voices: [
-      [SAW, 0.8, -1, 3, 0.08],
-      [VOCAL, 0.7, -1, 2, 0.06],
-      [SQUARE, 0.4, 0],
-    ],
-    warps: [["kFM_OSC", 0.1]],
-    sub: 0.9,
-    type: "FormantTWO",
-    filter: [0.15, 55, 60],
-    wobble: { rate: 1 / 4, curve: YOI, amount: 72, isFree: false },
-    effects: [dirt("kOverdrive", 50, 80), squash(60), tone(5, 0)],
-    modulations: [warps(0, 0, 30), faster(0)],
-  }),
-  neuro("Cybernetic Swamp Thing", ["Bass", "Growl", "Wet", "Mono"], 0.56, {
-    voices: [
-      [HOLLOW, 0.8, -1, 3, 0.1],
-      [SAW, 0.7, -1, 4, 0.17],
-      [SINE, 0.5, 0],
-    ],
-    warps: [["kFM_OSC2", 0.2]],
-    sub: 0.6,
-    type: "CombL6P",
-    filter: [0.45, 55, 50],
-    wobble: { rate: 1 / 2, curve: LURCH, amount: 42, isFree: false },
-    settings: { "LFO 1": free(0.7) },
-    effects: [
-      dirt("kTapeSat", 55, 85),
-      notches(0.35),
-      squash(60),
-      dirt("kSoftSat", 35, 60),
-      tone(2, 4),
-    ],
-    modulations: [warps(0, 0, 35), moves(1, 1, 40), faster(0)],
-  }),
   neuro("Plasma Cutter", ["Bass", "Sync", "Tearing", "Mono"], 0.51, {
     voices: [
       [SAW, 0.85, -1, 2, 0.05],
@@ -170,20 +134,6 @@ export const MORE_NEUROFUNK: Recipe[] = [
       tone(2, 4),
     ],
     modulations: [moves(1, 3, 35)],
-  }),
-  neuro("Bone Conduction", ["Bass", "Hollow", "Resonant", "Mono"], 0.53, {
-    voices: [
-      [DRIVEN, 0.8, -1, 2, 0.05],
-      [SAW, 0.7, -1, 3, 0.11],
-      [TRIANGLE, 0.5, 0],
-    ],
-    warps: [["kRM_OSC2", 0.35]],
-    sub: 0.9,
-    type: "BP12",
-    filter: [0.36, 60, 70],
-    wobble: { rate: 1 / 2, curve: LURCH, amount: 42, isFree: false },
-    effects: [dirt("kOverdrive", 60, 85), squash(65), dirt("kTube", 35, 60), tone(6, 1)],
-    modulations: [faster(0)],
   }),
   neuro("Vantablack Growl", ["Bass", "Growl", "Dark", "Heavy", "Mono"], 0.49, {
     voices: [
@@ -353,26 +303,6 @@ export const MORE_NEUROFUNK: Recipe[] = [
     ],
     modulations: [moves(1, 1, 45), [macro + 2, "FXReverb 5", "kParamWet", 40]],
     macros: ["Open", "Dirt", "Room"],
-  }),
-  neuro("Laser Scalpel", ["Lead", "Screaming", "Glide", "Mono"], 0.46, {
-    voices: [
-      [SAW, 0.8, 0, 3, 0.09],
-      [SQUARE, 0.6, -1, 2, 0.06],
-      [SAW, 0.5, -1],
-    ],
-    warps: [["kSyncWindow", 0.2]],
-    global: { kParamMonoToggle: true, kParamLegato: true, kParamPortamentoTime: 0.09 },
-    sub: 0.5,
-    type: "Scream",
-    filter: [0.55, 45, 60],
-    settings: { "LFO 1": synced(1 / 4), "LFO 2": { ...free(6), kParamMode: "Retrig" } },
-    effects: [dirt("kOverdrive", 50, 80), squash(50), tone(5, -2), room(6, 40)],
-    modulations: [
-      warps(1, 0, 40),
-      [lfo + 2, "Oscillator 0", "kParamCoarsePit", 0.4 * SEMITONE],
-      [lfo + 2, "Oscillator 1", "kParamCoarsePit", 0.4 * SEMITONE],
-      faster(1),
-    ],
   }),
   neuro("Call and Response Unit", ["Bass", "Alternating", "Talking", "Mono"], 0.56, {
     voices: [

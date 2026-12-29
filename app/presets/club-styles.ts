@@ -5,7 +5,6 @@ import { DARK_HALL_LOOP } from "./engine-waves.ts";
 import { dirt, room, squash } from "./moving.ts";
 import { tone } from "./phat.ts";
 import {
-  bars,
   DRIVEN,
   hits,
   HOLLOW,
@@ -26,7 +25,7 @@ import { scene } from "./takes.ts";
 import { SEMITONE } from "./vocals.ts";
 import { SYLLABLES } from "./voice-waves.ts";
 
-const { alternate1, alternate2, env, lfo, macro, modWheel, random1, velocity } = SOURCES;
+const { alternate1, alternate2, env, lfo, macro, modWheel } = SOURCES;
 
 const HIT = { kParamMonoToggle: true, kParamLegato: false, kParamPortamentoTime: 0 };
 const SLIDE = { kParamMonoToggle: true, kParamLegato: true, kParamPortamentoTime: 0.12 };
@@ -383,24 +382,6 @@ export const AMAPIANO: Recipe[] = [
     effects: [dirt("kTapeSat", 35, 60), tone(3, 2), room(5, 25, "kPlate")],
     modulations: [[env + 1, "WTOsc 0", "kParamWarp", 42]],
   }),
-  amapiano("Sunset Rhodes", ["Keys", "Electric piano", "Warm"], 0.51, {
-    voices: [
-      [SINE, 0.9, 0, 2, 0.03],
-      [SINE, 0, 2],
-      [TRIANGLE, 0.45, -1],
-    ],
-    warps: [["kFM_OSC", 0.05]],
-    isPoly: true,
-    filter: [0.62, 5, 35],
-    shape: [0.001, 1.4, 0.25, 0.18],
-    effects: [dirt("kTube", 25, 55), ["FXChorus", { kParamWet: 35 }], tone(3, 1), room(8, 45)],
-    modulations: [
-      [env + 1, "WTOsc 0", "kParamWarp", 14],
-      [velocity, "WTOsc 0", "kParamWarp", 10],
-      [macro + 2, "FXReverb 3", "kParamWet", 40],
-    ],
-    macros: ["Open", "Dirt", "Room"],
-  }),
   amapiano("Rooftop Organ Stab", ["Organ", "Chords", "Stab"], 0.49, {
     voices: [
       [SINE, 0.8, 0],
@@ -540,45 +521,6 @@ export const HARD_TECHNO: Recipe[] = [
     shape: [0.0005, 0.25, 0.4, 0.03],
     effects: [dirt("kDiode2", 45, 70), squash(45), tone(4, 0)],
     riffs: ["0! . 0 3 . 0! . 5 . 3! . 0 . 6! 5 3", "0!x2 0 0x2 0 3! 0 0!x2 0 0x2 0 7! 6x3 5"],
-  }),
-  hard("Acid Rust Bath", ["Acid", "Bass", "Sequence"], 0.55, {
-    voices: [
-      [SAW, 0.85, -1],
-      [SQUARE, 0.5, -1],
-    ],
-    sub: 0.6,
-    type: "LadderAcid",
-    filter: [0.28, 70, 85],
-    pluck: [35, 0.12],
-    shape: [0.0005, 0.3, 0.5, 0.02],
-    settings: { "LFO 1": { kParamRate: bars(4) } },
-    effects: [dirt("kDiode1", 55, 80), squash(30), tone(4, -1)],
-    modulations: [
-      [lfo + 1, "VoiceFilter 0", "kParamFreq", 25],
-      [random1, "VoiceFilter 0", "kParamFreq", 12],
-    ],
-    riffs: [
-      "0! 0 12 0 3! 0 0 12x2 0! 1 0 12 0 3! 13 0x2",
-      "0! . 0 12! . 0 10 0 0!x3 . 12 0 7! 6 3 1",
-    ],
-  }),
-  hard("Factory Gate Stab", ["Chords", "Stab", "Industrial"], 0.53, {
-    voices: [
-      [SAW, 0.75, -1, 4, 0.12],
-      [THIN_PULSE, 0.6, 0, 3, 0.1],
-      [HOLLOW, 0.5, 0],
-    ],
-    warps: [
-      ["kOff", 0],
-      ["kFM_OSC", 0.2],
-    ],
-    isPoly: true,
-    sub: 0.5,
-    filter: [0.4, 25, 70],
-    pluck: [35, 0.12],
-    shape: [0.0005, 0.35, 0.1, 0.05],
-    noise: { amount: 15 },
-    effects: [dirt("kOverdrive", 45, 75), squash(45), tone(5, 0), room(6, 30, "kPlate")],
   }),
   hard("Schranz Conveyor", ["Percussion", "Loop", "Metallic", "Gated"], 0.66, {
     voices: [

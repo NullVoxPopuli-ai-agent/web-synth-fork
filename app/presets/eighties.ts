@@ -536,22 +536,6 @@ export const EIGHTIES: Recipe[] = [
       [modWheel, "WTOsc 0", "kParamWarp", 25],
     ],
   }),
-  eighties("Arena Poly Brass", ["Brass", "Chords", "Bright", "Huge"], 0.49, {
-    voices: [
-      [SAW, 0.8, 0, 3, 0.07],
-      [SAW, 0.7, 0, 2, 0.12],
-      [SAW, 0.6, -1, 2, 0.06],
-    ],
-    isPoly: true,
-    sub: 0.45,
-    filter: [0.7, 10, 35],
-    pluck: [20, 0.5],
-    shape: [0.004, 0.9, 0.85, 0.1],
-    drop: -0.5,
-    effects: [dirt("kSoftSat", 30, 55), CHORUS, squash(40), tone(4, 2), room(8, 50)],
-    modulations: [more(4)],
-    macros: ROOMY,
-  }),
   drum(
     "Orchestra Stab '85",
     ["Orchestra", "Stab", "Sampler", "8 bit"],
@@ -680,32 +664,6 @@ export const EIGHTIES: Recipe[] = [
       22,
     ]),
   }),
-  eighties("Hard Sync Heroics", ["Lead", "Sync", "Screaming", "Mono"], 0.59, {
-    voices: [
-      [SAW, 0.85, 0],
-      [SAW, 0.6, -1, 2, 0.06],
-      [SQUARE, 0.4, -1],
-    ],
-    warps: [["kSync", 0.12]],
-    global: LEAD,
-    sub: 0.35,
-    filter: [0.64, 12, 55],
-    pluck: [12, 0.5],
-    settings: { "LFO 1": { ...free(5.8), kParamDelay: 0.3, kParamRise: 0.3 } },
-    effects: [dirt("kTube", 45, 70), CHORUS, squash(40), tone(4, -1), room(8, 45)],
-    modulations: [
-      [env + 1, "WTOsc 0", "kParamWarp", 55],
-      [modWheel, "WTOsc 0", "kParamWarp", 40],
-      ...[0, 1, 2].map((id): Modulations[number] => [
-        lfo + 1,
-        `Oscillator ${id}`,
-        "kParamCoarsePit",
-        0.35 * SEMITONE,
-      ]),
-      more(4),
-    ],
-    macros: ROOMY,
-  }),
   eighties("Chorus String Machine", ["Strings", "Pad", "Ensemble", "Warm"], 0.5, {
     voices: [
       [SAW, 0.75, 0, 3, 0.07],
@@ -761,41 +719,6 @@ export const EIGHTIES: Recipe[] = [
     ],
     modulations: [[random1, "VoiceFilter 0", "kParamFreq", 6], more(4)],
     macros: ROOMY,
-  }),
-  eighties("Quarter in the Slot", ["Arcade", "Chip", "Arp", "Bright"], 0.6, {
-    voices: [
-      [SQUARE, 0.8, 0],
-      [THIN_PULSE, 0.5, 0],
-      [TRIANGLE, 0.7, -1],
-    ],
-    sub: 0.5,
-    filter: [0.75, 5, 35],
-    pluck: [10, 0.08],
-    shape: [0.0005, 0.2, 0.4, 0.03],
-    step: 1 / 32,
-    effects: [dirt("kTube", 30, 50), squash(35), tone(4, 0)],
-    riffs: [
-      "0! 4 7 12 0 4 7 12 5! 9 12 17 5 9 12 17",
-      "0! 3 7 12 15 12 7 3 -4! 0 3 8 12 8 3 0",
-      "12! 11 10 9 8 7 6 5 4! 5 6 7 8 9 10 11",
-    ],
-  }),
-  eighties("Aerobics Class", ["Bass", "Kick", "Synth pop", "Sequence"], 0.61, {
-    voices: [
-      [SAW, 0.75, -1, 2, 0.05],
-      [SQUARE, 0.55, 0],
-      [SAW, 0.45, 0, 5, 0.13],
-    ],
-    sub: 1,
-    kick: { duck: true },
-    filter: [0.48, 20, 50],
-    pluck: [30, 0.1],
-    shape: [0.0005, 0.25, 0.5, 0.03],
-    effects: [dirt("kTube", 40, 65), CHORUS, squash(45), tone(3, 2)],
-    riffs: [
-      "0! _ 12 0 0! _ 12 0 5! _ 17 5 7! _ 19 7",
-      "0! 12 0 12 0! 12 0 12 -3! 9 -3 9 -5! 7 -5 7",
-    ],
   }),
   eighties("Boom Box Chant", ["Bass", "Vocal", "Robot", "Mono"], 0.55, {
     voices: [

@@ -27,40 +27,6 @@ const { env, lfo, macro, modWheel, velocity } = SOURCES;
 const color = style("Color bass", 145);
 
 export const COLOR_BASS: Recipe[] = [
-  color("Stained Glass Growl", ["Bass", "Growl", "Chord", "Mono"], 0.6, {
-    voices: [
-      [SAW, 0.75, 0, 3, 0.07],
-      [SAW, 0.65, 0, 3, 0.07],
-      [VOCAL, 0.7, -1],
-    ],
-    tune: [0, 7, 0],
-    sub: 0.85,
-    type: "FormantTWO",
-    filter: [0.3, 45, 45],
-    wobble: {
-      rate: 1 / 4,
-      curve: line([0, 0], [0.35, 1], [0.6, 0.3], [1, 0]),
-      amount: 50,
-      isFree: false,
-    },
-    effects: [dirt("kSoftSat", 40, 70), squash(55), tone(3, 4)],
-    modulations: [[modWheel, "LFO 0", "kParamRate", 10]],
-  }),
-  color("Prism Chord Bass", ["Bass", "Chord", "Bright", "Mono"], 0.56, {
-    voices: [
-      [SAW, 0.75, 0, 5, 0.1],
-      [SAW, 0.7, 0, 5, 0.1],
-      [SAW, 0.65, 0, 5, 0.1],
-    ],
-    tune: [0, 7, 15],
-    sub: 0.9,
-    type: "CombHL6P",
-    filter: [0.62, 55, 20],
-    pluck: [22, 0.35],
-    effects: [dirt("kSoftSat", 35, 60), squash(55), tone(4, 3)],
-    modulations: [[macro + 2, "Oscillator 2", "kParamCoarsePit", 100 / 128]],
-    macros: ["Open", "Dirt", "Minor to major"],
-  }),
   color("Glass Resonator", ["Bass", "Resonator", "Metallic", "Mono"], 0.45, {
     voices: [
       [DRIVEN, 0.75, -1, 2, 0.05],
@@ -149,20 +115,6 @@ export const COLOR_BASS: Recipe[] = [
       "0!x3 _ _ 0! 15 12 0!x6 _ 7! . 10!x3 _ 12! .",
     ],
   }),
-  color("Liquid Crystal Chords", ["Chords", "Supersaw", "Resonator", "Wide"], 0.5, {
-    voices: [
-      [SAW, 0.8, 0, 7, 0.16],
-      [SAW, 0.65, -1, 4, 0.1],
-      [HOLLOW, 0.5, 1, 3, 0.08],
-    ],
-    isPoly: true,
-    sub: 0.45,
-    type: "CombL6P",
-    filter: [0.7, 40, 15],
-    wobble: { rate: 0.35, amount: 18, isFree: true },
-    pluck: [15, 0.3],
-    effects: [dirt("kSoftSat", 30, 60), squash(50), tone(3, 3)],
-  }),
   moving({
     name: "Shattered Prism",
     tags: ["Color bass", "Bass", "Metallic", "Bell", "Mono"],
@@ -196,22 +148,6 @@ export const COLOR_BASS: Recipe[] = [
 const midtempo = style("Midtempo bass", 100);
 
 export const MIDTEMPO: Recipe[] = [
-  midtempo("Chrome Panther", ["Bass", "Cyberpunk", "Dark", "Mono"], 0.52, {
-    voices: [
-      [SAW, 0.8, -1, 2, 0.05],
-      [SQUARE, 0.65, -1],
-      [DRIVEN, 0.5, 0, 2, 0.06],
-    ],
-    sub: 0.8,
-    filter: [0.36, 30, 75],
-    wobble: {
-      rate: 1 / 2,
-      curve: line([0, 1], [0.25, 0.3], [0.5, 0.75], [1, 0]),
-      amount: 35,
-      isFree: false,
-    },
-    effects: [dirt("kDiode1", 55, 80), squash(45), tone(4, -1)],
-  }),
   midtempo("Neon Butcher", ["Bass", "Distorted", "Cyberpunk"], 0.52, {
     voices: [
       [SAW, 0.8, -1, 3, 0.06],
@@ -259,18 +195,6 @@ export const MIDTEMPO: Recipe[] = [
       [lfo + 1, "VoiceFilter 0", "kParamFreq", 60],
       [lfo + 1, "WTOsc 0", "kParamWarp", 50],
     ],
-  }),
-  midtempo("Night City Siren", ["Lead", "Glide", "Cyberpunk", "Mono"], 0.53, {
-    voices: [
-      [SQUARE, 0.75, 0, 2, 0.06],
-      [SAW, 0.75, 0, 3, 0.1],
-      [SAW, 0.6, -1, 2, 0.05],
-    ],
-    global: { kParamMonoToggle: true, kParamLegato: true, kParamPortamentoTime: 0.18 },
-    sub: 0.5,
-    filter: [0.58, 25, 60],
-    pluck: [15, 0.3],
-    effects: [dirt("kDiode2", 45, 70), squash(40), tone(4, 0)],
   }),
   midtempo("Droid Funeral", ["Chords", "Stab", "Dark"], 0.51, {
     voices: [
@@ -346,25 +270,6 @@ export const NEUROFUNK: Recipe[] = [
     filter: [0.45, 35, 55],
     wobble: { rate: 0.4, amount: 35, isFree: true },
     effects: [dirt("kDiode1", 50, 75), squash(55), dirt("kSoftSat", 30, 60), tone(4, 0)],
-  }),
-  neuro("Snarling Turbine", ["Bass", "Growl", "Twisting", "Mono"], 0.52, {
-    voices: [
-      [SAW, 0.8, -1, 3, 0.1],
-      [DRIVEN, 0.7, -1, 2, 0.06],
-      [SAW, 0.5, 0, 3, 0.12],
-    ],
-    warps: [["kFM_OSC", 0.15]],
-    sub: 0.85,
-    type: "Phase48P",
-    filter: [0.4, 60, 50],
-    wobble: {
-      rate: 1 / 2,
-      curve: line([0, 0.2], [0.3, 1], [0.45, 0.4], [0.7, 0.8], [1, 0.2]),
-      amount: 45,
-      isFree: false,
-    },
-    effects: [dirt("kOverdrive", 45, 75), squash(55), tone(4, 0)],
-    modulations: [[lfo, "WTOsc 0", "kParamWarp", 30]],
   }),
   neuro("Razor Roller", ["Bass", "Rolling"], 0.51, {
     voices: [

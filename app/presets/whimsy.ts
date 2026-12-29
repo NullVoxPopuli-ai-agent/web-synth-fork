@@ -1,6 +1,6 @@
 import { SOURCES } from "#synth/patch.ts";
 
-import { ARCADE_BELL, CHIP, PLUSH_KEYS } from "./arcadia-waves.ts";
+import { ARCADE_BELL, PLUSH_KEYS } from "./arcadia-waves.ts";
 import { BALL_BOUNCE, BOING, COIL_SPRING, SLAP_BASS, SMALL_KICK } from "./bounce-waves.ts";
 import { CUCKOO, TICK, TOCK } from "./clock-waves.ts";
 import { GLASS_DROPLET, WATER_NOTE } from "./foley-waves.ts";
@@ -38,7 +38,7 @@ import { NO_LOWS, thin } from "./takes.ts";
 import { SEMITONE } from "./vocals.ts";
 import { HELD_OH, HELD_OO } from "./voice-waves.ts";
 
-const { alternate1, alternate2, env, lfo, macro, modWheel, random1, random2, velocity } = SOURCES;
+const { alternate1, alternate2, env, lfo, macro, random1, random2, velocity } = SOURCES;
 
 const POLY = { kParamPolyCount: 10 };
 const wobbly = style("Whimsy", 110);
@@ -370,32 +370,4 @@ export const WHIMSY: Recipe[] = [
       ],
     },
   ),
-  moving({
-    name: "Tiny Wizard Lead",
-    tags: ["Whimsy", "Lead", "Chiptune", "Sparkle", "Mono"],
-    volume: 0.75,
-    layers: [
-      { wave: CHIP, seconds: 0.7, octave: 0, volume: 0.6 },
-      { wave: ARCADE_BELL, seconds: 0.3, octave: 0, volume: 0.4 },
-    ],
-    sub: 0.5,
-    settings: {
-      "Oscillator 2": { kParamEnable: true, kParamVolume: 0.5, kParamOctave: -1 },
-      "WTOsc 2": { kParamTablePos: SQUARE },
-      "LFO 4": { kParamRate: bars(1 / 32), kParamMode: "Retrig" },
-      "Env 2": { kParamAttack: 0, kParamDecay: 0.22, kParamSustain: 0 },
-    },
-    curves: { 4: steps(0, 0.58, 1) },
-    decay: 0.5,
-    sustain: 0.6,
-    release: 0.06,
-    effects: [dirt("kSoftSat", 30, 60), squash(30), tone(4, 0), room(0)],
-    modulations: [
-      [lfo + 4, "Oscillator 0", "kParamCoarsePit", 12 * SEMITONE, env + 2],
-      [modWheel, "Env 2", "kParamDecay", 25],
-      [macro, "Env 2", "kParamDecay", 25],
-      [macro + 1, "FXReverb 3", "kParamWet", 40],
-    ],
-    macros: ["Spell", "Hall"],
-  }),
 ];

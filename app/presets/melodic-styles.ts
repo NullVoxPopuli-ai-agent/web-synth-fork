@@ -8,14 +8,11 @@ import {
   bars,
   HOLLOW,
   keys,
-  PULSE,
-  PUMP,
   type Recipe,
   riff,
   SAW,
   SINE,
   SQUARE,
-  steps,
   stepsOf,
   THIN_PULSE,
   TRIANGLE,
@@ -43,21 +40,6 @@ const HALL: Effect = room(0, 45);
 const kawaii = style("Kawaii future bass", 150);
 
 export const KAWAII: Recipe[] = [
-  kawaii("Mochi Bounce Chords", ["Chords", "Supersaw", "Bouncy"], 0.55, {
-    voices: [
-      [SAW, 0.8, 0, 7, 0.16],
-      [SAW, 0.6, -1, 4, 0.1],
-      [SQUARE, 0.35, 1],
-    ],
-    isPoly: true,
-    sub: 0.45,
-    filter: [0.6, 10, 30],
-    pluck: [40, 0.18],
-    gate: { curve: PUMP, rate: 1 / 4 },
-    effects: [dirt("kSoftSat", 25, 60), squash(45), tone(3, 3), HALL],
-    modulations: [air(3)],
-    macros: AIRY,
-  }),
   kawaii("Strawberry Wobble", ["Chords", "Wobble", "Supersaw"], 0.54, {
     voices: [
       [SAW, 0.8, 0, 7, 0.15],
@@ -231,18 +213,6 @@ export const HARDWAVE: Recipe[] = [
     modulations: [air(3)],
     macros: AIRY,
   }),
-  hardwave("Glacier Reese", ["Bass", "Reese", "Deep", "Mono"], 0.54, {
-    voices: [
-      [SAW, 0.8, -1, 4, 0.14],
-      [SAW, 0.6, -1, 2, 0.25],
-      [PULSE, 0.4, 0, 2, 0.08],
-    ],
-    global: { kParamMonoToggle: true, kParamLegato: true, kParamPortamentoTime: 0.12 },
-    sub: 0.95,
-    filter: [0.4, 15, 50],
-    wobble: { rate: 0.2, amount: 20, isFree: true },
-    effects: [dirt("kTapeSat", 45, 75), squash(35), tone(4, 0)],
-  }),
   hardwave("Aurora Stormfront", ["Chords", "Supersaw", "Huge"], 0.5, {
     voices: [
       [SAW, 0.8, 0, 9, 0.2],
@@ -278,20 +248,6 @@ export const HARDWAVE: Recipe[] = [
       [macro + 1, "FXReverb 3", "kParamWet", 40],
     ],
     macros: ["Ice", "Room"],
-  }),
-  hardwave("Midnight Ski Lift", ["Trance", "Supersaw", "Gated"], 0.56, {
-    voices: [
-      [SAW, 0.8, 0, 7, 0.16],
-      [SAW, 0.6, -1, 5, 0.1],
-      [HOLLOW, 0.4, 1, 2, 0.05],
-    ],
-    isPoly: true,
-    sub: 0.4,
-    filter: [0.6, 12, 25],
-    gate: { curve: steps(1, 0, 0.8, 1, 0, 0.9, 1, 0, 1, 0, 0.8, 1, 0, 0.7, 1, 0.9), rate: 1 },
-    effects: [dirt("kSoftSat", 30, 60), squash(40), ICE, room(5, 50)],
-    modulations: [air(3)],
-    macros: AIRY,
   }),
   hardwave("Snowblind Anthem", ["Lead", "Trance", "Supersaw"], 0.53, {
     voices: [
