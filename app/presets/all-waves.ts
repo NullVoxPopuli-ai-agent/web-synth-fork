@@ -1,5 +1,6 @@
 import "./arcadia-waves.ts";
 import "./bounce-waves.ts";
+import "./clock-waves.ts";
 import "./engine-waves.ts";
 import "./foley-waves.ts";
 import "./hyper-waves.ts";

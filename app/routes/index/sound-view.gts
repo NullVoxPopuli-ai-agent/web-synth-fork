@@ -20,9 +20,8 @@ function drawTable(
   width: number,
   height: number,
   { frames, data }: Wavetable,
-  position: number,
+  position?: number,
 ) {
-  const current = position * (frames - 1);
   const count = Math.min(frames, FRAMES_SHOWN);
   // a tall view does not pull the waves up, and they stay in the middle
   const size = Math.min(height, width * TALLEST);
@@ -47,21 +46,25 @@ function drawTable(
     context.stroke();
   };
 
-  context.lineWidth = 1;
-  context.strokeStyle = COLORS.faint;
+  if (position === undefined) {
+    context.lineWidth = 1;
+    context.strokeStyle = COLORS.faint;
 
-  // from the back to the front
-  for (let i = count - 1; i >= 0; i--) {
-    const back = count === 1 ? 0 : i / (count - 1);
+    // from the back to the front
+    for (let i = count - 1; i >= 0; i--) {
+      const back = count === 1 ? 0 : i / (count - 1);
 
-    line(back * (frames - 1), back);
+      line(back * (frames - 1), back);
+    }
+
+    return;
   }
 
   context.lineWidth = 1.8;
   context.strokeStyle = COLORS.accent;
   context.shadowColor = COLORS.accent;
   context.shadowBlur = 6;
-  line(current, frames === 1 ? 0 : position);
+  line(position * (frames - 1), frames === 1 ? 0 : position);
 }
 
 function drawSample(
@@ -126,7 +129,7 @@ export class SoundView extends Component<{ Args: { id: number } }> {
     if (!sound) return;
 
     if (sound.kind === "wavetable") {
-      drawTable(context, width, height, sound.wavetable, this.position);
+      drawTable(context, width, height, sound.wavetable);
     } else {
       const sample = sound.kind === "sample" ? sound.sample : sound.zones[0]!;
       const share = (name: string) => this.patch.setting("Oscillator", id, name).value / 100;
@@ -135,8 +138,16 @@ export class SoundView extends Component<{ Args: { id: number } }> {
     }
   };
 
+  drawPosition = (context: CanvasRenderingContext2D, width: number, height: number) => {
+    const { sound } = this;
+
+    if (sound?.kind === "wavetable")
+      drawTable(context, width, height, sound.wavetable, this.position);
+  };
+
   <template>
     <canvas {{paint this.draw}} aria-hidden="true"></canvas>
+    <canvas {{paint this.drawPosition}} aria-hidden="true"></canvas>
 
     <style scoped>
       canvas {

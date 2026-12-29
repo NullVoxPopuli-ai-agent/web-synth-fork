@@ -2,7 +2,7 @@
  * What machines and engines sound like, measured in recordings that are free for all (CC0): "100 CC0
  * SFX #2", "30 CC0 SFX loops", "50 CC0 Sci-Fi SFX" and "60 Sci-Fi SFX" by rubberduck, "Fans and
  * Drones" by Benjamin Burnes, "Electromagnetic Sounds" by NazdyNate, a retro arcade pack, and two car
- * engines of Meta open sound. No part of the recordings is in here.
+ * engines of the Oculus Audio Pack (CC BY 4.0, see the README). No part of the recordings is in here.
  */
 export interface Engine {
   /**

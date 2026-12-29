@@ -6,8 +6,12 @@ import { CHORD_ARPS } from "./arp-chords.ts";
 import { RIFF_ARPS } from "./arp-riffs.ts";
 import { BASICS } from "./basics.ts";
 import { BASSES } from "./bass.ts";
+import { COLOR_BASS, MIDTEMPO, NEUROFUNK } from "./bass-styles.ts";
 import { BELLS } from "./bells.ts";
 import { BOUNCE } from "./bounce.ts";
+import { DARIACORE, DECONSTRUCTED, HEXD } from "./chaos-styles.ts";
+import { CLOCKS } from "./clocks.ts";
+import { AMAPIANO, DRIFT_PHONK, GQOM, HARD_TECHNO } from "./club-styles.ts";
 import { DREAM_ARPS } from "./dream-arps.ts";
 import { DREAM_TEXTURES } from "./dream-textures.ts";
 import { DREAMSYNTH } from "./dreamsynth.ts";
@@ -17,6 +21,8 @@ import { GLITCH_HOP } from "./glitch-hop.ts";
 import { GLITCH_VOCALS } from "./glitch-vocals.ts";
 import { HYPERPOP } from "./hyperpop.ts";
 import { KICKS } from "./kicks.ts";
+import { ATMOSPHERIC, HARDWAVE, KAWAII } from "./melodic-styles.ts";
+import { CYBERPUNK, SYNTHWAVE } from "./night-styles.ts";
 import { PHAT } from "./phat.ts";
 import { PSYTRANCE } from "./psytrance.ts";
 import { REAL_CHOPS } from "./real-chops.ts";
@@ -25,6 +31,7 @@ import { SITARS } from "./sitar.ts";
 import { STRINGS } from "./strings.ts";
 import { VOCAL_CHOPS } from "./vocal-chops.ts";
 import { VOCALS } from "./vocals.ts";
+import { WHIMSY } from "./whimsy.ts";
 
 import type { SerumFile } from "#serum/container.ts";
 
@@ -57,11 +64,28 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Glitch vocals", GLITCH_VOCALS],
   ["Real voices", REAL_CHOPS],
   ["Hyperpop", HYPERPOP],
+  ["Whimsy", WHIMSY],
+  ["Cyberpunk", CYBERPUNK],
+  ["Synthwave", SYNTHWAVE],
+  ["Color bass", COLOR_BASS],
+  ["Kawaii future bass", KAWAII],
+  ["Hardwave", HARDWAVE],
+  ["Midtempo bass", MIDTEMPO],
+  ["Neurofunk", NEUROFUNK],
+  ["Drift phonk", DRIFT_PHONK],
+  ["Gqom", GQOM],
+  ["Amapiano", AMAPIANO],
+  ["Hard techno", HARD_TECHNO],
+  ["Atmospheric drum and bass", ATMOSPHERIC],
+  ["Dariacore", DARIACORE],
+  ["Deconstructed club", DECONSTRUCTED],
+  ["Hexd", HEXD],
   ["Psytrance", PSYTRANCE],
   ["Dreamsynth", [...DREAMSYNTH, ...DREAM_TEXTURES, ...DREAM_ARPS]],
   ["Argent metal", [...ARGENT_METAL, ...ARGENT_TEXTURES, ...ARGENT_ARPS]],
   ["Sci-fi engines", ENGINES],
   ["Foley", FOLEY],
+  ["Clocks", CLOCKS],
 ];
 
 const isArp = ({ pattern, settings }: Recipe) =>
