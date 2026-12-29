@@ -10,11 +10,13 @@ import { add, NATURAL_KEY, type Random, RATE, silence, type Sound } from "./fole
  * any size of head.
  */
 
-const DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+export const DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+
 const BANDS = 32;
 const BREATHS = 3;
 const FRAME = 1 + BREATHS + BANDS;
-const FRAME_SECONDS = 0.015;
+
+export const FRAME_SECONDS = 0.015;
 
 /** How the ear divides the frequencies */
 const toEar = (hz: number) => 21.4 * Math.log10(1 + 0.00437 * hz);
@@ -77,6 +79,7 @@ export interface Chop {
   breath?: number;
   /** In semitones, 5.5 times per second, after a moment */
   vibrato?: number;
+  rough?: number;
   /** Without the cut at both ends, for a loop */
   isOpen?: boolean;
 }
@@ -133,7 +136,8 @@ export function say(chop: Chop, random: Random): Sound {
     const shake = (chop.vibrato ?? 0) * Math.min(1, at / 0.3) * Math.sin(2 * Math.PI * 5.5 * at);
     const semitones = startPitch + (endPitch - startPitch) * share + spoken + shake;
     const hz = isVoiced ? 440 * 2 ** ((NATURAL_KEY + semitones - 69) / 12) : 220;
-    const period = RATE / hz;
+    const uneven = chop.rough ? 1 + random(-chop.rough, chop.rough) : 1;
+    const period = (RATE / hz) * uneven;
 
     // what the mouth lets through, as the logarithm of the level
     for (let bin = 0; bin <= HALF; bin++) {
