@@ -235,7 +235,7 @@ export default class LibraryService extends Service {
   #read(id: string): SerumFile | undefined {
     const starter = STARTERS.find((other) => other.id === id);
 
-    if (starter) return starter.make();
+    if (starter) return starter.sketch();
 
     const stored = this.stored.find((other) => other.id === id);
 
@@ -411,18 +411,26 @@ export default class LibraryService extends Service {
 
     patch.rename(name);
 
+    const { file } = patch;
+    const tags = texts(file.header.tags);
+    const { author } = patch;
+    const bytes = await patch.toBytes();
+
+    if (this.isDestroying) return;
+
     const preset: StoredPreset = {
       id: isSame ? current.id : `saved:${crypto.randomUUID()}`,
       name,
-      author: patch.author,
+      author,
       folder: isSame ? current.folder : "Saved",
-      tags: texts(patch.file.header.tags),
+      tags,
       addedAt: Date.now(),
-      bytes: patch.toBytes(),
+      bytes,
     };
 
     await this.#store([preset]);
-    if (this.isDestroying) return;
+    // the user can have opened another one in the meantime
+    if (this.isDestroying || patch.file !== file) return;
     patch.storedId = preset.id;
     patch.isChanged = false;
     localStorage.setItem(OPEN_KEY, preset.id);

@@ -3,6 +3,7 @@ import { STEP } from "#serum/clips.ts";
 import { writeCurve } from "#serum/compile.ts";
 import {
   addEffect,
+  laterTable,
   MOD_SLOT_COUNT,
   newPreset,
   setOscillatorFile,
@@ -105,20 +106,24 @@ const split = (target: string) => {
   return { type: type as ModuleType, id: Number(id) };
 };
 
-export function make({
-  name,
-  tags,
-  settings,
-  effects = [],
-  bus = [],
-  modulations = [],
-  macros = [],
-  curves = {},
-  waves = {},
-  pattern,
-  variations = [],
-  scale,
-}: Recipe): SerumFile {
+/** With `isLater`, the wavetables are not computed here: see `laterTable` */
+export function make(
+  {
+    name,
+    tags,
+    settings,
+    effects = [],
+    bus = [],
+    modulations = [],
+    macros = [],
+    curves = {},
+    waves = {},
+    pattern,
+    variations = [],
+    scale,
+  }: Recipe,
+  isLater = false,
+): SerumFile {
   const file = newPreset(name);
   const { state } = file;
 
@@ -143,14 +148,14 @@ export function make({
   }
 
   for (const [id, { name: label, samples }] of Object.entries(waves)) {
-    const info = { frames: samples().length, channels: 1, sampleRate: 44100 };
+    const info = { frames: isLater ? 0 : samples().length, channels: 1, sampleRate: 44100 };
 
     setOscillatorFile(state, Number(id), `${label}.wav`, info);
 
     const oscillator = state[`Oscillator${id}`];
     const module = isMap(oscillator) ? oscillator[`WTOsc${id}`] : undefined;
 
-    if (isMap(module)) module.embeddedWTData = Array.from(samples());
+    if (isMap(module)) module.embeddedWTData = isLater ? laterTable(label) : Array.from(samples());
   }
 
   [effects, bus].forEach((list, rack) => {

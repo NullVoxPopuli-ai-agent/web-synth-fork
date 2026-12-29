@@ -178,7 +178,8 @@ function tables(names: string[], strings: Strings, look: Look, seed = 0): Wave[]
       seconds: 0,
       isLoop: true,
       samples: () => {
-        parts ??= render(strings, look, randomFrom(seed + part + 1));
+        // not by `part`, or the sound would depend on which one is asked for first
+        parts ??= render(strings, look, randomFrom(seed + 1));
 
         return parts[part] ?? new Float32Array(FRAME_SIZE);
       },

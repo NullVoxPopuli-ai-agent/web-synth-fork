@@ -131,6 +131,20 @@ export class OscillatorPanel extends Component<{ Args: { id: number } }> {
     return sound?.kind === "wavetable" ? sound.wavetable.frames : undefined;
   }
 
+  /** Some waves of the built-in presets take up to a second to compute */
+  get isLoading() {
+    void this.patch.revision;
+
+    const { missing, sounds } = this.synth;
+    const file = this.isOn && oscillatorFile(this.patch.file.state, this.args.id);
+
+    if (!file) return false;
+
+    const id = soundId(file);
+
+    return !sounds.has(id) && !missing.some((other) => soundId(other) === id);
+  }
+
   <template>
     <section class="panel oscillator" aria-label={{this.title}} data-off={{not this.isOn}}>
       <header>
@@ -162,6 +176,7 @@ export class OscillatorPanel extends Component<{ Args: { id: number } }> {
       {{else}}
         <div class="view">
           <SoundView @id={{@id}} />
+          {{#if this.isLoading}}<span class="loading">Loading the sound</span>{{/if}}
           {{#if this.frames}}<span class="frames" data-test-frames>{{this.frames}}
               frames</span>{{/if}}
         </div>
@@ -251,6 +266,23 @@ export class OscillatorPanel extends Component<{ Args: { id: number } }> {
         bottom: 0.2rem;
         font-size: 0.65rem;
         color: #7f93bf;
+      }
+
+      .loading {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        font-size: 0.72rem;
+        color: #7f93bf;
+        animation: appear 0.1s 0.2s backwards;
+      }
+
+      /* most sounds are there before anyone could read it */
+      @keyframes appear {
+        from {
+          opacity: 0;
+        }
       }
 
       .knobs,

@@ -14,8 +14,10 @@ export interface CborMap {
 
 type NumberKind = "int" | "f16" | "f32" | "f64";
 
-/** Per container: the type of each number in it. The keys are map keys or array indices. */
-const numberKinds = new WeakMap<object, Map<string, NumberKind>>();
+/** Per map: the type of each number in it, by its key */
+const numberKinds = new WeakMap<CborMap, Map<string, NumberKind>>();
+/** The same for lists. A wavetable is a list of 100,000 numbers and more, so this has to be fast. */
+const listKinds = new WeakMap<CborValue[], (NumberKind | undefined)[]>();
 
 /** The keys that hold integers. Every other number that the app adds is a float, as in Serum's own files. */
 const INTEGER_KEYS = new Set([
@@ -156,19 +158,29 @@ class Decoder {
     if (major === 3) return new TextDecoder().decode(this.#chunks(size, major));
     if (major === 6) return this.#value(depth + 1);
 
-    const kinds = new Map<string, NumberKind>();
     const more = (count: number) => (size === undefined ? !this.#isBreak() : count < Number(size));
 
     if (major === 4) {
       const list: CborValue[] = [];
 
-      while (more(list.length)) list.push(this.#child(kinds, String(list.length), depth));
-      numberKinds.set(list, kinds);
+      const kinds: (NumberKind | undefined)[] = [];
+
+      while (more(list.length)) {
+        this.#kind = undefined;
+
+        const item = this.#value(depth + 1);
+
+        list.push(item);
+        kinds.push(typeof item === "number" ? this.#kind : undefined);
+      }
+
+      listKinds.set(list, kinds);
 
       return list;
     }
 
     const map: CborMap = {};
+    const kinds = new Map<string, NumberKind>();
 
     for (let count = 0; more(count); count++) {
       const name = this.#value(depth + 1);
@@ -306,10 +318,10 @@ class Encoder {
       this.#head(2, value.length);
       this.#raw(value);
     } else if (Array.isArray(value)) {
-      const kinds = numberKinds.get(value);
+      const kinds = listKinds.get(value);
 
       this.#head(4, value.length);
-      value.forEach((item, index) => this.write(item, kinds?.get(String(index)), name));
+      value.forEach((item, index) => this.write(item, kinds?.[index], name));
     } else {
       const kinds = numberKinds.get(value);
       const entries = Object.entries(value);

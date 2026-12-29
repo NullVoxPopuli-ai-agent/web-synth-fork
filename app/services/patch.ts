@@ -1,7 +1,8 @@
 import { cached, tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 
-import { asText, type CborMap, decodeCbor, encodeCbor, isMap } from "#serum/cbor.ts";
+import { onSoundThread } from "#files/sound-thread.ts";
+import { asText, type CborMap, isMap } from "#serum/cbor.ts";
 import {
   compile,
   type Compiled,
@@ -16,6 +17,8 @@ import {
   addEffect,
   allEffects,
   clearModSlot,
+  copyState,
+  fillTables,
   forSerum,
   freeModSlot,
   type ModSlot,
@@ -117,11 +120,14 @@ const moduleOf = (state: CborMap, key: string): CborMap => {
   return isMap(module) ? module : (state[key] = { plainParams: "default" });
 };
 
-const copyOf = (state: CborMap): CborMap => {
-  const copy = decodeCbor(encodeCbor(state));
+/** A copy with everything in it that a file needs */
+async function completeCopy(state: CborMap) {
+  const copy = copyState(state);
 
-  return isMap(copy) ? copy : {};
-};
+  await fillTables(copy, (name) => onSoundThread("samples", { name }));
+
+  return copy;
+}
 
 const clearMorphSlots = (state: CborMap) => {
   for (const { type, index } of readModSlots(state))
@@ -363,7 +369,7 @@ export default class PatchService extends Service {
   }
 
   setMorph = (other: SerumFile) => {
-    const second = copyOf(other.state);
+    const second = copyState(other.state);
 
     // the settings of the first one stay, so another preset can be tried at the same place
     delete second.wsMorph0;
@@ -384,7 +390,7 @@ export default class PatchService extends Service {
 
   /** The second preset becomes the one that is open. It sounds the same. */
   swapMorph = () => {
-    const first = copyOf(this.file.state);
+    const first = copyState(this.file.state);
     const morph = first.wsMorph0;
     const second = morphState(first);
 
@@ -449,15 +455,16 @@ export default class PatchService extends Service {
       .map((id) => `${labelOf("Oscillator", id)}: loop`);
   }
 
-  toBytes() {
-    return writeSerumFile(this.file);
+  async toBytes() {
+    const { header, state } = this.file;
+
+    return writeSerumFile({ header: { ...header }, state: await completeCopy(state) });
   }
 
   /** Without the settings that only this app has */
-  toSerumBytes() {
-    return writeSerumFile({
-      header: this.file.header,
-      state: forSerum(copyOf(this.file.state)),
-    });
+  async toSerumBytes() {
+    const { header, state } = this.file;
+
+    return writeSerumFile({ header: { ...header }, state: forSerum(await completeCopy(state)) });
   }
 }

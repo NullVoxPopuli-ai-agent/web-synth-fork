@@ -77,6 +77,8 @@ export interface Starter {
   alsoIn?: string;
   tags: string[];
   make: () => SerumFile;
+  /** Does not compute the wavetables, which `fillTables` or the synth do later */
+  sketch: () => SerumFile;
 }
 
 const ARPS = "Arps";
@@ -160,5 +162,6 @@ export const STARTERS: Starter[] = FOLDERS.flatMap(([folder, recipes]) =>
     alsoIn: folder !== ARPS && isArp(recipe) ? ARPS : undefined,
     tags: recipe.tags,
     make: () => make(recipe),
+    sketch: () => make(recipe, true),
   })),
 );

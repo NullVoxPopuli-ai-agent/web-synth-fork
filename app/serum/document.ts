@@ -9,7 +9,7 @@ import {
   type ParamSpec,
   type Specs,
 } from "../synth/params.ts";
-import { asText, type CborMap, type CborValue, isMap } from "./cbor.ts";
+import { asText, type CborMap, type CborValue, decodeCbor, encodeCbor, isMap } from "./cbor.ts";
 import { SETTING_NUMBERS } from "./setting-numbers.ts";
 
 import type { SerumFile } from "./container.ts";
@@ -293,6 +293,8 @@ export interface FileReference {
   path: string;
   /** For a wavetable that is in the preset itself */
   samples?: Float32Array;
+  /** For a wavetable of our own that is not computed yet: its name */
+  wave?: string;
   /** For an instrument that is in the preset itself. Its recordings still are in the folder. */
   sfz?: string;
 }
@@ -326,11 +328,12 @@ const embeddedTables = new WeakMap<CborValue[], FileReference>();
 function embeddedTable(module: CborMap | undefined): FileReference | undefined {
   const data = module?.embeddedWTData;
 
-  if (!Array.isArray(data) || data.length < 2048) return;
+  if (!Array.isArray(data)) return;
 
   const known = embeddedTables.get(data);
 
   if (known) return known;
+  if (data.length < 2048) return;
 
   const samples = Float32Array.from(data, Number);
   const label = fileReference(module, "wavetable")?.path.split("/").at(-1);
@@ -343,6 +346,63 @@ function embeddedTable(module: CborMap | undefined): FileReference | undefined {
   embeddedTables.set(data, found);
 
   return found;
+}
+
+/**
+ * Stands in for the samples of one of our own waves, which take up to a second to compute.
+ * It is empty, and `fillTables` puts the samples in before the preset goes into a file.
+ */
+export function laterTable(wave: string): CborValue[] {
+  const list: CborValue[] = [];
+
+  embeddedTables.set(list, { kind: "wavetable", path: `Inside of the preset/${wave}`, wave });
+
+  return list;
+}
+
+/** The name of the wave that `laterTable` was made for */
+export const laterWave = (data: CborValue | undefined) =>
+  Array.isArray(data) ? embeddedTables.get(data)?.wave : undefined;
+
+/** All places that can have a wavetable inside, also in the preset that this one morphs to */
+export function tablesOf(state: CborMap): CborMap[] {
+  const second = morphState(state);
+  const own = [0, 1, 2].flatMap((id) => {
+    const table = childOf(childOf(state, `Oscillator${id}`) ?? {}, `WTOsc${id}`);
+
+    return table ? [table] : [];
+  });
+
+  return second ? [...own, ...tablesOf(second)] : own;
+}
+
+export function copyState(state: CborMap): CborMap {
+  const decoded = decodeCbor(encodeCbor(state));
+  const copy = isMap(decoded) ? decoded : {};
+  const tables = tablesOf(copy);
+
+  tablesOf(state).forEach(({ embeddedWTData }, i) => {
+    const wave = laterWave(embeddedWTData);
+    const table = tables[i];
+
+    if (wave !== undefined && table) table.embeddedWTData = laterTable(wave);
+  });
+
+  return copy;
+}
+
+/** Puts the samples of our own waves into the preset, in place */
+export async function fillTables(state: CborMap, compute: (wave: string) => Promise<Float32Array>) {
+  for (const table of tablesOf(state)) {
+    const wave = laterWave(table.embeddedWTData);
+
+    if (wave === undefined) continue;
+
+    const samples = await compute(wave);
+
+    table.embeddedWTData = Array.from(samples);
+    table.numFrames = samples.length;
+  }
 }
 
 const SOUND_MODULES = [
