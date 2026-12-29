@@ -14,14 +14,12 @@ import {
 } from "./bounce-waves.ts";
 import { BLAST_LOOP, LOW_MACHINE_LOOP } from "./engine-waves.ts";
 import { dirt, type Effect, MONO, moving, room, squash } from "./moving.ts";
-import { type Recipe, riff, stepsOf } from "./recipe.ts";
 import { scene, type Take } from "./takes.ts";
 
+import type { Recipe } from "./recipe.ts";
 import type { Wave } from "./waves.ts";
 
 const { env, macro, modWheel, velocity } = SOURCES;
-
-const SIXTEENTHS = { kParamRate: stepsOf(1 / 16), kParamGate: 100 };
 
 type More = Partial<Omit<Recipe, "name" | "tags">> & { release?: number };
 
@@ -136,38 +134,4 @@ export const KICKS: Recipe[] = [
     ],
     macros: ["Blown speaker", "Longer dive"],
   }),
-  kick(
-    "Four on the Floor",
-    ["Arp", "Hold one key", "House"],
-    0.63,
-    [BIG_KICK],
-    [dirt("kTube", 20, 50)],
-    {
-      settings: { "ArpClip 0": SIXTEENTHS },
-      release: 0.3,
-      pattern: riff("0! . . . 0! . . . 0! . . . 0! . . ."),
-      variations: [
-        riff("0! . . . 0! . . 0? 0! . . . 0! . 0 ."),
-        riff("0! . . 0 . . 0! . . . 0! . 0! . . 0?"),
-        riff("0! . . . 0! . . . 0! . 0! . 0! 0 0x2 0x3"),
-      ],
-    },
-  ),
-  kick(
-    "Kick Drum Avalanche",
-    ["Arp", "Hold one key", "Fill", "Glitch"],
-    0.58,
-    [THICK_KICK, { wave: DUSTY_KICK, volume: 0.4, pitch: 12 }],
-    [dirt("kDiode1", 30, 60)],
-    {
-      settings: { "ArpClip 0": SIXTEENTHS },
-      release: 0.1,
-      pattern: riff("0! . . 0 . 0! . . 0! . 0x3 . 0! 5 7 12"),
-      variations: [
-        riff("0!x2 0! . 0 0!x3 . 0 . 0! . 12x4 . 7x3 5x3 3x4 0x6"),
-        riff("0! . 12x3 . 0! . . 0 0!x2 . 0 . 24x6 12x4 7x3 0x2"),
-        riff("0! 0 0 0 0! 0 0 0 0!x2 0x2 0x2 0x2 0!x3 0x3 0x4 0x6"),
-      ],
-    },
-  ),
 ];

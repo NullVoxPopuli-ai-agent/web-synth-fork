@@ -165,10 +165,42 @@ export const CORE_SOUNDS: Record<string, Recipe[]> = {
     }),
   ],
   Kicks: [
-    kick("Heartbeat Kick", ["Soft", "Double"], 0.9, {
-      parts: [shot(raw.HEARTBEAT, 1, { pitch: 12 })],
+    kick("Heartbeat Kick", ["Soft", "Deep"], 1.03, {
+      parts: [osc(SINE, 1, 0)],
       play: "mono",
-      shape: [0.001, 1, 1, 0.1],
+      falls: [12, 0.05],
+      filter: ["L24", 0.3, 0, 0],
+      shape: [0.006, 0.28, 0, 0.12],
+    }),
+    kick("Metal Drummer's Left Foot", ["Metal", "Click", "Tight"], 0.64, {
+      parts: [hit(SMALL_KICK, 0.9, 10), hit(raw.WOODBLOCK, 0.25, 14)],
+      play: "mono",
+      fx: [
+        ["FXEQ", { kParamFreq1: 350, kParamGain1: -12, kParamFreq2: 4200, kParamGain2: 4 }],
+        squash(60),
+      ],
+      shape: [0.0005, 0.18, 0, 0.05],
+    }),
+    kick("One-Bit Kick", ["8-bit", "Game"], 0.81, {
+      parts: [osc(SQUARE, 1, -1)],
+      play: "mono",
+      falls: [40, 0.16],
+      fx: [crush(60, 100)],
+      shape: [0.0005, 0.22, 0, 0.03],
+    }),
+    kick("Elevator Shaft Drop", ["Sub", "Long", "Drop"], 0.59, {
+      parts: [osc(SINE, 1, 0), osc(TRIANGLE, 0.3, 0)],
+      play: "mono",
+      falls: [30, 0.9],
+      fx: [dirt("kTube", 30, 60)],
+      shape: [0.001, 1.8, 0, 0.2],
+    }),
+    kick("Trash Compactor Kick", ["Metal", "FM", "Aggressive"], 0.65, {
+      parts: [osc(SINE, 1, 0, {}, ["kFM_OSC", 0.35]), osc(SINE, 0, 2.6)],
+      play: "mono",
+      falls: [36, 0.07],
+      fx: [dirt("kDiode1", 40, 70)],
+      shape: [0.0005, 0.35, 0, 0.06],
     }),
     kick("Taiko Kick", ["Acoustic", "Big"], 0.86, {
       parts: [hit(raw.TAIKO, 1)],
@@ -204,12 +236,12 @@ export const CORE_SOUNDS: Record<string, Recipe[]> = {
       shape: [0.001, 1, 1, 0.1],
       fx: [squash(35)],
     }),
-    kick("Kick in the Tunnel", ["Rumble", "Techno"], 0.75, {
+    kick("Kick in the Tunnel", ["Rumble", "Techno"], 0.76, {
       parts: [hit(LONG_KICK, 1, 12), shot(raw.THUNDER, 0.4)],
       play: "mono",
       filter: ["L24", 0.42, 15, 40],
-      fx: [["FXReverb", { kParamType: "kPlate", kParamSize: 30, kParamWet: 35 }], squash(50)],
-      shape: [0.001, 1, 1, 0.2],
+      fx: [["FXReverb", { kParamType: "kPlate", kParamSize: 15, kParamWet: 35 }], squash(50)],
+      shape: [0.001, 0.5, 0, 0.2],
     }),
   ],
   Bass: [

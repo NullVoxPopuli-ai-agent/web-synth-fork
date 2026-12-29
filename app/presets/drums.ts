@@ -1,16 +1,15 @@
 import { SOURCES } from "#synth/patch.ts";
 
 import * as drum from "./drum-waves.ts";
-import { crush, DEEP_CHORUS, FLANGER, free, sweep, synced } from "./kit.ts";
+import { crush, DEEP_CHORUS, FLANGER, sweep } from "./kit.ts";
 import { dirt, room, squash } from "./moving.ts";
 import * as raw from "./palette-waves.ts";
-import { type Recipe, SAW, SINE, SQUARE, steps, TRIANGLE } from "./recipe.ts";
+import { type Recipe, SAW, SINE, SQUARE, TRIANGLE } from "./recipe.ts";
 import { cycle, kind, osc, shot, tab, uni } from "./sound.ts";
-import { SEMITONE } from "./vocals.ts";
 
 import type { Wave } from "./waves.ts";
 
-const { env, lfo, modWheel, random1, velocity } = SOURCES;
+const { env, modWheel, velocity } = SOURCES;
 
 const struck = (wave: Wave, volume = 0.9, pitch = 3, follow = 0.2) =>
   shot(wave, volume, { pitch, follow, settings: { kParamPitchBendTrack: true } });
@@ -57,11 +56,10 @@ export const CYMBALS: Recipe[] = [
     parts: [struck(drum.PING)],
     shape: rings(1.2),
   }),
-  cymbal("Swing Ride, Four Bars Late", ["Ride", "Swing", "Riff"], 1.03, {
-    parts: [struck(drum.DRY_RIDE)],
-    riffs: ["0! _ _ 0 _ 0? 0! _ _ 0 _ 0?"],
-    step: 1 / 12,
-    shape: rings(0.5),
+  cymbal("Dry Ride, No Reverb Budget", ["Ride", "Dry", "Dark"], 1.09, {
+    parts: [struck(drum.DRY_RIDE, 0.9, -6)],
+    shape: [0.0005, 0.6, 0, 0.3],
+    fx: [["FXEQ", { kParamFreq1: 500, kParamGain1: 5, kParamFreq2: 6500, kParamGain2: -9 }]],
   }),
   cymbal("Ride Bell, Exactly There", ["Bell", "Ride", "Real"], 1.04, {
     parts: [struck(drum.HIGH_BELL, 0.9, 3, 0.4)],
@@ -111,11 +109,9 @@ export const CYMBALS: Recipe[] = [
     macros: ["Longer"],
     moves: [[SOURCES.macro + 2, "Env 0", "kParamDecay", 25]],
   }),
-  cymbal("Trap Hats With Too Much Coffee", ["Hat", "Trap", "Rolls"], 1.04, {
-    parts: [struck(raw.TIGHT_HAT, 0.8, 0, 0.1), struck(drum.HAT, 0.35, 9, 0.1)],
-    riffs: ["0! 0 0x3 0 0! 0 0 0x4 0! 0x2 0 0 0! 0x6 0 0x2"],
-    shape: rings(0.05),
-    moves: [[random1, "Oscillator 0", "kParamCoarsePit", 3 * SEMITONE]],
+  cymbal("Trap Hat, One Coffee", ["Hat", "Trap", "Tiny"], 1.2, {
+    parts: [struck(raw.TIGHT_HAT, 0.8, 0, 0.4), struck(drum.HAT, 0.35, 9, 0.4)],
+    shape: [0.0005, 0.07, 0, 0.05],
   }),
   cymbal("Bowed by a Ghost", ["Bowed", "Eerie", "Slow"], 0.93, {
     parts: [struck(drum.BOWED, 0.9, 0, 1)],
@@ -145,13 +141,15 @@ export const CYMBALS: Recipe[] = [
     shape: [0.001, 1, 1, 0.4],
     fx: [DEEP_CHORUS, sweep("H12", 0.4, 0)],
   }),
-  cymbal("Hat Loop in a Wind Tunnel", ["Hat", "Riff", "Filtered"], 1.92, {
+  cymbal("Hat in a Wind Tunnel", ["Hat", "Open", "Filtered"], 1.37, {
     parts: [struck(drum.OPEN_HAT, 0.8, 0), struck(drum.FOOT_HAT, 0.6, 4)],
-    riffs: [". . 0! _ . 0? 0! _ . . 0! _ 0? . 0! 0?"],
-    shape: rings(0.03),
-    fx: [sweep("BP12", 0.6, 65)],
-    set: { "LFO 7": synced(2) },
-    moves: [[lfo + 7, "FXFilter 0", "kParamFreq", 30]],
+    shape: rings(0.3),
+    fx: [sweep("BP12", 0.55, 65)],
+    set: { "Env 3": { kParamAttack: 0, kParamDecay: 0.5, kParamSustain: 0 } },
+    moves: [
+      [env + 3, "FXFilter 0", "kParamFreq", 30],
+      [modWheel, "FXFilter 0", "kParamFreq", 25],
+    ],
   }),
 ];
 
@@ -173,10 +171,14 @@ export const SNARES: Recipe[] = [
       dirt("kTapeSat", 40, 60),
     ],
   }),
-  snare("Funky Drummer's Cousin", ["Acoustic", "Break", "Riff"], 1.03, {
-    parts: [struck(drum.FUNK, 0.9, 4)],
-    riffs: [". . . . 0! . . 0? . 0? . 0? 0! . . 0?"],
-    shape: rings(0.2),
+  snare("Funky Drummer's Cousin", ["Break", "Vinyl", "Lo-fi"], 0.71, {
+    parts: [struck(drum.FUNK, 0.9, 8)],
+    shape: rings(0.3),
+    fx: [
+      crush(45, 60),
+      dirt("kTapeSat", 45, 80),
+      ["FXEQ", { kParamFreq1: 260, kParamGain1: 9, kParamFreq2: 5000, kParamGain2: -10 }],
+    ],
   }),
   snare("Cross Stick on a Slow Night", ["Stick", "Wood", "Real"], 1.05, {
     parts: [struck(drum.CROSS_STICK)],
@@ -190,10 +192,10 @@ export const SNARES: Recipe[] = [
     parts: [struck(drum.FIELD_DRUM, 0.9, -3, 0.5)],
     shape: rings(0.7),
   }),
-  snare("Marching Cadence", ["Marching", "Riff", "Rolls"], 1.04, {
-    parts: [struck(drum.MARCHING)],
-    riffs: ["0! . 0? 0? 0! 0? 0? 0! 0x3 0? 0! . 0x4 0x4 0! ."],
-    shape: rings(0.1),
+  snare("Front Row of the Parade", ["Marching", "Tight", "High"], 1.3, {
+    parts: [struck(drum.MARCHING, 0.9, 13), struck(drum.CROSS_STICK, 0.4, 7)],
+    shape: [0.0005, 0.16, 0, 0.08],
+    fx: [["FXEQ", { kParamFreq1: 300, kParamGain1: -6, kParamFreq2: 3500, kParamGain2: 7 }]],
   }),
   snare("Rimshot Heard Next Door", ["Rimshot", "Loud", "Real"], 0.73, {
     parts: [struck(drum.REAL_RIMSHOT, 0.9, 5)],
@@ -286,20 +288,13 @@ export const SNARES: Recipe[] = [
     shape: rings(0.15),
     fx: [sweep("BP12", 0.42, 20)],
   }),
-  snare("Drum Roll Please", ["Roll", "Held", "Suspense"], 0.93, {
-    parts: [struck(drum.PRESS_ROLL)],
-    shape: [0.02, 1, 1, 0.08],
-    set: { "Env 3": { kParamAttack: 2.5, kParamDecay: 1, kParamSustain: 1 } },
-    moves: [
-      [env + 3, "Oscillator 0", "kParamVolume", 45],
-      [SOURCES.fixed, "Oscillator 0", "kParamVolume", -45],
-      [modWheel, "Oscillator 0", "kParamVolume", 20],
-    ],
+  snare("Buzz Off", ["Buzz", "Acoustic", "Real"], 0.98, {
+    parts: [struck(drum.BUZZ_STROKE)],
+    shape: rings(0.4),
   }),
-  snare("Drummer Falls Down the Stairs", ["Flam", "Fill", "Riff"], 1.03, {
-    parts: [struck(drum.FLAM, 0.9, 0, 0.9)],
-    riffs: ["12! 12 10 _ 7! 7x2 5 . 3! 0 0x3 -2 -5! . -7 -12!"],
-    shape: rings(0.2),
+  snare("Two Sticks, Almost Together", ["Flam", "Fat", "Acoustic"], 0.94, {
+    parts: [struck(drum.FLAM, 0.9, 0, 0.4)],
+    shape: rings(0.4),
   }),
   snare("Snare, Unhit", ["Reverse", "Transition", "Swell"], 0.83, {
     parts: [struck(drum.BACKWARDS_SNARE, 0.9, 0)],
@@ -317,12 +312,10 @@ export const SNARES: Recipe[] = [
     fx: [dirt("kSinFold", 25, 50), squash(75)],
     moves: [[velocity, "FXDistortion 0", "kParamDrive", 15]],
   }),
-  snare("Snare Trapped in a Blender", ["Glitch", "Stutter", "Gated"], 1.14, {
-    parts: [struck(drum.PRESS_ROLL, 0.8, -5), struck(drum.GARBAGE, 0.5, 5)],
-    shape: [0.001, 1, 1, 0.03],
-    gate: [1 / 16, steps(1, 0, 0.7, 0.1)],
-    set: { "LFO 7": free(0.7) },
-    fx: [["FXBode", { kParamShift: 30, kParamRange: 900, kParamWet: 60 }]],
-    moves: [[lfo + 7, "FXBode 0", "kParamShift", 50]],
+  snare("Snare Out of the Blender", ["Glitch", "Metallic", "Shifted"], 1.12, {
+    parts: [struck(drum.GARBAGE, 0.8, 5), struck(drum.ROPE, 0.5, 3)],
+    shape: [0.0005, 0.3, 0, 0.15],
+    fx: [["FXBode", { kParamShift: 45, kParamRange: 900, kParamWet: 70 }], crush(40, 50)],
+    moves: [[modWheel, "FXBode 0", "kParamShift", 50]],
   }),
 ];
