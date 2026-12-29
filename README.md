@@ -106,6 +106,9 @@ pnpm build
   start with `ws`, and `forSerum` in `app/serum/document.ts` takes them out of an export.
 - `taps.ts` in `app/synth` copies the sound at the places that a scope shows, and `trace.ts` finds where to
   start drawing, so that the wave of a steady note stands still.
+- `sound-thread.ts` in `app/files` runs a worker, which reads WAV files, computes the waves of the built-in
+  presets and makes the wavetables, so that the page never waits for a sound. A built-in preset opens
+  without its waves (`laterTable` in `app/serum/document.ts`), and gets them when it goes into a file.
 - `app/files` reads WAV and SFZ files, and opens folders on the disk, and stores the rest in IndexedDB.
 - `app/presets` has the built-in presets, with a file or two for each folder in the preset list. They are our
   own sounds, and use only what Serum has, so that they can be exported.

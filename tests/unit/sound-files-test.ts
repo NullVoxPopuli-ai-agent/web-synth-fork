@@ -1,7 +1,12 @@
-import { module, test } from "qunit";
+import QUnit, { module, test } from "qunit";
 
 import { readSfz } from "#files/sfz.ts";
+import { onSoundThread } from "#files/sound-thread.ts";
 import { readWav } from "#files/wav.ts";
+import { STARTERS } from "#presets/starters.ts";
+import { compile } from "#serum/compile.ts";
+import { copyState, fillTables } from "#serum/document.ts";
+import { buildWavetable } from "#synth/wavetable.ts";
 import { sine, text, u32, wavBytes } from "#test-helpers/audio.ts";
 
 module("Unit | sound files", function () {
@@ -26,6 +31,43 @@ module("Unit | sound files", function () {
 
     assert.strictEqual(wav?.root, 57);
     assert.deepEqual(wav?.loop, { start: 10, end: 50 });
+  });
+
+  test("another thread makes the same wavetable, and leaves the samples here", async function (assert) {
+    const samples = Float32Array.from(sine(4096, 3));
+    const wavetable = await onSoundThread("table", { samples });
+
+    assert.true(QUnit.equiv(wavetable, buildWavetable(samples)));
+    assert.strictEqual(samples.length, 4096);
+  });
+
+  test("a sound that nobody waits for anymore is not computed", async function (assert) {
+    const controller = new AbortController();
+    const first = onSoundThread("wave", { name: "Dark Crash" }, controller.signal);
+    const second = onSoundThread("wave", { name: "Thin Crash" }, controller.signal);
+    const third = onSoundThread("wave", { name: "Sonar Ping" });
+
+    controller.abort();
+    await assert.rejects(second, /abort/i);
+    assert.strictEqual((await first).wavetable.frames, 56, "one that started comes to its end");
+    assert.true((await third).frames > 0);
+    await assert.rejects(onSoundThread("wave", { name: "Nothing" }), /no wave/);
+  });
+
+  test("a built-in preset opens without its waves, and a file gets them", async function (assert) {
+    const starter = STARTERS.find(({ name }) => name === "Big Dark Crash")!;
+    const { state } = starter.sketch();
+
+    assert.deepEqual(
+      compile(state).files.map(({ wave }) => wave),
+      ["Dark Crash"],
+    );
+
+    // a copy also knows which waves it needs
+    const copy = copyState(state);
+
+    await fillTables(copy, (name) => onSoundThread("samples", { name }));
+    assert.true(QUnit.equiv(copy, starter.make().state));
   });
 
   test("something else is not a WAV", function (assert) {

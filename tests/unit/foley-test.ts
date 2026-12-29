@@ -1,6 +1,7 @@
 import QUnit, { module, test } from "qunit";
 
 import { fromLink, toLink } from "#files/share.ts";
+import { onSoundThread } from "#files/sound-thread.ts";
 import { WAVES } from "#presets/all-waves.ts";
 import { ARCADIA } from "#presets/arcadia.ts";
 import { BOUNCE } from "#presets/bounce.ts";
@@ -17,7 +18,7 @@ import { SITARS } from "#presets/sitar.ts";
 import { CELLOS } from "#presets/string-spectra.ts";
 import { measured, overtonesOf, VIOLIN_BOW } from "#presets/string-waves.ts";
 import { STRINGS } from "#presets/strings.ts";
-import { oscillatorFile } from "#serum/document.ts";
+import { fillTables, oscillatorFile } from "#serum/document.ts";
 import { FRAME_SIZE } from "#synth/wavetable.ts";
 
 /** What an oscillator plays when its position goes on by one wave per turn */
@@ -99,7 +100,11 @@ module("foley", function () {
           undefined,
           recipe.name,
         );
-        assert.true(QUnit.equiv((await fromLink(link!)).state, file.state), recipe.name);
+
+        const { state } = await fromLink(link!);
+
+        await fillTables(state, (name) => onSoundThread("samples", { name }));
+        assert.true(QUnit.equiv(state, file.state), recipe.name);
       }
     });
   }

@@ -647,6 +647,18 @@ module("Application | synth", function (hooks) {
     }
   });
 
+  test("a built-in preset shows its wave, and has it in the export", async function (assert) {
+    localStorage.setItem("web-synth:open", "starter:Big Dark Crash");
+    await visit("/");
+    await waitUntil(() => /^\s*56\s+frames/.test(find("[data-test-frames]")?.textContent ?? ""));
+    await click("[data-test-export]");
+    await waitUntil(() => downloads.length > 0);
+
+    const { state } = readSerumFile(new Uint8Array(await downloads[0]!.arrayBuffer()));
+
+    assert.strictEqual(oscillatorFile(state, 0)?.samples?.length, 56 * 2048);
+  });
+
   test("the file of an oscillator can be changed", async function (assert) {
     await visit("/");
     await choose("[aria-label='Osc A'] input[type=file]", [

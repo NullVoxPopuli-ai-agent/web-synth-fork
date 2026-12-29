@@ -65,7 +65,7 @@ export class TopBar extends Component<Signature> {
     const name = this.patch.name.replace(/[\\/:*?"<>|]/g, "-") || "Preset";
 
     const fileName = `${name}.SerumPreset`;
-    const bytes = this.patch.toSerumBytes();
+    const bytes = await this.patch.toSerumBytes();
 
     try {
       if (!(await saveToDisk(bytes, fileName, this.files.folder))) download(bytes, fileName);

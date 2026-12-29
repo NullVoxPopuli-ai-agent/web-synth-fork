@@ -2,7 +2,9 @@ import { tracked } from "@glimmer/tracking";
 import { registerDestructor } from "@ember/destroyable";
 import Service, { service } from "@ember/service";
 
+import { buffersOf } from "#files/buffers.ts";
 import {
+  computedTable,
   defaultTable,
   embeddedTable,
   type LoadedSound,
@@ -53,7 +55,12 @@ export default class SynthService extends Service {
   #node: AudioWorkletNode | undefined;
   #waiting: ToEngine[] = [];
   #starting: Promise<void> | undefined;
-  #loading = 0;
+  /** Ends when another preset opens, so that nothing is computed for one that is gone */
+  #loading: AbortController | undefined;
+  /** What the engine has, by id. It keeps the sounds of the last preset until all new ones are there. */
+  #loaded = new Map<string, LoadedSound>();
+  /** The ids of the files that were not found */
+  #missing = new Set<string>();
 
   start() {
     this.#starting ??= this.#start().catch((error: unknown) => {
@@ -96,7 +103,7 @@ export default class SynthService extends Service {
 
     node.connect(context.destination);
     this.#node = node;
-    for (const message of this.#waiting) node.port.postMessage(message);
+    for (const message of this.#waiting) this.send(message);
     this.#waiting = [];
 
     context.addEventListener("statechange", update);
@@ -126,64 +133,78 @@ export default class SynthService extends Service {
   }
 
   send(message: ToEngine) {
-    if (this.#node) this.#node.port.postMessage(message);
-    else this.#waiting.push(message);
+    if (!this.#node) this.#waiting.push(message);
+    else if (message.type === "sound") {
+      // a copy for the engine to keep, so that the audio thread does not stop to make its own
+      const copy = structuredClone(message);
+
+      this.#node.port.postMessage(copy, buffersOf(copy));
+    } else this.#node.port.postMessage(message);
   }
 
   /** The preset plays at once, and its files follow when they are read */
   async play(patch: Patch, files: FileReference[], isNew: boolean) {
     this.send({ type: "patch", patch, isNew });
 
-    const turn = ++this.#loading;
-    const old = this.sounds;
-    const sounds = new Map<string, LoadedSound>();
-    const missing: FileReference[] = [];
+    this.#loading?.abort();
+    this.#loading = new AbortController();
+
+    const { signal } = this.#loading;
 
     for (const file of files) {
       const id = soundId(file);
-      const known = old.get(id);
-      const loaded = known ?? (await this.#load(file, missing));
 
-      if (this.isDestroying || turn !== this.#loading) return;
+      if (this.#loaded.has(id)) continue;
+
+      const loaded = await this.#load(file, signal);
+
+      if (this.isDestroying || signal.aborted) return;
       if (!loaded) continue;
-      sounds.set(id, loaded);
-      if (!known) this.send({ type: "sound", id, sound: loaded.sound });
-      else if (this.missing.some((other) => soundId(other) === id)) missing.push(file);
+      this.#loaded.set(id, loaded);
+      this.sounds = new Map(this.#loaded);
+      this.send({ type: "sound", id, sound: loaded.sound });
     }
 
-    this.send({ type: "forget", ids: [...old.keys()].filter((id) => !sounds.has(id)) });
-    this.sounds = sounds;
-    this.missing = missing;
+    const used = new Set(files.map(soundId));
+    const old = [...this.#loaded.keys()].filter((id) => !used.has(id));
+
+    for (const id of old) this.#loaded.delete(id);
+    for (const id of this.#missing) if (!used.has(id)) this.#missing.delete(id);
+    this.send({ type: "forget", ids: old });
+    this.sounds = new Map(this.#loaded);
+    this.missing = files.filter((file) => this.#missing.has(soundId(file)));
   }
 
-  async #load(file: FileReference, missing: FileReference[]) {
-    try {
-      if (file.samples) return embeddedTable(file.samples);
+  async #load(file: FileReference, signal: AbortSignal) {
+    this.#missing.delete(soundId(file));
 
-      if (file.sfz) {
-        return await loadInstrument(file.sfz, (path) => this.files.findNext(file.path, path));
-      }
+    try {
+      if (file.wave) return await computedTable(file.wave, signal);
+      if (file.samples) return await embeddedTable(file.samples, signal);
+
+      const findNext = (path: string) => this.files.findNext(file.path, path);
+
+      if (file.sfz) return await loadInstrument(file.sfz, findNext, signal);
 
       const found = await this.files.find(file.path);
 
-      if (found) {
-        return await loadSound(file.kind, file.path, found, (path) =>
-          this.files.findNext(file.path, path),
-        );
-      }
+      if (found) return await loadSound(file.kind, file.path, found, findNext, signal);
     } catch (error) {
+      if (signal.aborted) return;
       console.warn(`Could not read ${file.path}`, error);
     }
 
-    if (!isDefaultTable(file.path)) missing.push(file);
+    if (signal.aborted) return;
+    if (!isDefaultTable(file.path)) this.#missing.add(soundId(file));
     if (file.kind === "wavetable") return defaultTable();
   }
 
   /** After new files came in: forgets what was missing, so that it is looked for again */
   retryMissing() {
-    const ids = new Set(this.missing.map(soundId));
+    for (const id of this.#missing) this.#loaded.delete(id);
 
-    this.sounds = new Map([...this.sounds].filter(([id]) => !ids.has(id)));
+    this.#missing.clear();
+    this.sounds = new Map(this.#loaded);
   }
 
   /** `channel` is only there for a note of an MPE controller */

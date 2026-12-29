@@ -8,6 +8,7 @@ import { Knob } from "./knob.gts";
 import { settingKey } from "./setting-key.ts";
 
 import type PatchService from "#services/patch.ts";
+import type { Setting } from "#services/patch.ts";
 import type { ModuleType } from "#synth/params.ts";
 
 export interface Signature {
@@ -26,6 +27,44 @@ interface Option {
   label: string;
 }
 
+interface Group {
+  label: string;
+  options: Option[];
+}
+
+/** By type and name. With the same objects each time, a new preset does not rebuild the menus. */
+const known = new Map<string, Group[]>();
+
+function groupsOf(setting: Setting) {
+  const key = `${setting.type}.${setting.name}`;
+  const groups = known.get(key) ?? makeGroups(setting);
+
+  known.set(key, groups);
+
+  return groups;
+}
+
+function makeGroups(setting: Setting): Group[] {
+  const options = (setting.spec.options ?? []).map((option, value) => ({
+    option,
+    value,
+    label: optionLabel(setting, option, value),
+  }));
+
+  if (options.length < 80) return [{ label: "", options }];
+
+  // the filter types are too many for one flat list
+  const left = new Set(options);
+
+  return FILTER_GROUPS.map(([label, test]) => {
+    const found = [...left].filter(({ option }) => test.test(option));
+
+    for (const option of found) left.delete(option);
+
+    return { label, options: found };
+  });
+}
+
 /** A knob, a switch or a menu, whichever suits the setting */
 export class Control extends Component<Signature> {
   @service declare patch: PatchService;
@@ -38,26 +77,8 @@ export class Control extends Component<Signature> {
     return this.args.label ?? this.setting.spec.label;
   }
 
-  get groups(): { label: string; options: Option[] }[] {
-    const { setting } = this;
-    const options = (setting.spec.options ?? []).map((option, value) => ({
-      option,
-      value,
-      label: optionLabel(setting, option, value),
-    }));
-
-    if (options.length < 80) return [{ label: "", options }];
-
-    // the filter types are too many for one flat list
-    const left = new Set(options);
-
-    return FILTER_GROUPS.map(([label, test]) => {
-      const found = [...left].filter(({ option }) => test.test(option));
-
-      for (const option of found) left.delete(option);
-
-      return { label, options: found };
-    });
+  get groups() {
+    return groupsOf(this.setting);
   }
 
   choose = (event: Event) => {

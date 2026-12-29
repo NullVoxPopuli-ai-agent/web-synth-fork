@@ -1,6 +1,8 @@
 import { WAVES } from "#presets/all-waves.ts";
-import { type CborMap, decodeCbor, encodeCbor, isMap } from "#serum/cbor.ts";
-import { newPreset } from "#serum/document.ts";
+import { asText, type CborMap, decodeCbor, encodeCbor, isMap } from "#serum/cbor.ts";
+import { copyState, laterTable, laterWave, newPreset, tablesOf } from "#serum/document.ts";
+
+import { onSoundThread } from "./sound-thread.ts";
 
 import type { SerumFile } from "#serum/container.ts";
 
@@ -18,12 +20,6 @@ const MAX_SIZE = 32 * 1024 * 1024;
 const LIKE_NEW = 0;
 
 export const isSoundLink = (hash: string) => hash.startsWith("#sound=");
-
-const copy = (state: CborMap): CborMap => {
-  const copied = decodeCbor(encodeCbor(state));
-
-  return isMap(copied) ? copied : {};
-};
 
 const isSame = (a: CborMap, b: CborMap) => {
   const [first, second] = [encodeCbor(a), encodeCbor(b)];
@@ -51,7 +47,7 @@ function unpack(state: CborMap, fresh: CborMap) {
     const own = state[key];
 
     if (!isMap(original)) continue;
-    if (own === LIKE_NEW) state[key] = copy(original);
+    if (own === LIKE_NEW) state[key] = copyState(original);
     else if (isMap(own)) unpack(own, original);
   }
 
@@ -60,44 +56,32 @@ function unpack(state: CborMap, fresh: CborMap) {
   if (second && isMap(second)) unpack(second, fresh);
 }
 
-/** All places that can have a wavetable inside, also in the preset that this one morphs to */
-function tablesOf(state: CborMap): CborMap[] {
-  const second = isMap(state.wsMorph0) && state.wsMorph0.state;
-  const own = [0, 1, 2].flatMap((id) => {
-    const oscillator = state[`Oscillator${id}`];
-    const table = isMap(oscillator) && oscillator[`WTOsc${id}`];
-
-    return table && isMap(table) ? [table] : [];
-  });
-
-  return second && isMap(second) ? [...own, ...tablesOf(second)] : own;
-}
-
 /** The app can compute its own waves again, so a link only needs their names */
-function nameWaves(state: CborMap) {
+async function nameWaves(state: CborMap) {
   for (const table of tablesOf(state)) {
     const data = table.embeddedWTData;
+    const later = laterWave(data);
 
-    if (!Array.isArray(data)) continue;
+    if (later !== undefined) table.embeddedWTData = later;
+    if (later !== undefined || !Array.isArray(data)) continue;
 
-    for (const [name, wave] of WAVES) {
-      if (table.relativePathToWT !== `${name}.wav`) continue;
+    const name = asText(table.relativePathToWT).replace(/\.wav$/, "");
 
-      const samples = wave.samples();
+    if (!WAVES.has(name)) continue;
 
-      if (samples.length === data.length && samples.every((value, i) => value === data[i]))
-        table.embeddedWTData = name;
-    }
+    const samples = await onSoundThread("samples", { name });
+
+    if (samples.length === data.length && samples.every((value, i) => value === data[i]))
+      table.embeddedWTData = name;
   }
 }
 
-function computeWaves(state: CborMap) {
+function useWaves(state: CborMap) {
   for (const table of tablesOf(state)) {
-    if (typeof table.embeddedWTData !== "string") continue;
+    const name = table.embeddedWTData;
 
-    const wave = WAVES.get(table.embeddedWTData);
-
-    if (wave) table.embeddedWTData = Array.from(wave.samples());
+    if (typeof name !== "string") continue;
+    if (WAVES.has(name)) table.embeddedWTData = laterTable(name);
     else delete table.embeddedWTData;
   }
 }
@@ -143,9 +127,9 @@ const fromText = (text: string) =>
 
 /** Returns undefined when the sound does not fit, because it has its own wavetable inside */
 export async function toLink({ header, state }: SerumFile, page: string) {
-  const packed = copy(state);
+  const packed = copyState(state);
 
-  nameWaves(packed);
+  await nameWaves(packed);
   pack(packed, newPreset().state);
 
   const data = encodeCbor({ header: JSON.stringify(header), state: packed });
@@ -174,7 +158,7 @@ export async function fromLink(hash: string): Promise<SerumFile> {
   const header: unknown = JSON.parse(data.header);
 
   unpack(data.state, newPreset().state);
-  computeWaves(data.state);
+  useWaves(data.state);
 
   return {
     header: typeof header === "object" && header !== null ? { ...header } : {},
