@@ -6,22 +6,26 @@ import {
   CHIME,
   CLOCK_SHOP,
   COUNTDOWN,
+  COUNTING_CLOCK,
   CUCKOO,
   DEEP_TOCK,
   DIGITAL_ALARM,
   FLIP,
   GEARS,
   GRANDFATHER,
+  KITCHEN_CLOCK,
   MANTEL_CLOCK,
   POCKET_WATCH,
   RATCHETING,
   REWIND,
   SAND,
+  SLOW_CLOCK,
   STRIKE,
   TICK,
   TIME_SLOWS,
   TOCK,
   TOWER_BELL,
+  WALL_CLOCK,
   WATCH_TICK,
   WINDING,
 } from "./clock-waves.ts";
@@ -38,7 +42,16 @@ const MONO = { kParamMonoToggle: true };
 const HIT = { ...MONO, kParamLegato: false, kParamPortamentoTime: 0 };
 const POLY = { kParamPolyCount: 8 };
 
-const clock = scenes("Clocks", "Larger", -12);
+const played = scenes("Clocks", "Larger", -12);
+const clock: typeof played = (name, tags, volume, takes, effects, more) =>
+  played(
+    name,
+    tags,
+    volume,
+    takes.map((take) => ({ ...take, isFixed: true })),
+    effects,
+    more,
+  );
 const by = (source: number, id: number, amount: number): [number, string, string, number] => [
   source,
   `Oscillator ${id}`,
@@ -47,8 +60,18 @@ const by = (source: number, id: number, amount: number): [number, string, string
 ];
 
 export const CLOCKS: Recipe[] = [
-  clock("Grandfather Clock", ["Tick", "Loop", "Deep"], 0.96, [{ wave: GRANDFATHER }], [tone(3, 0)]),
+  clock("Grandfather Clock", ["Tick", "Loop", "Deep"], 0.96, [{ wave: GRANDFATHER }]),
   clock("Mantel Clock", ["Tick", "Loop"], 1.0, [{ wave: MANTEL_CLOCK }]),
+  clock("Wall Clock", ["Tick", "Loop"], 1.0, [{ wave: WALL_CLOCK }]),
+  clock("Kitchen Clock", ["Tick", "Loop", "Plastic"], 1.0, [{ wave: KITCHEN_CLOCK }]),
+  clock("Counting Down", ["Tick", "Loop", "Fast"], 1.0, [{ wave: COUNTING_CLOCK }]),
+  clock(
+    "Slow Cinematic Clock",
+    ["Tick", "Loop", "Tension"],
+    1.0,
+    [{ wave: SLOW_CLOCK }],
+    [["FXReverb", { kParamWet: 8, kParamSize: 40 }]],
+  ),
   clock("Pocket Watch", ["Tick", "Loop", "Small"], 1.0, [{ wave: POCKET_WATCH }]),
   clock(
     "Tick, Tock",
@@ -70,7 +93,7 @@ export const CLOCKS: Recipe[] = [
     modulations: [[modWheel, "LFO 0", "kParamRate", 12]],
   }),
   clock("Wake Up!", ["Alarm", "Bell", "Loop"], 0.9, [{ wave: ALARM }], [squash(25)]),
-  clock("Snooze Button Enemy", ["Alarm", "Digital", "Loop"], 0.79, [{ wave: DIGITAL_ALARM }]),
+  clock("Snooze Button Enemy", ["Alarm", "Digital", "Loop"], 0.9, [{ wave: DIGITAL_ALARM }]),
   clock("Cuckoo Clock", ["Cuckoo", "Cute"], 0.81, [{ wave: CUCKOO }], [], { release: 0.4 }),
   clock("Clock Shop", ["Tick", "Loop", "Texture"], 0.94, [{ wave: CLOCK_SHOP }]),
   clock(
@@ -88,36 +111,43 @@ export const CLOCKS: Recipe[] = [
     release: 0.3,
     global: POLY,
   }),
-  clock(
+  played(
     "Midnight Strike",
     ["Strike", "Gong", "Deep"],
-    0.64,
+    0.76,
     [
-      { wave: STRIKE, volume: 0.9 },
-      { wave: DEEP_TOCK, volume: 0.35 },
+      { wave: STRIKE, volume: 0.9, pitch: 12 },
+      { wave: DEEP_TOCK, volume: 0.35, isFixed: true },
     ],
     [tone(3, 0)],
     { release: 1.4, global: POLY },
   ),
-  clock("Bell Tower", ["Bell", "Deep", "Huge"], 0.72, [{ wave: TOWER_BELL }], [tone(3, 0)], {
-    release: 1.4,
-    global: POLY,
-  }),
-  clock(
+  played(
+    "Bell Tower",
+    ["Bell", "Deep", "Huge"],
+    0.78,
+    [{ wave: TOWER_BELL, pitch: 12 }],
+    [tone(3, 0)],
+    {
+      release: 1.4,
+      global: POLY,
+    },
+  ),
+  played(
     "Chime Rods",
     ["Chime", "Bell", "Keys"],
-    0.59,
+    0.71,
     [{ wave: CHIME, volume: 0.85 }],
     [tone(3, 0)],
     { release: 0.9, global: POLY, modulations: [by(velocity, 0, 12)] },
   ),
-  clock(
+  played(
     "Quarter Past, Half Past",
     ["Chime", "Melody", "Arp", "Hold one key"],
     0.84,
     [
-      { wave: CHIME, volume: 0.7 },
-      { wave: STRIKE, volume: 0.45 },
+      { wave: CHIME, volume: 0.7, pitch: 12 },
+      { wave: STRIKE, volume: 0.45, pitch: 12 },
     ],
     [tone(3, 0), squash(20)],
     {
@@ -132,23 +162,23 @@ export const CLOCKS: Recipe[] = [
       ],
     },
   ),
-  clock("Time Slows Down", ["Tick", "Effect", "Long"], 0.93, [{ wave: TIME_SLOWS }], [tone(3, 0)]),
-  clock("Rewind the Day", ["Reverse", "Effect", "Long"], 0.87, [{ wave: REWIND }], [squash(25)]),
+  clock("Time Slows Down", ["Tick", "Effect", "Long"], 1.0, [{ wave: TIME_SLOWS }], [tone(3, 0)]),
+  clock("Rewind the Day", ["Reverse", "Effect", "Long"], 0.97, [{ wave: REWIND }], [squash(25)]),
   clock(
     "Three, Two, One",
     ["Countdown", "Bomb", "Effect", "Long"],
-    0.65,
+    0.76,
     [{ wave: COUNTDOWN }],
     [dirt("kSoftSat", 20, 50)],
     { release: 0.3 },
   ),
-  clock(
+  played(
     "Tick Tock Beat",
     ["Tick", "Beat", "Arp", "Hold one key"],
-    0.58,
+    0.72,
     [
-      { wave: TICK, volume: 0, pitch: 0 },
-      { wave: TOCK, volume: 0, pitch: 0 },
+      { wave: TICK, volume: 0, pitch: 12 },
+      { wave: TOCK, volume: 0, pitch: 12 },
       { wave: BIG_KICK, volume: 0, pitch: 12 },
     ],
     [dirt("kTube", 25, 50), squash(35), tone(3, 0)],
@@ -168,10 +198,10 @@ export const CLOCKS: Recipe[] = [
       ],
     },
   ),
-  clock(
+  played(
     "Cuckoo Malfunction",
     ["Cuckoo", "Glitch", "Arp", "Hold one key"],
-    0.75,
+    0.7,
     [
       { wave: CUCKOO, volume: 0.8 },
       { wave: RATCHETING, volume: 0.3 },
@@ -189,10 +219,10 @@ export const CLOCKS: Recipe[] = [
       ],
     },
   ),
-  clock(
+  played(
     "Clockwork Music Box",
     ["Chime", "Gears", "Arp", "Hold a chord"],
-    0.72,
+    0.82,
     [
       { wave: CHIME, volume: 0.75, pitch: 12 },
       { wave: WATCH_TICK, volume: 0.55 },

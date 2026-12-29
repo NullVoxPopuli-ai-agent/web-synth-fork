@@ -110,7 +110,9 @@ pnpm build
   own sounds, and use only what Serum has, so that they can be exported.
   The overtones of the sitar were measured in FluidR3 GM by Frank Wen, from
   [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) (CC BY 3.0).
-  The ticks of the clocks, the car engines and the "boing" of the springs were measured in "Oculus Audio
+  The car engines and the "boing" of the springs were measured in "Oculus Audio
   Pack 01" by Oculus VR, LLC, from [Meta Open Sound](https://github.com/facebookincubator/Meta-open-sound)
   (CC BY 4.0).
+  The ticks of the grandfather clock were measured in a recording by joedeshon (CC BY), from the ESC-10 part of
+  [ESC-50](https://github.com/karolpiczak/ESC-50) by Karol J. Piczak (CC BY 3.0).
 - `app/services` connects these to the app, and `app/routes/index` is the interface.

@@ -407,7 +407,7 @@ export function toWaves(sound: Sound, loops = false): Sound {
   const waves = new Float32Array((turns + 1) * FRAME_SIZE);
   const upper = new Float64Array(count);
   const right = new Float64Array(count);
-  const CAUTION = 0.004;
+  const CAUTION = 0.0003;
   const sampleAt = (turn: number, i: number) => {
     const at = turn * FRAME_SIZE + i;
 
