@@ -2,6 +2,7 @@ import "./arcadia-waves.ts";
 import "./bounce-waves.ts";
 import "./clock-waves.ts";
 import "./didgeridoo-waves.ts";
+import "./drum-waves.ts";
 import "./eighties-waves.ts";
 import "./engine-waves.ts";
 import "./foley-waves.ts";

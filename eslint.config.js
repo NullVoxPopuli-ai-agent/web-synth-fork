@@ -19,7 +19,7 @@ export default [
     files: [
       "app/synth/**/*.ts",
       "app/serum/md5.ts",
-      "app/presets/{arcadia-waves,clock-waves,eighties-waves,bounce-render,bounce-waves,engine-waves,foley-render,foley-waves,growl-waves,hyper-waves,palette-render,palette-waves,shred-waves,shred-words,string-waves,voice-render,voice-waves,waves}.ts",
+      "app/presets/{arcadia-waves,clock-waves,drum-waves,eighties-waves,bounce-render,bounce-waves,engine-waves,foley-render,foley-waves,growl-waves,hyper-waves,palette-render,palette-waves,shred-waves,shred-words,string-waves,voice-render,voice-waves,waves}.ts",
       "app/routes/index/{envelope-panel,filter-view,lfo-editor,path-editor,scope-view,sound-view}.gts",
       "tests/**/*.ts",
     ],
