@@ -23,6 +23,8 @@ the right sounds, open the preset list and open your `Xfer Records/Serum 2 Prese
 
 A click on the name of the preset opens the list. In a window of 1280 pixels or wider, it is a tile
 beside the synth that you can move, resize and keep open. In a narrower one, it is a dialog.
+**Only default shapes** hides the presets that need more than the default wavetable, the sub and the
+noise without a file.
 
 The effects, the keyboard, the scopes, the presets, and the arpeggiator with the clips are tiles.
 **Arp & clips** and **Scopes** in the top bar open and close theirs. A strip shows at the top of a tile

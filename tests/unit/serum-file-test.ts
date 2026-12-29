@@ -10,6 +10,7 @@ import {
   addEffect,
   allEffects,
   forSerum,
+  hasOnlyDefaultShapes,
   moveEffect,
   newPreset,
   oscillatorFile,
@@ -30,6 +31,44 @@ module("Unit | Serum files", function () {
     assert.strictEqual(
       md5(new TextEncoder().encode("The quick brown fox jumps over the lazy dog")),
       "9e107d9d372bb6826bd81d3542a419d6",
+    );
+  });
+
+  test("only the oscillators that are on count for the default shapes", function (assert) {
+    const { state } = newPreset();
+    const info = { frames: 2048, channels: 1, sampleRate: 44100 };
+    const turn = (id: number, isOn: boolean) =>
+      writeValue(state, "Oscillator", id, "kParamEnable", Number(isOn));
+
+    turn(0, true);
+    turn(1, false);
+    turn(3, false);
+    assert.true(hasOnlyDefaultShapes(state));
+
+    setOscillatorFile(state, 1, "Other.wav", info);
+    assert.true(hasOnlyDefaultShapes(state), "it is off");
+    turn(1, true);
+    assert.false(hasOnlyDefaultShapes(state), "another table");
+    setOscillatorFile(state, 1, "S2 Tables/Default Shapes.wav", info);
+    assert.true(hasOnlyDefaultShapes(state));
+
+    writeValue(state, "Oscillator", 1, "kParamType", 3);
+    assert.false(hasOnlyDefaultShapes(state), "a granular one");
+    turn(1, false);
+
+    turn(3, true);
+    setOscillatorFile(state, 3, "Vinyl.wav", info);
+    assert.false(hasOnlyDefaultShapes(state), "a noise from a file");
+    writeValue(state, "NoiseOsc", 3, "kParamNoiseType", 1);
+    assert.true(hasOnlyDefaultShapes(state), "white noise");
+  });
+
+  test("a sketch of a built-in preset is enough to see its shapes", function (assert) {
+    const some = STARTERS.filter((_, i) => i % 40 === 0);
+
+    assert.deepEqual(
+      some.filter(({ sketch }) => hasOnlyDefaultShapes(sketch().state)).map(({ id }) => id),
+      some.filter(({ make }) => hasOnlyDefaultShapes(make().state)).map(({ id }) => id),
     );
   });
 

@@ -560,6 +560,39 @@ export function newPreset(name = "Init"): SerumFile {
 
 export const isDefaultTable = (path: string) => /(^|\/)Default Shapes\.wav$/i.test(path);
 
+/** Whether an oscillator that is on plays the default table, or our own noise without a file */
+function playsDefaultShape(state: CborMap, id: number) {
+  if (id === 3)
+    return (
+      readValue(state, "NoiseOsc", 3, "kParamNoiseType") !== 0 || !oscillatorFile(state, id)?.path
+    );
+
+  if (readValue(state, "Oscillator", id, "kParamType") !== 0) return false;
+
+  const module = findModule(state, "WTOsc", id);
+  const inside = module?.embeddedWTData;
+
+  // not with `oscillatorFile`, which reads all samples of a table that is inside of the preset
+  if (laterWave(inside) !== undefined || (Array.isArray(inside) && inside.length > 0)) return false;
+
+  const path = fileReference(module, "wavetable")?.path;
+
+  return path === undefined || isDefaultTable(path);
+}
+
+/** Whether all oscillators that are on play the default shapes, also after a morph */
+export function hasOnlyDefaultShapes(state: CborMap): boolean {
+  const second = morphState(state);
+
+  return (
+    [0, 1, 2, 3].every(
+      (id) =>
+        readValue(state, "Oscillator", id, "kParamEnable") <= 0.5 || playsDefaultShape(state, id),
+    ) &&
+    (second === undefined || hasOnlyDefaultShapes(second))
+  );
+}
+
 /* What only this app has */
 
 /** The preset that this one morphs into, which is inside of it */
