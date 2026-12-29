@@ -12,9 +12,11 @@ import { BOUNCE } from "./bounce.ts";
 import { DARIACORE, DECONSTRUCTED, HEXD } from "./chaos-styles.ts";
 import { CLOCKS } from "./clocks.ts";
 import { AMAPIANO, DRIFT_PHONK, GQOM, HARD_TECHNO } from "./club-styles.ts";
+import { DIDGERIDOO } from "./didgeridoo.ts";
 import { DREAM_ARPS } from "./dream-arps.ts";
 import { DREAM_TEXTURES } from "./dream-textures.ts";
 import { DREAMSYNTH } from "./dreamsynth.ts";
+import { EIGHTIES, VHS } from "./eighties.ts";
 import { ENGINES } from "./engines.ts";
 import { FOLEY } from "./foley.ts";
 import { GLITCH_HOP } from "./glitch-hop.ts";
@@ -30,6 +32,7 @@ import { make, type Recipe } from "./recipe.ts";
 import { SHREDDED } from "./shredded.ts";
 import { SITARS } from "./sitar.ts";
 import { STRINGS } from "./strings.ts";
+import { MORE_SYNTHWAVE } from "./synthwave.ts";
 import { VOCAL_CHOPS } from "./vocal-chops.ts";
 import { VOCALS } from "./vocals.ts";
 import { WHIMSY } from "./whimsy.ts";
@@ -68,7 +71,10 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Hyperpop", HYPERPOP],
   ["Whimsy", WHIMSY],
   ["Cyberpunk", CYBERPUNK],
-  ["Synthwave", SYNTHWAVE],
+  ["Didgeridoo", DIDGERIDOO],
+  ["Synthwave", [...SYNTHWAVE, ...MORE_SYNTHWAVE]],
+  ["VHS", VHS],
+  ["80s", EIGHTIES],
   ["Color bass", COLOR_BASS],
   ["Kawaii future bass", KAWAII],
   ["Hardwave", HARDWAVE],
