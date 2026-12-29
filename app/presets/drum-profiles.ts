@@ -250,12 +250,6 @@ export const SNARES_OFF: Profile = {
   picture:
     "loqpooecc642042200 mprqppfee823754422 nqsqqqgffba6844510 ortvuumlig53a96443 psuwwwomjigjdca784 qtuyxxxwvwvtqmiig9 rtuyxxzyxvvsrojkh8 suuzxxutrmkkhded95 tutuornollgiigea54 tutlqpnmmlhhhfca51 uustrsooooljhhd970 spsrprpolhhgecb840 pspnlnonkjihd98400 nqpoljmjifecc96400 nmqokkkkhhfea86410 klmmmkkhgedb865200 iikkjkjffeb9953100 iejggfgedcb8643000 jhiggfebbb97420000 ghhhffcaba76310000 hgjfffcbaa75200000 cffebba88843000000 cdc999755610000000 aba866533400000000 776532200000000000",
 };
-export const ROCK: Profile = {
-  seconds: 0.5,
-  tones: [126, 188, 220, 294, 380],
-  picture:
-    "nstssrdbd765361502 otuttsddf153658333 ouvuutdegbb8888733 pvwwwwsrphebcd7684 qvxyyxtsrolmhiddb4 qwyzzzxwuqsomokjfb rwyyyzrssonjjifda9 sxyxyzxvtpnnnmjjdb sxytstomqokifdda63 svwursokqrlkggfa76 rrpvqtqonnnigfca82 norqplomomkifec970 jkpllnnijiiheca840 npnonomllihhfda740 ornproonmklhfd9840 ikooqrpmlmlgec9730 iklmlnpnlkjheb9740 jmjlnlonlkjgec9730 jlkmooonmmlifb9730 gkjllmonmlkieb8620 ilklononnmliea8510 fhelllnlkkigc95200 dfcjkjkkjjhea52000 cebhjjjjhgfc720000 ab8ffggfecc8300000",
-};
 export const FUNK: Profile = {
   seconds: 0.4,
   tones: [88, 138, 168, 249, 305, 438],
@@ -286,35 +280,11 @@ export const MARCHING: Profile = {
   picture:
     "cegafhkiic38000000 dfgbghmkkd4a641000 efhchinmlfcb953000 ffihiptvshlid85310 fgjijruwttqtngbec5 ggkkjsyzwvrspligg7 ggklkuywtsspnihca5 gfkmluwptssmnlieb4 gakllttqspolmjfd94 iiifluyvprqnligd96 jkgchqvwwrqomkfb62 ikjjgptutpqomkgb64 fjjjhkrropnlljda50 kjjiiprpopoomkea60 iffhiprrqpnmmjeb60 mihijnosrqoomjfb60 kigginppopnnnjfb60 hihiiloooqoomkgb71 kjijhjnqsrppnkgb71 ljihhjmqrpppnkgc71 jihhgimqrqoomkfb71 igighfjoponmlid930 fegffejnomlljgb710 ca9a89diliggeb6200 844354adfcab961000",
 };
-export const RIMSHOT: Profile = {
-  seconds: 0.35,
-  tones: [69, 92, 138, 196, 276, 435],
-  picture:
-    "jmmqorrife86200000 knnrpsskgga7340000 loosqttmihd8950100 mppttuvtolg8dd7540 nqquvvxupnoiigd8a4 orrvwwyyvrpppokefa osrwwuxwuupljjheb6 ptrywmwqssqqkkjgd6 ptrzwuqtrnpnnkhgc8 ossyzsqvtppnlihec5 lrtyxttvurnnmjfe94 jmnturtrorppmhgea4 fborvsuttoqnmkhfc7 iljtvttqrooolifc93 omtywxvtsrppmkigc6 nptxywwurqromkifb5 lqrxxwtqqqponkheb4 pqpywussqqpomkheb6 oppyxvtssqqpmkifb6 notzwvtttsrpmkifb5 kmtzwttsrsrpmjheb5 llqxvtqqqqpnlifc82 kkqsroooonnljfc950 ddlokklkjiigfb7300 a8gigegfddbb851000",
-};
-export const PICCOLO: Profile = {
-  seconds: 0.5,
-  tones: [69, 118, 143, 245, 288, 424, 687],
-  picture:
-    "psolhifheb67200002 qtplijhjg967523003 rtqmikikhg8c948325 suronoimhggigeba58 tvspoqjnijlliifdcb uwtqqrnqgjhijiifea wwutstqposqklmmlic xxuvtuststopnnmhca yxvwqspspqqqnnmhfc zwuwsuttsqutspkjfb zusuttsspspnnkiheb zwsortuttrsqommjga wwtsstoolqqpomkie9 xqsqtuttqqoonlkifa ttqssttrrrqqnmjifb toonruuqrqrpnlkie9 vprrqqrrsrronmjiea rpprrrsqrrqpomjhe8 ooprptrssqqonljgd7 monoqssqrrromlifb5 mkmpprrrrqpnlkgd94 mlllpoopoonljhea60 mkkmonoonnmkhfb720 ifejjklkijigeb6200 ga8eegffgedb962000",
-};
 export const DEEP: Profile = {
   seconds: 0.6,
   tones: [84, 122, 168, 272, 319, 717],
   picture:
     "rusrqkhgcb89615013 svtsrmiidd7aca9953 twttrnijhhjjgdca72 uxvutsimmnmpjlhdb7 vywwvtjotrqqplkkgb wzxxwvnprppppmkge7 wzwxxurqtqrponjgea wzwyyywuuvtttqmiga wzuxwwsnrrnonmige9 wyqppsqtqosqmljgea wvrpsortrpnooljie9 xtpqtsrrtrqpomjgd9 xnosqsrorpnmmligd9 soprrrstrrnpnljgfa tsrsrssqrqrpomjifb vqqnrsqpqqqpnlkifb tpppprqqrqqpomjhea ppmqrssssqqpnmkie9 rpoprsrtsrqpomkhd9 onorrtttrqqpomjgc6 nmnqrsrsrqqpnkifa5 mmnnoqrqqppnmkgd71 khnmopqqpomljgd930 iggjkmnmlljhfc9300 gadhijjjigfca63100",
-};
-export const METAL: Profile = {
-  seconds: 0.6,
-  tones: [62, 84, 103, 119, 167, 204, 333],
-  picture:
-    "suqqnjhfedgb952773 turrnkjhgbfaec9841 uvssomkikkgijhbda7 vwvvroplmmjjjgfda5 wxxwtqqnprpnmgeebb xxyxuuuttvtopmljig yxxyvvutrrrnmijgda yxwywtqrupqqmklgc8 zxruurqsronokkhed6 yvmptrpopolnmfgeb7 xqsopqpnpomnljheb7 qmplpppnonlkjhfdb9 tplmqqqnmomllihed8 vonjnpnlnoplmjhgc8 snnponnooonnljifd8 riikonqqppqolkigd8 smklooqqqpqnmkigd8 pkjkooqrrppomkifc7 qkjjpprrrrqpnlhfb6 qkjjppsrsrqpnkhea4 qkhjppsqqqpomjgc71 ogfionqppoomkhe940 nfegnmoonnmkifb610 nbabiijjjjhgea6100 n867fefgffec962000",
-};
-export const WOOD: Profile = {
-  seconds: 0.6,
-  tones: [69, 84, 119, 177, 252, 289, 416],
-  picture:
-    "ornpnjhh7d9c945321 psoqokji6baec8a970 qsprpmljhkfgfe7862 rtsrslomlnljjfgdb1 suurtjpnpqoomlgfb4 svvsvjsrqonlllhgb6 svwruuqrslpqknjida suxrusprqlonmjhfd7 rtvprpsrqopnmijgea vssrrqqoppnppkkgfa xqpnprspmqqnmkigdc zvqtrsqtrqnonkifd8 yursstqsorpplmigd8 sqlntrrqqrpomljfd9 soqnqqqmopmlljifc8 niompqpoooonljheb8 ronlponmnnmljihdb6 qjknoppnonmmligda4 olnoopoonnmljhgd93 plnkmnnommlljheb71 ojknlnmnnlkjhgd950 kkjlmlmnmkjigeb620 lhjkkmmmmkigeb7300 kghhijiiigfca73000 hdffffgffdb8521000",
 };
 export const GARBAGE: Profile = {
   seconds: 0.5,
@@ -339,12 +309,6 @@ export const BOOM: Profile = {
   tones: [66, 97, 150, 192, 239, 289, 393],
   picture:
     "mqturuvwsutrsttq00 mruvrvxyuuppqsrm00 nsuwswyzvvvvwwvp00 otvxuwyxvuuuligk00 puwyvwywvqnomkfg00 qvxzwwsoorqqpked20 rvxyvvqopnojha7b34 swwxpnstrsqnjd7a67 twvnvpqrrpnklljgdc uutrnllligdb665867 upnpollihda9764765 uvqmlkhgdb94321455 tuinmiiggdabc988aa rtmmkljjhgecb9a775 ormmmkliihd8777776 nromjolkkjf8765552 nqjpnnmklje8778776 mqonlomkkkfaa99aa7 nopnknnnkifbaa9dc9 mnopommmljebaa9cb7 jlnmnnmkljfbbaacb7 hlmmmkkjjieccccec8 iklllkjiihfeddccb8 glkjjjiggec9976641 chffffeecb74333320",
-};
-export const HOUSE_CLAP: Profile = {
-  seconds: 0.25,
-  tones: [69, 175, 272, 428],
-  picture:
-    "baajqurtuuutqa0007 cbbkrusuvvvur90007 dcclsvtvwxwup71668 dddmswuxxwwtg91798 eeentxwyxwvqi72208 fefouxxzxqojd83549 hggpvyvywnlifb9b98 ihhrvytyrmhd9baccb jiiswyxrrlhbbdcbcc ljktvxvppljmiigihe mklutusnolljhgfgfg ppmvvstuqqpoqrrqpm oorvxuvtusnrmkheeg kmtuxryutpqomhea98 jlvxssvuvsrqmjfedb howuwvtvurrnmidcaa kpyywutuvsspnjfbbb nswzwvuussqpnklkjg mtwxutuusrpomljjig nsvvtttvtrrponjjie ntxvtsstrrppoolkki lqtsqrsrrqpoonkiig nqrssrrrqpooomigfc lsutqssqroomljf746 mrstqpsqpnmlkgb635",
 };
 export const BIG_CLAP: Profile = {
   seconds: 0.13,
@@ -382,9 +346,10 @@ export const CROWD: Profile = {
   picture:
     "aed9dhgdfh63200000 aeeaeihdhi74000110 bfebfjhdij75544104 cgebgkghijbaaaa997 chdbhmdiihb8710003 dicbhn5jmic8852001 dkhajnjioic7844321 dmj8komhqmecb83301 cnkflrnmtniedb7310 eoigkshoplkifb8510 fpejmtnmrmgihe8710 mmngputrvplkhfca40 qtqmrwytztpmkheb70 ruqjqwwswtpmlifb60 tuqnqzwuyupomkfd80 pspmoyxuwtrpmjgc70 ptpppvxuusqpljfb60 rvtnousqtsqokifa50 rvvspvtrvsnlkgc930 uxuqqztswspnkhd930 swsorxtrtqmkifa600 osqmqvrptpljgc7200 nqpkqurpspliea4000 prpkrwqqtpjfc70000 mnmgptpormgd930000",
 };
-export const ONE_CLAP: Profile = {
-  seconds: 0.2,
-  tones: [],
+
+export const RIMSHOT: Profile = {
+  seconds: 0.35,
+  tones: [69, 92, 138, 196, 276, 435],
   picture:
-    "defb57995200000000 efgc58995300000000 fggc68a95300000000 ghhd68a95400000000 hiie78a85601100000 hjje78b55704300000 jkjedba54870000000 lljeec952974000000 mmkege578a66220000 ookjff4b7b77422000 ppkkef0ahddb974200 strgibghjfebc92100 uwumiimijifea86300 vxvmigqllighcb7410 wxuomfqnogihdd9840 xzyrmlklmkjhfe9740 vxvmgjmjkhhea73310 pttmffjgefd9673200 nqqjdedfdbb9530000 prqifehgddba730000 nooifbgecba8520000 lnmhdbhccb96310000 monhb8gba894300000 mnlfa7c99753000000 ikib75975540000000",
+    "jmmqorrife86200000 knnrpsskgga7340000 loosqttmihd8950100 mppttuvtolg8dd7540 nqquvvxupnoiigd8a4 orrvwwyyvrpppokefa osrwwuxwuupljjheb6 ptrywmwqssqqkkjgd6 ptrzwuqtrnpnnkhgc8 ossyzsqvtppnlihec5 lrtyxttvurnnmjfe94 jmnturtrorppmhgea4 fborvsuttoqnmkhfc7 iljtvttqrooolifc93 omtywxvtsrppmkigc6 nptxywwurqromkifb5 lqrxxwtqqqponkheb4 pqpywussqqpomkheb6 oppyxvtssqqpmkifb6 notzwvtttsrpmkifb5 kmtzwttsrsrpmjheb5 llqxvtqqqqpnlifc82 kkqsroooonnljfc950 ddlokklkjiigfb7300 a8gigegfddbb851000",
 };
