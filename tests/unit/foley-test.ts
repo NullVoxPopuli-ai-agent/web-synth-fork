@@ -2,8 +2,12 @@ import { module, test } from "qunit";
 
 import { fromLink, toLink } from "#files/share.ts";
 import { WAVES } from "#presets/all-waves.ts";
+import { BOUNCE } from "#presets/bounce.ts";
+import { ENGINES } from "#presets/engines.ts";
 import { FOLEY } from "#presets/foley.ts";
 import { randomFrom, silence, toWaves } from "#presets/foley-render.ts";
+import { HYPERPOP } from "#presets/hyperpop.ts";
+import { KICKS } from "#presets/kicks.ts";
 import { REAL_CHOPS } from "#presets/real-chops.ts";
 import { make } from "#presets/recipe.ts";
 import { CELLOS } from "#presets/string-spectra.ts";
@@ -21,6 +25,8 @@ function read(waves: Float32Array, length: number) {
   });
 }
 
+const GROUPS = 6;
+
 module("foley", function () {
   for (const loops of [false, true]) {
     test(`a ${loops ? "loop" : "sound"} is the same again as a wavetable`, function (assert) {
@@ -35,37 +41,57 @@ module("foley", function () {
     });
   }
 
-  test("each sound is loud, ends, and is the same each time", function (assert) {
-    for (const { name, isLoop, samples } of WAVES.values()) {
-      const waves = samples();
-      const last = waves.subarray(-FRAME_SIZE);
+  // all of them at once would keep the browser busy for too long
+  for (let group = 0; group < GROUPS; group++) {
+    test(`each sound is loud, and ends (${group + 1} of ${GROUPS})`, function (assert) {
+      for (const { name, isLoop, samples } of Array.from(WAVES.values()).filter(
+        (_, i) => i % GROUPS === group,
+      )) {
+        const waves = samples();
+        const last = waves.subarray(-FRAME_SIZE);
 
-      assert.true(
-        waves.every((value) => Number.isFinite(value)),
-        name,
-      );
-      assert.true(
-        waves.some((value) => Math.abs(value) > 0.3),
-        name,
-      );
-      assert.strictEqual(
-        last.every((value) => value === 0),
-        !isLoop,
-        name,
-      );
-    }
-  });
+        assert.true(
+          waves.every((value) => Number.isFinite(value)),
+          name,
+        );
+        assert.true(
+          waves.some((value) => Math.abs(value) > 0.3),
+          name,
+        );
+        assert.strictEqual(
+          last.every((value) => value === 0),
+          !isLoop,
+          name,
+        );
+      }
+    });
+  }
 
-  test("the wavetables are inside of the presets, and a link stays short", async function (assert) {
-    for (const recipe of [...FOLEY, ...REAL_CHOPS, ...STRINGS]) {
-      const file = make(recipe);
-      const link = await toLink(file, "");
+  for (const [folder, recipes] of Object.entries({
+    FOLEY,
+    REAL_CHOPS,
+    STRINGS,
+    BOUNCE,
+    KICKS,
+    ENGINES,
+    HYPERPOP,
+  })) {
+    test(`${folder}: the wavetables are inside, and a link stays short`, async function (assert) {
+      for (const recipe of recipes) {
+        const file = make(recipe);
+        const link = await toLink(file, "");
+        const [first = "0"] = Object.keys(recipe.waves ?? {});
 
-      assert.true((link ?? "x".repeat(8000)).length < 8000, recipe.name);
-      assert.notStrictEqual(oscillatorFile(file.state, 0)?.samples, undefined, recipe.name);
-      assert.deepEqual((await fromLink(link!)).state, file.state, recipe.name);
-    }
-  });
+        assert.true((link ?? "x".repeat(8000)).length < 8000, recipe.name);
+        assert.notStrictEqual(
+          oscillatorFile(file.state, Number(first))?.samples,
+          undefined,
+          recipe.name,
+        );
+        assert.deepEqual((await fromLink(link!)).state, file.state, recipe.name);
+      }
+    });
+  }
 
   test("a string has other overtones on each key", function (assert) {
     const waves = VIOLIN_BOW.samples();

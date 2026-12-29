@@ -1,3 +1,4 @@
+import { fft } from "#synth/fft.ts";
 import { FRAME_SIZE } from "#synth/wavetable.ts";
 
 import {
@@ -82,3 +83,21 @@ export const mix = (
 
   return out;
 };
+
+/** Turns the levels of the overtones into one wave */
+export function paint(out: Sound, levels: number[], phases: number[]) {
+  const re = new Float64Array(FRAME_SIZE);
+  const im = new Float64Array(FRAME_SIZE);
+
+  levels.forEach((level, i) => {
+    const phase = phases[i] ?? 0;
+
+    re[i + 1] = level * FRAME_SIZE * Math.sin(phase);
+    im[i + 1] = -level * FRAME_SIZE * Math.cos(phase);
+  });
+  fft(FRAME_SIZE).inverse(re, im);
+  out.set(re);
+}
+
+export const waveOf = (sound: Sound, frame: number) =>
+  sound.subarray(frame * FRAME_SIZE, (frame + 1) * FRAME_SIZE);

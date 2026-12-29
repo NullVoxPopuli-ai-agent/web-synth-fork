@@ -6,12 +6,16 @@ import { RIFF_ARPS } from "./arp-riffs.ts";
 import { BASICS } from "./basics.ts";
 import { BASSES } from "./bass.ts";
 import { BELLS } from "./bells.ts";
+import { BOUNCE } from "./bounce.ts";
 import { DREAM_ARPS } from "./dream-arps.ts";
 import { DREAM_TEXTURES } from "./dream-textures.ts";
 import { DREAMSYNTH } from "./dreamsynth.ts";
+import { ENGINES } from "./engines.ts";
 import { FOLEY } from "./foley.ts";
 import { GLITCH_HOP } from "./glitch-hop.ts";
 import { GLITCH_VOCALS } from "./glitch-vocals.ts";
+import { HYPERPOP } from "./hyperpop.ts";
+import { KICKS } from "./kicks.ts";
 import { PSYTRANCE } from "./psytrance.ts";
 import { REAL_CHOPS } from "./real-chops.ts";
 import { make, type Recipe } from "./recipe.ts";
@@ -38,15 +42,19 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Bells", BELLS],
   ["Glitch-hop", GLITCH_HOP],
   ["Bass", BASSES],
+  ["Bouncy", BOUNCE],
+  ["Kicks", KICKS],
   [ARPS, [...CHORD_ARPS, ...RIFF_ARPS]],
   ["Strings", STRINGS],
   ["Vocals", VOCALS],
   ["Vocal chops", VOCAL_CHOPS],
   ["Glitch vocals", GLITCH_VOCALS],
   ["Real voices", REAL_CHOPS],
+  ["Hyperpop", HYPERPOP],
   ["Psytrance", PSYTRANCE],
   ["Dreamsynth", [...DREAMSYNTH, ...DREAM_TEXTURES, ...DREAM_ARPS]],
   ["Argent metal", [...ARGENT_METAL, ...ARGENT_TEXTURES, ...ARGENT_ARPS]],
+  ["Sci-fi engines", ENGINES],
   ["Foley", FOLEY],
 ];
 
