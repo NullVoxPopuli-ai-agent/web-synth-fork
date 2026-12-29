@@ -1,3 +1,4 @@
+import { ARCADIA } from "./arcadia.ts";
 import { ARGENT_ARPS } from "./argent-arps.ts";
 import { ARGENT_METAL } from "./argent-metal.ts";
 import { ARGENT_TEXTURES } from "./argent-textures.ts";
@@ -20,6 +21,7 @@ import { PHAT } from "./phat.ts";
 import { PSYTRANCE } from "./psytrance.ts";
 import { REAL_CHOPS } from "./real-chops.ts";
 import { make, type Recipe } from "./recipe.ts";
+import { SITARS } from "./sitar.ts";
 import { STRINGS } from "./strings.ts";
 import { VOCAL_CHOPS } from "./vocal-chops.ts";
 import { VOCALS } from "./vocals.ts";
@@ -41,6 +43,7 @@ const ARPS = "Arps";
 const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Basics", BASICS],
   ["Phat", PHAT],
+  ["Arcadia", ARCADIA],
   ["Bells", BELLS],
   ["Glitch-hop", GLITCH_HOP],
   ["Bass", BASSES],
@@ -48,6 +51,7 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Kicks", KICKS],
   [ARPS, [...CHORD_ARPS, ...RIFF_ARPS]],
   ["Strings", STRINGS],
+  ["Sitar", SITARS],
   ["Vocals", VOCALS],
   ["Vocal chops", VOCAL_CHOPS],
   ["Glitch vocals", GLITCH_VOCALS],

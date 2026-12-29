@@ -27,13 +27,13 @@ import { SEMITONE } from "./vocals.ts";
 const { env, lfo, macro, modWheel, random1, velocity } = SOURCES;
 
 /** Each note starts again, for riffs */
-const STACCATO = { kParamMonoToggle: true, kParamLegato: false, kParamPortamentoTime: 0 };
-const POLY = { kParamPolyCount: 10 };
-const SIXTEENTHS = { kParamRate: stepsOf(1 / 16), kParamGate: 75 };
+export const STACCATO = { kParamMonoToggle: true, kParamLegato: false, kParamPortamentoTime: 0 };
+export const POLY = { kParamPolyCount: 10 };
+export const SIXTEENTHS = { kParamRate: stepsOf(1 / 16), kParamGate: 75 };
 
 /** The lows stay in the middle, whatever the layers on top do */
-const TIGHT: Effect = ["FXUtils", { kParamLFMono: true }];
-const tone = (low: number, high: number, at = 120): Effect => [
+export const TIGHT: Effect = ["FXUtils", { kParamLFMono: true }];
+export const tone = (low: number, high: number, at = 120): Effect => [
   "FXEQ",
   { kParamFreq1: at, kParamGain1: low, kParamFreq2: 3200, kParamGain2: high },
 ];
@@ -62,7 +62,7 @@ interface Phat extends Partial<Omit<Recipe, "name" | "tags" | "effects">> {
  * What makes these big: weight between 40 and 250 Hz, several voices that are a little out of tune,
  * a filter that is driven, and saturation instead of echo. All of them stop when the key is up.
  */
-function phat(
+export function phat(
   name: string,
   tags: string[],
   volume: number,
@@ -139,14 +139,14 @@ function phat(
 }
 
 /** It starts too high and falls to the note, which is the punch of a kick */
-const punch = (semitones: number, voices = 3): Modulations =>
+export const punch = (semitones: number, voices = 3): Modulations =>
   Array.from({ length: voices }, (_, id) => [
     env + 2,
     `Oscillator ${id}`,
     "kParamCoarsePit",
     semitones * SEMITONE,
   ]);
-const PUNCH: Recipe["settings"] = {
+export const PUNCH: Recipe["settings"] = {
   "Env 2": { kParamAttack: 0, kParamDecay: 0.05, kParamSustain: 0, kParamRelease: 0.05 },
 };
 
