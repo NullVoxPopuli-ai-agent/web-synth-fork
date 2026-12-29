@@ -3,7 +3,16 @@ import { SOURCES } from "#synth/patch.ts";
 import { CHIP, GLASS_KEYS, PLUSH_KEYS, SKY_LEAD } from "./arcadia-waves.ts";
 import { RUBBER_BASS } from "./bounce-waves.ts";
 import { BUBBLE_POP, GLITTER, MOUTH_POP, SQUEAK_EE, SUGAR } from "./hyper-waves.ts";
-import { dirt, type Effect, type Modulations, moving, room, squash, wide } from "./moving.ts";
+import {
+  clear,
+  dirt,
+  type Effect,
+  type Modulations,
+  moving,
+  room,
+  squash,
+  wide,
+} from "./moving.ts";
 import { STACCATO, TIGHT, tone } from "./phat.ts";
 import {
   bars,
@@ -22,7 +31,7 @@ import {
 } from "./recipe.ts";
 import { line } from "./speech.ts";
 import { style } from "./styles.ts";
-import { scene } from "./takes.ts";
+import { NO_LOWS, scene, thin } from "./takes.ts";
 import { SEMITONE } from "./vocals.ts";
 
 const { alternate1, alternate2, env, lfo, macro, modWheel, random1, random2, velocity } = SOURCES;
@@ -170,20 +179,21 @@ export const MORE_KAWAII: Recipe[] = [
   scene({
     name: "Catnip Percussion",
     tags: ["Kawaii future bass", "Percussion", "Toy", "Cute", "Arp", "Hold one key", "150 BPM"],
-    volume: 0.65,
+    volume: 0.71,
     global: STACCATO,
     release: 0.04,
     size: 7,
     takes: [
-      { wave: MOUTH_POP, volume: 0, pitch: -5 },
-      { wave: BUBBLE_POP, volume: 0, pitch: -7 },
-      { wave: SQUEAK_EE, volume: 0, pitch: 0 },
+      thin({ wave: MOUTH_POP, volume: 0, pitch: 7 }),
+      thin({ wave: BUBBLE_POP, volume: 0, pitch: 5 }),
+      thin({ wave: SQUEAK_EE, volume: 0, pitch: 7 }),
     ],
     settings: {
+      ...NO_LOWS,
       "Oscillator 4": { kParamEnable: true, kParamVolume: 0.45, kParamOctave: -1 },
       "ArpClip 0": SIXTEENTHS,
     },
-    effects: [squash(45), dirt("kSoftSat", 30, 65), tone(4, 0), HALL],
+    effects: [squash(25), dirt("kSoftSat", 30, 65), clear(4, 2), HALL],
     modulations: [
       [alternate1, "Oscillator 0", "kParamVolume", 90],
       [alternate2, "Oscillator 1", "kParamVolume", 90],

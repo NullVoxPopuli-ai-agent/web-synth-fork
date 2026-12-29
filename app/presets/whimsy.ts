@@ -15,7 +15,7 @@ import {
   SQUEAK_WOO,
   TINY_BUBBLE,
 } from "./hyper-waves.ts";
-import { dirt, moving, room, squash } from "./moving.ts";
+import { clear, dirt, moving, room, squash } from "./moving.ts";
 import { STACCATO, tone } from "./phat.ts";
 import {
   bars,
@@ -34,6 +34,7 @@ import {
 } from "./recipe.ts";
 import { line } from "./speech.ts";
 import { arp, join, scenes, style } from "./styles.ts";
+import { NO_LOWS, thin } from "./takes.ts";
 import { SEMITONE } from "./vocals.ts";
 import { HELD_OH, HELD_OO } from "./voice-waves.ts";
 
@@ -68,19 +69,20 @@ export const WHIMSY: Recipe[] = [
   toy(
     "Rubber Duck Opera",
     ["Squeaky", "Choir", "Funny"],
-    0.63,
+    0.69,
     [
-      { wave: SQUEAK_AH, volume: 0.75, wild: 0.5 },
-      { wave: SQUEAK_AW, volume: 0.65, pitch: -12, wild: 0.5 },
+      thin({ wave: SQUEAK_AH, volume: 0.8, wild: 0.5 }),
+      thin({ wave: SQUEAK_AW, volume: 0.55, wild: 0.5 }),
     ],
-    [squash(25), tone(4, -3), room(12, 60)],
+    [squash(25), clear(4, 2), room(12, 60)],
     {
       global: POLY,
       release: 0.25,
       settings: {
+        ...NO_LOWS,
         "Oscillator 2": {
           kParamEnable: true,
-          kParamVolume: 0.4,
+          kParamVolume: 0.35,
           kParamOctave: -1,
           kParamUnison: 4,
           kParamDetune: 0.1,
@@ -107,17 +109,17 @@ export const WHIMSY: Recipe[] = [
   toy(
     "Jellybean Rain",
     ["Pop", "Bubbles", "Arp", "Hold a chord"],
-    0.77,
+    0.85,
     [
-      { wave: BUBBLE_POP, volume: 0, pitch: 5 },
-      { wave: MOUTH_POP, volume: 0, pitch: 0 },
-      { wave: WATER_NOTE, volume: 0.5, pitch: 0 },
+      thin({ wave: BUBBLE_POP, volume: 0, pitch: 12 }),
+      thin({ wave: MOUTH_POP, volume: 0, pitch: 7 }),
+      { wave: WATER_NOTE, volume: 0.5, pitch: 12 },
     ],
-    [squash(25), tone(4, -1)],
+    [squash(25), clear(4, 2)],
     {
       global: { kParamPolyCount: 12 },
       release: 0.2,
-      settings: arp(1 / 16, 90),
+      settings: join(arp(1 / 16, 90), NO_LOWS),
       modulations: [
         [alternate1, "Oscillator 0", "kParamVolume", 85],
         [alternate2, "Oscillator 1", "kParamVolume", 75],
@@ -321,29 +323,40 @@ export const WHIMSY: Recipe[] = [
   toy(
     "Pinball Unicorn",
     ["Spring", "Sparkle", "Effect"],
-    0.86,
+    0.89,
     [
-      { wave: COIL_SPRING, volume: 0.55, wild: 5 },
-      { wave: GLITTER, volume: 0.5, wild: 4 },
-      { wave: BALL_BOUNCE, volume: 0.5, wild: 3 },
+      thin({ wave: COIL_SPRING, volume: 0.6, pitch: 5, wild: 4, follow: 0.35 }),
+      thin({ wave: GLITTER, volume: 0.65, wild: 4, follow: 0.35 }),
+      { wave: BALL_BOUNCE, volume: 0.45, pitch: 3, wild: 3, follow: 0.35 },
     ],
-    [squash(35), tone(4, -1)],
-    { release: 0.4 },
+    [squash(15), clear(5, 3)],
+    {
+      release: 0.2,
+      settings: {
+        ...NO_LOWS,
+        "Oscillator 4": { kParamEnable: true, kParamVolume: 0, kParamOctave: -1 },
+        "Env 2": { kParamAttack: 0.0005, kParamDecay: 0.22, kParamSustain: 0 },
+      },
+      modulations: [
+        [env + 2, "Oscillator 4", "kParamVolume", 80],
+        [env + 2, "Oscillator 4", "kParamCoarsePit", 7 * SEMITONE],
+      ],
+    },
   ),
   toy(
     "Teapot Argument",
     ["Whistle", "Glitch", "Arp", "Hold one key"],
-    0.71,
+    0.88,
     [
-      { wave: SQUEAK_EE, volume: 0, pitch: -5 },
-      { wave: CUCKOO, volume: 0, pitch: 7 },
-      { wave: TINY_BUBBLE, volume: 0.45, pitch: -12, wild: 9 },
+      thin({ wave: SQUEAK_EE, volume: 0 }),
+      thin({ wave: CUCKOO, volume: 0, pitch: 12 }),
+      thin({ wave: TINY_BUBBLE, volume: 0.45, wild: 9 }),
     ],
-    [dirt("kSoftSat", 25, 50), squash(35), tone(5, -3)],
+    [dirt("kSoftSat", 25, 50), squash(20), clear(4, 2)],
     {
       global: STACCATO,
       release: 0.04,
-      settings: join(arp(1 / 16, 90), {
+      settings: join(arp(1 / 16, 90), NO_LOWS, {
         "Oscillator 4": { kParamEnable: true, kParamVolume: 0.35, kParamOctave: -1 },
       }),
       modulations: [

@@ -4,7 +4,7 @@ import { GATED_ROBOT, REACTOR_BASS, SKY_SNARE } from "./arcadia-waves.ts";
 import { BIG_KICK, CRUNCH_BASS } from "./bounce-waves.ts";
 import { CONTROL_ROOM_LOOP } from "./engine-waves.ts";
 import { METAL_BASS, PIPE_DROP } from "./hyper-waves.ts";
-import { dirt, type Effect, moving, room, squash } from "./moving.ts";
+import { clear, dirt, type Effect, moving, room, squash } from "./moving.ts";
 import { STACCATO, TIGHT, tone } from "./phat.ts";
 import {
   bars,
@@ -24,6 +24,7 @@ import {
 } from "./recipe.ts";
 import { line } from "./speech.ts";
 import { arp, filter, join, layer, scenes, style } from "./styles.ts";
+import { NO_LOWS, thin } from "./takes.ts";
 import { SEMITONE } from "./vocals.ts";
 import { SHATTERED, SYLLABLES } from "./voice-waves.ts";
 
@@ -167,19 +168,19 @@ export const CYBERPUNK: Recipe[] = [
   machine(
     "Glitched Billboard",
     ["Vocals", "Glitch", "Arp", "Hold one key"],
-    0.57,
+    0.72,
     [
-      { wave: SYLLABLES.you, volume: 0, pitch: 2 },
-      { wave: SYLLABLES.win, volume: 0, pitch: 2 },
+      thin({ wave: SYLLABLES.you, volume: 0, pitch: 12 }),
+      thin({ wave: SYLLABLES.win, volume: 0, pitch: 12 }),
     ],
-    [dirt("kDownsample", 8, 45), dirt("kDiode1", 30, 55), squash(45), tone(4, -1)],
+    [dirt("kDownsample", 8, 45), dirt("kDiode1", 30, 55), squash(30), clear(4, 1)],
     {
       global: STACCATO,
       release: 0.03,
       settings: join(
         arp(1 / 16, 90),
         layer(2, SAW, 0.55, -1, { kParamUnison: 4, kParamDetune: 0.12 }),
-        filter("LadderMg", 0.4, 25, 55),
+        NO_LOWS,
         { "Oscillator 4": { kParamEnable: true, kParamVolume: 0.5, kParamOctave: -1 } },
       ),
       modulations: [
@@ -210,13 +211,13 @@ export const CYBERPUNK: Recipe[] = [
   machine(
     "Back Alley Surgeon",
     ["Industrial", "Percussion", "Metal"],
-    0.54,
+    0.61,
     [
-      { wave: BIG_KICK, volume: 0.85, pitch: 12 },
-      { wave: PIPE_DROP, volume: 0.45, pitch: -5, wild: 5 },
+      { wave: BIG_KICK, volume: 0.85, pitch: 5, follow: 0.35 },
+      thin({ wave: PIPE_DROP, volume: 0.55, wild: 5, follow: 0.35 }),
     ],
-    [dirt("kHardClip", 40, 65), squash(45), tone(4, -1)],
-    { global: STACCATO, release: 0.2 },
+    [dirt("kHardClip", 40, 65), squash(25), clear(5, 1)],
+    { global: STACCATO, release: 0.2, settings: NO_LOWS },
   ),
   machine(
     "Server Farm at Night",

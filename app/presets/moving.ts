@@ -25,6 +25,17 @@ export const squash = (wet: number): Effect => [
   "FXComp",
   { kParamMultiband: true, kParamWet: wet },
 ];
+export const clear = (mud: number, air: number): Effect => [
+  "FXEQ",
+  {
+    kParamType1: "1",
+    kParamFreq1: 300,
+    kParamReso1: 25,
+    kParamGain1: -mud,
+    kParamFreq2: 3600,
+    kParamGain2: air,
+  },
+];
 export const wide = (wet: number): Effect => [
   "FXHyperD",
   { kParamWet: wet, kParamDimEWet: wet * 1.4 },

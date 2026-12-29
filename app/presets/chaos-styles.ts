@@ -4,7 +4,7 @@ import { ARCADE_BELL, CHIP } from "./arcadia-waves.ts";
 import { GROWL_BASS, THICK_KICK } from "./bounce-waves.ts";
 import { DROPPED, GLASS_HIT, GLASSES_MEET } from "./foley-waves.ts";
 import { METAL_BASS, PIPE_DROP, PLATE_HIT, SQUEAK_WOO } from "./hyper-waves.ts";
-import { dirt, type Effect, moving, room, squash } from "./moving.ts";
+import { clear, dirt, type Effect, moving, room, squash } from "./moving.ts";
 import { STACCATO, TIGHT, tone } from "./phat.ts";
 import {
   bars,
@@ -26,7 +26,7 @@ import {
 } from "./recipe.ts";
 import { line } from "./speech.ts";
 import { style } from "./styles.ts";
-import { scene } from "./takes.ts";
+import { NO_LOWS, scene, thin } from "./takes.ts";
 import { SYLLABLES } from "./voice-waves.ts";
 
 const { alternate1, alternate2, env, lfo, macro, modWheel, random1, random2, velocity } = SOURCES;
@@ -41,20 +41,21 @@ export const DARIACORE: Recipe[] = [
   scene({
     name: "Channel Zapping",
     tags: ["Dariacore", "Vocals", "Chop", "Glitch", "Arp", "Hold one key", "175 BPM"],
-    volume: 0.65,
+    volume: 0.73,
     global: STACCATO,
     release: 0.02,
     size: 12,
     takes: [
-      { wave: SYLLABLES.pow, volume: 0, pitch: 5 },
-      { wave: SYLLABLES.hey, volume: 0, pitch: 5 },
-      { wave: SQUEAK_WOO, volume: 0.3, pitch: 0 },
+      thin({ wave: SYLLABLES.pow, volume: 0, pitch: 12 }),
+      thin({ wave: SYLLABLES.hey, volume: 0, pitch: 12 }),
+      thin({ wave: SQUEAK_WOO, volume: 0.3, pitch: 7 }),
     ],
     settings: {
+      ...NO_LOWS,
       "Oscillator 4": { kParamEnable: true, kParamVolume: 0.4, kParamOctave: -2 },
       "ArpClip 0": SIXTEENTHS,
     },
-    effects: [crush(6, 40), ...LOUD, tone(4, -2)],
+    effects: [crush(6, 40), ...LOUD, clear(5, 2)],
     modulations: [
       [alternate1, "Oscillator 0", "kParamVolume", 85],
       [alternate2, "Oscillator 1", "kParamVolume", 85],
@@ -149,16 +150,17 @@ export const DARIACORE: Recipe[] = [
   scene({
     name: "Remote Control Tantrum",
     tags: ["Dariacore", "Glitch", "Toy", "Percussion"],
-    volume: 0.61,
+    volume: 0.65,
     global: STACCATO,
     release: 0.05,
     size: 12,
     takes: [
-      { wave: THICK_KICK, volume: 0.7, pitch: 12 },
-      { wave: SYLLABLES.yeah, volume: 0.65, pitch: 0, wild: 7 },
-      { wave: PIPE_DROP, volume: 0.35, wild: 12 },
+      { wave: THICK_KICK, volume: 0.75, pitch: 5, follow: 0.35 },
+      thin({ wave: SYLLABLES.yeah, volume: 0.65, pitch: 5, wild: 7, follow: 0.35 }),
+      thin({ wave: PIPE_DROP, volume: 0.4, wild: 12, follow: 0.35 }),
     ],
-    effects: [crush(5, 35), ...LOUD, tone(4, -1)],
+    settings: NO_LOWS,
+    effects: [crush(5, 35), ...LOUD, clear(5, 2)],
     modulations: [
       [velocity, "Oscillator 2", "kParamVolume", 25],
       [macro + 1, "FXDistortion 0", "kParamDrive", 35],
@@ -223,16 +225,16 @@ export const DECONSTRUCTED: Recipe[] = [
   scene({
     name: "Chandelier Collapse",
     tags: ["Deconstructed club", "Glass", "Metal", "Hit"],
-    volume: 0.54,
+    volume: 0.67,
     release: 0.12,
     size: -12,
     takes: [
-      { wave: GLASSES_MEET, volume: 0.65, wild: 3 },
-      { wave: DROPPED, volume: 0.6, wild: 3 },
-      { wave: PLATE_HIT, volume: 0.6, pitch: -7 },
+      thin({ wave: GLASSES_MEET, volume: 0.7, wild: 3, follow: 0.35 }),
+      thin({ wave: DROPPED, volume: 0.6, wild: 3, follow: 0.35 }),
+      thin({ wave: PLATE_HIT, volume: 0.5, follow: 0.35 }),
     ],
-    settings: LOW_HIT,
-    effects: [dirt("kTube", 40, 65), squash(50), tone(4, -2), room(0, 40, "kPlate")],
+    settings: { ...LOW_HIT, ...NO_LOWS },
+    effects: [dirt("kTube", 40, 65), squash(25), clear(4, -3), room(0, 40, "kPlate")],
     modulations: [
       ...LOW_MOVES,
       [macro + 1, "FXReverb 3", "kParamWet", 40],
@@ -243,16 +245,17 @@ export const DECONSTRUCTED: Recipe[] = [
   scene({
     name: "Mirror Punch",
     tags: ["Deconstructed club", "Glass", "Kick", "Drums"],
-    volume: 0.59,
+    volume: 0.68,
     global: STACCATO,
     release: 0.05,
     size: -12,
     takes: [
-      { wave: THICK_KICK, volume: 0.9, pitch: 12 },
-      { wave: GLASS_HIT, volume: 0.55, pitch: -5, wild: 4 },
-      { wave: PIPE_DROP, volume: 0.45, pitch: -12 },
+      { wave: THICK_KICK, volume: 0.9, pitch: 5, follow: 0.35 },
+      thin({ wave: GLASS_HIT, volume: 0.6, wild: 4, follow: 0.35 }),
+      thin({ wave: PIPE_DROP, volume: 0.4, pitch: -5, follow: 0.35 }),
     ],
-    effects: [dirt("kHardClip", 40, 65), squash(45), tone(4, -1)],
+    settings: NO_LOWS,
+    effects: [dirt("kHardClip", 40, 65), squash(25), clear(5, 1)],
     modulations: [
       [velocity, "Oscillator 1", "kParamVolume", 25],
       [macro + 1, "FXDistortion 0", "kParamDrive", 45],
@@ -297,17 +300,17 @@ export const DECONSTRUCTED: Recipe[] = [
   scene({
     name: "Runway Gunfight",
     tags: ["Deconstructed club", "Percussion", "Metal", "Arp", "Hold one key", "135 BPM"],
-    volume: 0.59,
+    volume: 0.58,
     global: STACCATO,
     release: 0.03,
     size: -12,
     takes: [
-      { wave: PLATE_HIT, volume: 0, pitch: -5 },
-      { wave: GLASS_HIT, volume: 0, pitch: -7 },
-      { wave: THICK_KICK, volume: 0.75, pitch: 12 },
+      thin({ wave: PLATE_HIT, volume: 0, follow: 0.35 }),
+      thin({ wave: GLASS_HIT, volume: 0, follow: 0.35 }),
+      { wave: THICK_KICK, volume: 0.75, pitch: 5, follow: 0.35 },
     ],
-    settings: { "ArpClip 0": SIXTEENTHS },
-    effects: [dirt("kDiode1", 45, 70), squash(50), tone(4, -1)],
+    settings: { ...NO_LOWS, "ArpClip 0": SIXTEENTHS },
+    effects: [dirt("kDiode1", 45, 70), squash(30), clear(5, 1)],
     modulations: [
       [alternate1, "Oscillator 0", "kParamVolume", 80],
       [alternate2, "Oscillator 1", "kParamVolume", 65],
@@ -448,15 +451,16 @@ export const HEXD: Recipe[] = [
   scene({
     name: "Autotune Ghost",
     tags: ["Hexd", "Vocals", "Chop", "Bitcrushed", "Arp", "Hold one key", "160 BPM"],
-    volume: 0.64,
+    volume: 0.75,
     global: STACCATO,
     release: 0.05,
     size: 7,
     takes: [
-      { wave: SYLLABLES.you, volume: 0, pitch: 9 },
-      { wave: SYLLABLES.go, volume: 0, pitch: 9 },
+      thin({ wave: SYLLABLES.you, volume: 0, pitch: 12 }),
+      thin({ wave: SYLLABLES.go, volume: 0, pitch: 12 }),
     ],
     settings: {
+      ...NO_LOWS,
       "Oscillator 2": {
         kParamEnable: true,
         kParamVolume: 0.4,
@@ -468,7 +472,7 @@ export const HEXD: Recipe[] = [
       "Oscillator 4": { kParamEnable: true, kParamVolume: 0.4, kParamOctave: -2 },
       "ArpClip 0": { kParamRate: stepsOf(1 / 16), kParamGate: 95 },
     },
-    effects: [crush(12, 80), dirt("kSoftSat", 35, 65), squash(40), tone(4, -3)],
+    effects: [crush(12, 80), dirt("kSoftSat", 35, 65), squash(25), clear(4, 0)],
     modulations: [
       [alternate1, "Oscillator 0", "kParamVolume", 90],
       [alternate2, "Oscillator 1", "kParamVolume", 90],

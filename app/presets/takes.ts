@@ -1,7 +1,7 @@
 import { SOURCES } from "#synth/patch.ts";
 
 import { NATURAL_PITCH } from "./foley-render.ts";
-import { NEXT_SLOT, type Recipe, TO_MAIN, type Values } from "./recipe.ts";
+import { NEXT_SLOT, type Recipe, TO_FILTER, TO_MAIN, type Values } from "./recipe.ts";
 import { line } from "./speech.ts";
 import { SEMITONE } from "./vocals.ts";
 
@@ -41,9 +41,6 @@ function powersFor(semitones: number, center = 0, count = TERMS.length) {
   });
 }
 
-const BY_NOTE = powersFor(127, NATURAL_NOTE);
-const [AT_ZERO = 1] = BY_NOTE;
-
 const knobFor = (seconds: number, semitones: number) =>
   (2 ** (semitones / 12) / seconds / 100) ** 0.25;
 
@@ -70,7 +67,17 @@ export interface Take {
   route?: string;
   /** Sounds the same on every key */
   isFixed?: boolean;
+  follow?: number;
 }
+
+export const thin = (take: Take): Take => ({ ...take, route: TO_FILTER });
+export const NO_LOWS = {
+  "VoiceFilter 0": { kParamEnable: true, kParamType: "H12", kParamFreq: 0.37, kParamReso: 0 },
+};
+
+const PART_OCTAVES = 3;
+
+const byNotes = (follow: number, count?: number) => powersFor(127 * follow, NATURAL_NOTE, count);
 
 /** Plays the waves together, on oscillator A, B and C with LFO 1, 2 and 3 */
 export function play(...takes: Take[]) {
@@ -80,28 +87,47 @@ export function play(...takes: Take[]) {
   const curves: NonNullable<Recipe["curves"]> = {};
 
   takes.forEach(
-    ({ wave, volume = 0.85, pitch = 0, wild = 0, route = TO_MAIN, isFixed, ...take }, id) => {
+    (
+      {
+        wave,
+        volume = 0.85,
+        pitch = 0,
+        wild = 0,
+        route = TO_MAIN,
+        isFixed,
+        follow: part = 1,
+        ...take
+      },
+      id,
+    ) => {
       const knob = knobFor(wave.seconds, pitch);
+      const powers = byNotes(part);
+      const [atZero = 1] = powers;
+      const isPartly = !isFixed && part !== 1;
 
       waves[id] = wave;
       curves[id] = line([0, 0], [1, 1]);
       settings[`Oscillator ${id}`] = {
         kParamEnable: true,
         kParamVolume: volume,
-        kParamCoarsePit: NATURAL_PITCH + pitch,
+        kParamCoarsePit: NATURAL_PITCH + pitch + (isPartly ? 12 * PART_OCTAVES - 60 * part : 0),
         ...(isFixed ? { kParamPitchTrack: false, kParamPitchBendTrack: false } : {}),
+        ...(isPartly ? { kParamPitchTrack: false, kParamOctave: -PART_OCTAVES } : {}),
         ...take.settings,
       };
       settings[`WTOsc ${id}`] = { kParamTablePos: 1, kParamInitialPhase: 0, kParamRandomPhase: 0 };
       settings[`RoutingSlot ${id}`] = { kParamRoutingDest: route };
       settings[`LFO ${id}`] = {
         kParamBeatSync: false,
-        kParamRate: 100 * (knob * (isFixed ? 1 : AT_ZERO)) ** 4,
+        kParamRate: 100 * (knob * (isFixed ? 1 : atZero)) ** 4,
         kParamMode: wave.isLoop ? "Retrig" : "Envelope",
       };
       modulations.push(
         [lfo + id, `WTOsc ${id}`, "kParamTablePos", 100],
-        ...(isFixed ? [] : follow(note, id, knob, BY_NOTE)),
+        ...(isFixed ? [] : follow(note, id, knob, powers)),
+        ...(isPartly
+          ? ([[note, `Oscillator ${id}`, "kParamCoarsePit", 127 * part * SEMITONE]] as Modulations)
+          : []),
       );
       if (wild > 0) modulations.push(...tune(id % 2 === 0 ? random1 : random2, wild, takes, id));
     },
@@ -112,7 +138,7 @@ export function play(...takes: Take[]) {
 
 /** Makes a sound higher or lower, and with that also shorter or longer */
 export function tune(source: number, semitones: number, takes: Take[], only?: number): Modulations {
-  return takes.flatMap(({ wave, pitch = 0, isFixed }, id): Modulations => {
+  return takes.flatMap(({ wave, pitch = 0, isFixed, follow: part = 1 }, id): Modulations => {
     if (only !== undefined && only !== id) return [];
 
     const knob = 100 * knobFor(wave.seconds, pitch);
@@ -121,9 +147,7 @@ export function tune(source: number, semitones: number, takes: Take[], only?: nu
     const isSimple = Math.abs(semitones) < SMALL || (wave.isLoop && !isFixed);
     const all = knob * (2 ** (semitones / 48) - 1);
     const [, one = 0, two = 0, three = 0, four = 0] = powersFor(semitones).map((it) => it * knob);
-    const [base = 1, byNote = 0, byNoteTwice = 0] = isFixed
-      ? []
-      : powersFor(127, NATURAL_NOTE, isSimple ? 2 : 3);
+    const [base = 1, byNote = 0, byNoteTwice = 0] = isFixed ? [] : byNotes(part, isSimple ? 2 : 3);
     const higher: Modulations[number] = [
       source,
       `Oscillator ${id}`,

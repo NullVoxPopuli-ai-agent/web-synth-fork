@@ -2,7 +2,7 @@ import { SOURCES } from "#synth/patch.ts";
 
 import { ARCADE_BELL, CHIP, GLASS_KEYS, PLUSH_KEYS } from "./arcadia-waves.ts";
 import { GLITTER, SUGAR } from "./hyper-waves.ts";
-import { dirt, type Effect, moving, room, squash, wide } from "./moving.ts";
+import { clear, dirt, type Effect, moving, room, squash, wide } from "./moving.ts";
 import { TIGHT, tone } from "./phat.ts";
 import {
   bars,
@@ -23,7 +23,7 @@ import {
 } from "./recipe.ts";
 import { line } from "./speech.ts";
 import { style } from "./styles.ts";
-import { scene } from "./takes.ts";
+import { NO_LOWS, scene, thin } from "./takes.ts";
 import { SEMITONE } from "./vocals.ts";
 import { SYLLABLES } from "./voice-waves.ts";
 
@@ -178,15 +178,16 @@ export const KAWAII: Recipe[] = [
   scene({
     name: "Hologram Hello",
     tags: ["Kawaii future bass", "Vocals", "Chop", "Arp", "Hold one key", "150 BPM"],
-    volume: 0.69,
+    volume: 0.76,
     global: { kParamMonoToggle: true, kParamLegato: false, kParamPortamentoTime: 0 },
     release: 0.04,
     size: 7,
     takes: [
-      { wave: SYLLABLES.hey, volume: 0, pitch: 7 },
-      { wave: SYLLABLES.yeah, volume: 0, pitch: 7 },
+      thin({ wave: SYLLABLES.hey, volume: 0, pitch: 12 }),
+      thin({ wave: SYLLABLES.yeah, volume: 0, pitch: 12 }),
     ],
     settings: {
+      ...NO_LOWS,
       "Oscillator 2": {
         kParamEnable: true,
         kParamVolume: 0.35,
@@ -198,7 +199,7 @@ export const KAWAII: Recipe[] = [
       "Oscillator 4": { kParamEnable: true, kParamVolume: 0.4, kParamOctave: -2 },
       "ArpClip 0": { kParamRate: stepsOf(1 / 16), kParamGate: 90 },
     },
-    effects: [squash(40), dirt("kSoftSat", 25, 60), tone(3, -1), HALL],
+    effects: [squash(40), dirt("kSoftSat", 25, 60), clear(4, 2), HALL],
     modulations: [
       [alternate1, "Oscillator 0", "kParamVolume", 85],
       [alternate2, "Oscillator 1", "kParamVolume", 85],
