@@ -41,7 +41,7 @@ export const tone = (low: number, high: number, at = 120): Effect => [
 /** Shape, volume, octave, number of voices, and how far they are apart */
 type Voice = [shape: number, volume: number, octave: number, voices?: number, detune?: number];
 
-interface Phat extends Partial<Omit<Recipe, "name" | "tags" | "effects">> {
+export interface Phat extends Partial<Omit<Recipe, "name" | "tags" | "effects">> {
   /** Up to three oscillators that go through the filter together, like in an old mono synth */
   voices: Voice[];
   /** A pure tone that skips all of it, at this volume */
