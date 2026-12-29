@@ -38,24 +38,18 @@ const { env, fixed, lfo, macro, modWheel, note, velocity } = SOURCES;
 type Moving = Parameters<typeof moving>[0];
 
 interface Sitar extends Partial<Omit<Moving, "name" | "tags" | "volume" | "layers">> {
-  /** How fast the buzz goes down through the overtones. 1 is like the real one. */
   buzz?: number;
-  /** Instead of the way that the buzz really goes */
   way?: Curve;
   repeats?: number;
   octave?: number;
-  /** The first overtone, which a real sitar has only a little of */
   body?: number;
-  /** The strings below, which nobody plays and which ring along. Without them, C is free. */
   below?: number;
   string?: Values;
 }
 
-/** Slots only go up to 100% */
 const steep = (source: number, id: number, amount: number): Modulations =>
   Array.from({ length: 3 }, () => [source, `Oscillator ${id}`, "kParamVolume", amount / 3]);
 
-/** The low string goes over into the high one between the keys 48 and 66 */
 const STRINGS: Modulations = [
   [fixed, "Oscillator 0", "kParamVolume", 100],
   [fixed, "Oscillator 0", "kParamVolume", 13],
@@ -64,10 +58,6 @@ const STRINGS: Modulations = [
   ...steep(note, 1, 300),
 ];
 
-/**
- * Oscillator A is a low string and B a high one, C are the strings that ring along, and the sub is
- * the belly of the instrument. The LFOs move the buzz down through the overtones.
- */
 function sitar(
   name: string,
   tags: string[],
@@ -150,16 +140,13 @@ function sitar(
 }
 
 const ALL = [0, 1, 2, 4];
-/** All strings go up together, like when the finger pulls a string to the side */
 const bend = (source: number, semitones: number, aux = 0): Modulations =>
   ALL.map((id) => [source, `Oscillator ${id}`, "kParamCoarsePit", semitones * SEMITONE, aux]);
 
 const HALL = room(8, 35);
 const FAT: Effect[] = [squash(30), tone(4, 0)];
 
-/** Computed from the overtones of a real sitar: see sitar-profiles.ts */
 export const SITARS: Recipe[] = [
-  // to play
   sitar("Classic Sitar", ["Plucked", "Lead", "World"], 0.56, {
     effects: [tone(3, 0), HALL],
     modulations: [[modWheel, "FXReverb 2", "kParamWet", 30]],
@@ -171,11 +158,7 @@ export const SITARS: Recipe[] = [
     },
     decay: 7,
     effects: [squash(30), tone(3, 0), HALL],
-    modulations: [
-      ...bend(lfo + 7, 0.25),
-      // the wheel pulls the string, up to five semitones
-      ...bend(modWheel, 5),
-    ],
+    modulations: [...bend(lfo + 7, 0.25), ...bend(modWheel, 5)],
   }),
   sitar("Grandfather Sitar", ["Plucked", "Bass", "Deep"], 0.47, {
     octave: -1,
@@ -198,9 +181,7 @@ export const SITARS: Recipe[] = [
     release: 0.08,
     effects: [squash(45), dirt("kSoftSat", 25, 60), wide(25), tone(3, 2)],
   }),
-  // drones
   sitar("Tanpura Drone", ["Drone", "Arp", "Hold one key"], 0.55, {
-    // the four strings, one after the other: fifth, octave, octave, and the low one
     pattern: riff("7! _ _ _ 12! _ _ _ 12 _ _ _ 0! _ _ _"),
     variations: [riff("5! _ _ _ 12! _ _ _ 12 _ _ _ 0! _ _ _")],
     settings: { "ArpClip 0": { kParamRate: stepsOf(1 / 8), kParamGate: 100 } },
@@ -213,7 +194,6 @@ export const SITARS: Recipe[] = [
     effects: [squash(30), tone(4, 0), HALL],
   }),
   sitar("Endless Sitar", ["Pad", "Drone", "Bowed"], 0.52, {
-    // the buzz goes down and up again, so the string never ends
     way: line([0, 0.95], [0.35, 0.2], [0.6, 0.45], [1, 0.95]),
     repeats: bars(1),
     string: { kParamUnison: 3, kParamDetune: 0.05, kParamUnisonStereo: 90 },
@@ -224,7 +204,6 @@ export const SITARS: Recipe[] = [
     settings: { "Env 0": { kParamAttack: 0.12 } },
     effects: [...FAT, HALL],
   }),
-  // riffs and arps
   sitar("Snake Charmer", ["Arp", "Hold one key", "Lead", "Slide"], 0.64, {
     global: { ...STACCATO, kParamPortamentoTime: 0.05 },
     settings: { "ArpClip 0": { ...SIXTEENTHS, kParamGate: 95 } },
@@ -239,7 +218,6 @@ export const SITARS: Recipe[] = [
     ],
   }),
   sitar("Jhala Machine", ["Arp", "Hold a chord", "Fast"], 0.6, {
-    // the melody on the lowest key, and the high strings strummed fast between its notes
     settings: { "ArpClip 0": { ...SIXTEENTHS, kParamGate: 100 } },
     decay: 2,
     release: 0.08,
@@ -259,7 +237,6 @@ export const SITARS: Recipe[] = [
     pattern: keys("0! 1 2 3 4 5 6 7 _ _ _ _ 4! 3 2 1 0! _ _ _ 0? 1 2 3 5! _ 4 _ 3 _ 2 _"),
     variations: [keys("7! 6 5 4 3 2 1 0! _ _ _ _ _ _ _ _ 0! 1 2 3 4! _ _ _ 3! 4 5 6 7! _ _ _")],
   }),
-  // with girth
   sitar("Phat Sitar Bass", ["Bass", "Phat", "Plucked", "Mono"], 0.61, {
     octave: -1,
     global: GLIDE,
@@ -343,7 +320,6 @@ export const SITARS: Recipe[] = [
     effects: [squash(40), dirt("kSoftSat", 25, 60), tone(4, 1)],
     modulations: [[modWheel, "VoiceFilter 0", "kParamFreq", 30]],
   }),
-  // strange
   sitar("Goa Sitar", ["Arp", "Hold one key", "Psytrance", "Acid"], 0.61, {
     global: STACCATO,
     below: 0,
@@ -394,7 +370,6 @@ export const SITARS: Recipe[] = [
     ],
   }),
   sitar("Backwards Sitar", ["Pad", "Reverse", "Swell"], 0.66, {
-    // it starts at the end of the string, and stops at the pluck
     way: line([0, 1], [0.44, 0.75], [0.75, 0.5], [0.94, 0.25], [1, 0]),
     buzz: 1.6,
     decay: 0.08,

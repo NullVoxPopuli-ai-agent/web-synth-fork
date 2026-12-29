@@ -26,7 +26,6 @@ export const SITAR_HIGH = string("Sitar High", HIGH_SITAR);
 
 export const SITAR_SECONDS = 2;
 
-/** The moments are close together at the start, where the most happens */
 export const SITAR_TIME: Curve = line(
   ...Array.from({ length: 13 }, (_, i): [number, number] => [(i / 12) ** 2, i / 12]),
 );

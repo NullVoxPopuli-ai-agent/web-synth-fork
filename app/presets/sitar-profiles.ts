@@ -1,15 +1,3 @@
-/**
- * The overtones of a sitar over 2 seconds, measured in the sitar of FluidR3 GM by Frank Wen
- * (https://github.com/gleitz/midi-js-soundfonts, CC BY 3.0). No recording is in here.
- *
- * The strings of a sitar lie on a flat bridge and buzz on it. That is why a gap goes down through
- * the overtones again and again, which sounds like "eeeooow".
- *
- * One word is a moment, later ones are further apart: the time is 2 s * (moment / 31) ** 2. One
- * character is an overtone, in steps of 1 dB from "0" for silence to "_" for the loudest.
- */
-
-/** C3 */
 export const LOW_SITAR = `
   h_wxrw-vakrmlezZbVXWQQ58bWJSXVVaYVVXcVUVXWC600186882540000
   h_vxrw-uYkrmkezYbVXWPQ37bWKTXVVZXUUWcVUUXVB500054650210000
@@ -45,7 +33,6 @@ export const LOW_SITAR = `
   ex_qZvwgflspsjpSxQ-oMTL9HcCVMgKoDXNsmjjcOF0000000000000000
 `;
 
-/** C4 */
 export const HIGH_SITAR = `
   m_tpthinedfQTSIUYbeZXXTOIPOOMOK7 m_spugjmeegRUTHWZcfaYYTPGQPPMPL5
   k_ssxfomejhQVUHZafjeZaUSLTSQLTO0 f_txyetkcoiMVQXbfemiadZZVWWYKXK0

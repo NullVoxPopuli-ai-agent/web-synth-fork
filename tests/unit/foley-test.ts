@@ -95,7 +95,6 @@ module("foley", function () {
           undefined,
           recipe.name,
         );
-        // deepEqual would send all of the waves to the test runner, until it gives up
         assert.true(QUnit.equiv((await fromLink(link!)).state, file.state), recipe.name);
       }
     });

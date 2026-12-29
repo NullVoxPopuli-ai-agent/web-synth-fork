@@ -4,14 +4,8 @@ import { newWaves } from "./waves.ts";
 
 const wave = newWaves();
 
-/**
- * How loud the overtones of some sounds in a mix by Geoxor ("Virtual Arcadia") are, in dB under the
- * loudest one, from the first overtone on. They were measured where a sound stands almost alone.
- * These are numbers about the tone only: no part of the recording and none of its melodies are here.
- */
 type Levels = number[];
 
-/** After the measured ones, the overtones go down by this much per octave */
 const SLOPE = 9;
 
 function levelAt(levels: Levels, index: number) {
@@ -20,13 +14,11 @@ function levelAt(levels: Levels, index: number) {
   if (known !== undefined) return known;
 
   const { length } = levels;
-  // keeps the pattern of loud and quiet overtones
   const from = length / 2 + (index % (length / 2));
 
   return (levels[from] ?? -60) - SLOPE * Math.log2((index + 1) / (from + 1));
 }
 
-/** It goes from the first tone to the last one, like the sound does after it starts */
 const tone = (name: string, count: number, ...tones: Levels[]) =>
   table(name, (time) => {
     const at = time * (tones.length - 1);
@@ -41,7 +33,6 @@ const tone = (name: string, count: number, ...tones: Levels[]) =>
     );
   });
 
-/** 0:03, bright for 60 ms and then almost only one pure tone */
 export const ARCADE_BELL = tone(
   "Arcade Bell",
   24,
@@ -59,7 +50,6 @@ export const ARCADE_BELL = tone(
   ],
 );
 
-/** 5:10, soft wide keys */
 export const GLASS_KEYS = tone(
   "Glass Keys",
   32,
@@ -73,7 +63,6 @@ export const GLASS_KEYS = tone(
   ],
 );
 
-/** 9:28, a lead with a loud overtone at every fourth place */
 export const SKY_LEAD = tone(
   "Sky Lead",
   96,
@@ -87,7 +76,6 @@ export const SKY_LEAD = tone(
   ],
 );
 
-/** 4:23, a hard and narrow tone: only the overtones 1, 2, 3, 4, 6, 8, 12 and 20 are loud */
 export const CHIP = tone(
   "Chip Tone",
   96,
@@ -97,7 +85,6 @@ export const CHIP = tone(
   ],
 );
 
-/** 21:16, a voice of a robot in very short pieces */
 export const GATED_ROBOT = tone(
   "Gated Robot",
   96,
@@ -111,7 +98,6 @@ export const GATED_ROBOT = tone(
   ],
 );
 
-/** 22:07, a sub that slides, with a hum on top */
 export const SLIDING_SUB = tone(
   "Sliding Sub",
   128,
@@ -121,7 +107,6 @@ export const SLIDING_SUB = tone(
   ],
 );
 
-/** 16:08, a bass that sings at the overtones 6, 8, 10, 16, 20 and 24 */
 export const SINGING_BASS = tone(
   "Singing Bass",
   256,
@@ -135,7 +120,6 @@ export const SINGING_BASS = tone(
   ],
 );
 
-/** 27:09, only every third overtone sticks out */
 export const REACTOR_BASS = tone(
   "Reactor Bass",
   256,
@@ -145,7 +129,6 @@ export const REACTOR_BASS = tone(
   ],
 );
 
-/** 28:16, a wide wall of bass */
 export const WALL_BASS = tone(
   "Wall Bass",
   256,
@@ -159,7 +142,6 @@ export const WALL_BASS = tone(
   ],
 );
 
-/** 11:26, a dull bass with a bright edge at the overtones 6, 12 and 13 */
 export const BENT_BASS = tone(
   "Bent Bass",
   256,
@@ -173,7 +155,6 @@ export const BENT_BASS = tone(
   ],
 );
 
-/** 23:15, warm and very wide */
 export const PLUSH_KEYS = tone(
   "Plush Keys",
   128,
@@ -187,7 +168,6 @@ export const PLUSH_KEYS = tone(
   ],
 );
 
-/** 7:47, the dark saws under a melody */
 export const DARK_SAWS = tone(
   "Dark Saws",
   128,
@@ -201,7 +181,6 @@ export const DARK_SAWS = tone(
   ],
 );
 
-/** 5:46, from 1300 to 60 Hz in 30 ms, and over before the bass comes back */
 export const SKY_KICK = wave("Sky Kick", 0.2, (random) =>
   kick(
     {
@@ -229,7 +208,6 @@ export const SKY_KICK = wave("Sky Kick", 0.2, (random) =>
   ),
 );
 
-/** 15:14, a snare with a tone that falls to 200 Hz and stays there */
 export const SKY_SNARE = wave("Sky Snare", 0.26, (random) =>
   kick(
     {

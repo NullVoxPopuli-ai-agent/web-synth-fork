@@ -49,10 +49,6 @@ import { SEMITONE } from "./vocals.ts";
 
 const { env, lfo, macro, modWheel, velocity } = SOURCES;
 
-/**
- * In the drops, there is nothing at the sides below 125 Hz and about as much there as in the middle
- * above 700 Hz. From 500 Hz to 14 kHz every octave is as loud as the next one, so it is bright.
- */
 const wideSaws = (id: number, octave: number, volume: number, voices = 7, more: Values = {}) =>
   plain(
     id,
@@ -72,14 +68,12 @@ const LOWCUT = (cutoff = 0.42): Recipe["settings"] => ({
   "VoiceFilter 0": { kParamEnable: true, kParamType: "H12", kParamFreq: cutoff, kParamReso: 5 },
 });
 
-/** The chords are gone for 60 ms around each kick, and back 40 ms later */
 const DUCK = line([0, 0], [0.1, 0.03], [0.24, 1], [0.86, 0.72], [0.93, 0.05], [1, 0]);
 const DUCKS = { kParamRate: bars(1 / 4) };
 const ducked = (amount: number, ...ids: number[]): Modulations =>
   ids.map((id) => [lfo + 6, `Oscillator ${id}`, "kParamVolume", amount]);
 
 const LOUD: Effect[] = [squash(40), dirt("kSoftSat", 30, 70)];
-/** Off until the second macro turns it up */
 const HALL = room(0, 40);
 const hall = (slot: number): Modulations[number] => [
   macro + 1,
@@ -89,12 +83,7 @@ const hall = (slot: number): Modulations[number] => [
 ];
 const T = "Arcadia";
 
-/**
- * The sounds of one mix by Geoxor, made again from measurements: see arcadia-waves.ts. The riffs are
- * our own.
- */
 export const ARCADIA: Recipe[] = [
-  // bells and keys
   moving({
     name: "Arcade Bell",
     tags: [T, "Bell", "Pluck", "Keys"],
@@ -163,7 +152,6 @@ export const ARCADIA: Recipe[] = [
       keys("0+2! 3 4 5 1+3! 4 5 6 0+2! 3x3 4 5 2+4! 5 6x2 7"),
     ],
   }),
-  // leads
   moving({
     name: "Sky Lead",
     tags: [T, "Lead", "Glide", "Wide", "Mono"],
@@ -240,7 +228,6 @@ export const ARCADIA: Recipe[] = [
       riff("0! _ _ 12x2 0! _ _ 7x2 0! _ 3 _ 5 _ 7x6 _"),
     ],
   }),
-  // basses
   moving({
     name: "Singing Bass",
     tags: [T, "Bass", "Vocal", "Rich", "Mono"],
@@ -298,7 +285,6 @@ export const ARCADIA: Recipe[] = [
         kParamReso: 25,
         kParamDrive: 40,
       },
-      // in the mix, it gets quieter and louder again about three times per second
       "LFO 1": { kParamRate: bars(1 / 8) },
     },
     curves: { 1: line([0, 1], [0.8, 0.55], [1, 0]) },
@@ -321,7 +307,6 @@ export const ARCADIA: Recipe[] = [
       { wave: BENT_BASS, seconds: 0.25, volume: 0.9 },
       { wave: BENT_BASS, seconds: 0.4, octave: 0, volume: 0.4, settings: SPREAD },
     ],
-    // each note sags a little, and comes back up
     settings: {
       "LFO 5": { kParamBeatSync: false, kParamRate: 1 / 0.24, kParamMode: "Envelope" },
       "Oscillator 4": { kParamEnable: true },
@@ -363,7 +348,6 @@ export const ARCADIA: Recipe[] = [
     ],
     macros: ["Dirt", "Slower slide"],
   }),
-  // chords
   moving({
     name: "Skyline Saws",
     tags: [T, "Chord", "Supersaw", "Lead", "Bright", "Wide"],
@@ -458,7 +442,6 @@ export const ARCADIA: Recipe[] = [
     ],
     macros: ["Air", "Hall"],
   }),
-  // effects and drums
   scene({
     name: "Skybreaker Kick",
     tags: [T, "Kick", "Drums", "Punch"],
@@ -494,7 +477,6 @@ export const ARCADIA: Recipe[] = [
     ],
     decay: 0.22,
     release: 0.05,
-    // from 1000 to 355 Hz in 50 ms
     drop: [18, 0.07],
     effects: [...LOUD, tone(4, 0), HALL],
     modulations: [[macro, "Env 3", "kParamDecay", 20], hall(3)],
@@ -519,7 +501,6 @@ export const ARCADIA: Recipe[] = [
         kParamReso: 20,
         kParamDrive: 25,
       },
-      // four bars up, while the gate gets deeper
       "LFO 4": { kParamRate: bars(4), kParamMode: "Envelope" },
       "LFO 6": { kParamRate: bars(1 / 16) },
     },
@@ -537,13 +518,11 @@ export const ARCADIA: Recipe[] = [
     ],
     macros: ["Open", "Hall"],
   }),
-  // whole drops from one key
   moving({
     name: "One Key Skybreaker",
     tags: [T, "Arp", "Hold one key", "Drop", "Supersaw", "Kick"],
     volume: 0.55,
     global: STACCATO,
-    // the sub is the kick: it falls three octaves in 30 ms on each note
     sub: 0.95,
     layers: [
       { wave: WALL_BASS, seconds: 0.3, octave: -1, volume: 0 },
