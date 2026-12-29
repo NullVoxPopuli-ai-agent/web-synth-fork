@@ -16,6 +16,7 @@ import { GLITCH_HOP } from "./glitch-hop.ts";
 import { GLITCH_VOCALS } from "./glitch-vocals.ts";
 import { HYPERPOP } from "./hyperpop.ts";
 import { KICKS } from "./kicks.ts";
+import { PHAT } from "./phat.ts";
 import { PSYTRANCE } from "./psytrance.ts";
 import { REAL_CHOPS } from "./real-chops.ts";
 import { make, type Recipe } from "./recipe.ts";
@@ -39,6 +40,7 @@ const ARPS = "Arps";
 
 const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Basics", BASICS],
+  ["Phat", PHAT],
   ["Bells", BELLS],
   ["Glitch-hop", GLITCH_HOP],
   ["Bass", BASSES],
