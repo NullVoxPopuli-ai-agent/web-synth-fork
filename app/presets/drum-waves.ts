@@ -188,31 +188,23 @@ export const STACK = wave("Cymbal Stack", 0.4, (random) => {
   return mix(0.4, [plate, 0], [other, 0.009, 0.9], [plate, 0.021, 0.5, 1.1], [other, 0.034, 0.4]);
 });
 
-export const STUDIO = drum("Studio Snare", real.STUDIO);
 export const SNARES_OFF = drum("Snares Off", real.SNARES_OFF);
-export const ROCK = drum("Rock Snare", real.ROCK);
-export const FUNK = drum("Funk Snare", real.FUNK);
 export const CROSS_STICK = drum("Cross Stick", real.CROSS_STICK);
 export const ROPE = drum("Rope Drum", real.ROPE);
 export const FIELD_DRUM = drum("Field Drum", real.FIELD_DRUM);
 export const MARCHING = drum("Marching Snare", real.MARCHING);
 export const REAL_RIMSHOT = drum("Real Rimshot", real.RIMSHOT);
-export const PICCOLO = drum("Piccolo Snare", real.PICCOLO);
 export const DEEP = drum("Deep Snare", real.DEEP);
-export const METAL = drum("Aluminium Snare", real.METAL);
-export const WOOD = drum("Wooden Snare", real.WOOD);
 export const GARBAGE = drum("Garbage Snare", real.GARBAGE);
 export const STATIC = drum("Static Snare", real.STATIC);
 export const GLITTER = drum("Glitter Snare", real.GLITTER);
 export const BOOM = drum("Booming Snare", real.BOOM);
-export const HOUSE_CLAP = drum("House Clap", real.HOUSE_CLAP);
 export const BIG_CLAP = drum("Big Clap", real.BIG_CLAP);
 export const SNAPPY = drum("Snappy Snare", real.SNAPPY);
 export const PIPE = drum("Pipe Snare", real.PIPE);
 export const CARDBOARD = drum("Cardboard Snare", real.CARDBOARD);
 export const SNAP = drum("Finger Snap", real.SNAP);
 export const CROWD = drum("Clapping Crowd", real.CROWD);
-export const ONE_CLAP = drum("Single Clap", real.ONE_CLAP);
 export const BUZZ_STROKE = wave("Buzz Stroke", 0.5, (random) => {
   const out = silence(0.5);
   const tap = strike(real.STUDIO, random, { length: 0.4, tilt: 1 });
