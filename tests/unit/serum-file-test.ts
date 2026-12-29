@@ -63,12 +63,10 @@ module("Unit | Serum files", function () {
     assert.true(hasOnlyDefaultShapes(state), "white noise");
   });
 
-  test("a sketch of a built-in preset is enough to see its shapes", function (assert) {
-    const some = STARTERS.filter((_, i) => i % 40 === 0);
-
+  test("the list knows which built-in presets have only the default shapes", function (assert) {
     assert.deepEqual(
-      some.filter(({ sketch }) => hasOnlyDefaultShapes(sketch().state)).map(({ id }) => id),
-      some.filter(({ make }) => hasOnlyDefaultShapes(make().state)).map(({ id }) => id),
+      STARTERS.filter((starter) => starter.hasOnlyDefaultShapes).map(({ id }) => id),
+      STARTERS.filter(({ sketch }) => hasOnlyDefaultShapes(sketch().state)).map(({ id }) => id),
     );
   });
 

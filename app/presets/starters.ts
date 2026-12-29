@@ -79,6 +79,8 @@ export interface Starter {
   make: () => SerumFile;
   /** Does not compute the wavetables, which `fillTables` or the synth do later */
   sketch: () => SerumFile;
+  /** The same as `hasOnlyDefaultShapes` of the preset, without making it */
+  hasOnlyDefaultShapes: boolean;
 }
 
 const ARPS = "Arps";
@@ -153,6 +155,14 @@ const MORE: Record<string, Recipe[]>[] = [
 const isArp = ({ pattern, settings }: Recipe) =>
   pattern !== undefined || settings["Arp 0"]?.kParamEnabled === true;
 
+/** A recipe has no way to name a file, so only its own waves are something else */
+const playsDefaultShapes = ({ settings, waves = {} }: Recipe) =>
+  [0, 1, 2].every((id) => {
+    const { kParamEnable = id === 0, kParamType } = settings[`Oscillator ${id}`] ?? {};
+
+    return !kParamEnable || (!waves[id] && !kParamType);
+  });
+
 /** Presets of our own, so that there is something to play before the user adds their own */
 export const STARTERS: Starter[] = FOLDERS.flatMap(([folder, recipes]) =>
   [...recipes, ...MORE.flatMap((sounds) => sounds[folder] ?? [])].map((recipe) => ({
@@ -163,5 +173,6 @@ export const STARTERS: Starter[] = FOLDERS.flatMap(([folder, recipes]) =>
     tags: recipe.tags,
     make: () => make(recipe),
     sketch: () => make(recipe, true),
+    hasOnlyDefaultShapes: playsDefaultShapes(recipe),
   })),
 );
