@@ -22,24 +22,13 @@ import {
   TINY_BUBBLE,
 } from "./hyper-waves.ts";
 import { dirt, type Effect, GLIDE, MONO, moving, plain, room, squash, wide } from "./moving.ts";
-import {
-  bars,
-  hits,
-  keys,
-  PUMP,
-  type Recipe,
-  riff,
-  SAW,
-  SQUARE,
-  steps,
-  stepsOf,
-} from "./recipe.ts";
+import { bars, hits, keys, type Recipe, riff, SAW, steps, stepsOf } from "./recipe.ts";
 import { line } from "./speech.ts";
 import { scene, type Take } from "./takes.ts";
 import { SEMITONE } from "./vocals.ts";
 import { BUBBLEGUM_HOOK, CUTIE_CRASH, SUGAR_RUSH, SYLLABLES } from "./voice-waves.ts";
 
-const { alternate1, alternate2, env, lfo, macro, modWheel, random1, velocity } = SOURCES;
+const { alternate1, alternate2, env, lfo, macro, modWheel, random1 } = SOURCES;
 
 const SIXTEENTHS = { kParamRate: stepsOf(1 / 16), kParamGate: 85 };
 const STACCATO = { ...MONO, kParamLegato: false, kParamPortamentoTime: 0 };
@@ -98,33 +87,6 @@ const toy = (
  */
 export const HYPERPOP: Recipe[] = [
   // basses
-  moving({
-    name: "Latex Bass",
-    tags: ["Hyperpop", "Bass", "Squeaky", "Mono"],
-    volume: 0.61,
-    sub: 0.85,
-    layers: [
-      {
-        wave: LATEX_BASS,
-        seconds: 0.35,
-        curve: line([0, 0.1], [0.3, 0.75], [1, 0.1]),
-        volume: 0.6,
-      },
-    ],
-    settings: plain(1, SAW, 0.5, { kParamOctave: -1, kParamUnison: 3, kParamDetune: 0.07 }),
-    decay: 0.5,
-    sustain: 0.4,
-    release: 0.04,
-    drop: [12, 0.05],
-    effects: [dirt("kTube", 40, 70), ...LOUD, body(4, -2), TIGHT],
-    modulations: [
-      [velocity, "WTOsc 0", "kParamTablePos", 20],
-      [macro, "WTOsc 0", "kParamTablePos", 50],
-      [macro + 1, "Env 3", "kParamDecay", 15],
-      [modWheel, "WTOsc 0", "kParamTablePos", 60],
-    ],
-    macros: ["Squeeze", "Stretch"],
-  }),
   moving({
     name: "Metal Bubblegum Bass",
     tags: ["Hyperpop", "Bass", "Metal", "Mono"],
@@ -203,54 +165,6 @@ export const HYPERPOP: Recipe[] = [
     macros: ["More broken", "Longer"],
   }),
   // leads and chords
-  moving({
-    name: "Gigasaw Candy",
-    tags: ["Hyperpop", "Supersaw", "Chords", "Bright"],
-    volume: 0.51,
-    global: {},
-    release: 0.06,
-    layers: [{ wave: SUGAR, seconds: 0.5, octave: 0, volume: 0.35 }],
-    settings: {
-      ...plain(1, SAW, 0.75, { kParamUnison: 7, kParamDetune: 0.2, kParamUnisonStereo: 100 }),
-      // the lower octave is what makes it big
-      ...plain(2, SAW, 0.7, { kParamOctave: -1, kParamUnison: 5, kParamDetune: 0.13 }),
-      "Oscillator 4": { kParamEnable: true, kParamVolume: 0.5, kParamOctave: -1 },
-      "LFO 5": { kParamRate: bars(1 / 4), kParamMode: "Free" },
-    },
-    curves: { 5: PUMP },
-    effects: [body(3, 0), ...LOUD, room(0, 40)],
-    modulations: [
-      // the compressor that ducks under a kick, like in the recording
-      [macro, "Oscillator 1", "kParamVolume", -70],
-      [macro, "Oscillator 1", "kParamVolume", 70, lfo + 5],
-      [macro, "Oscillator 2", "kParamVolume", -50],
-      [macro, "Oscillator 2", "kParamVolume", 50, lfo + 5],
-      [macro + 1, "FXReverb 3", "kParamWet", 40],
-      [modWheel, "Oscillator 1", "kParamDetune", 25],
-    ],
-    macros: ["Pump", "Heaven"],
-  }),
-  moving({
-    name: "Trance Riff Princess",
-    tags: ["Hyperpop", "Supersaw", "Lead", "Glide", "Mono"],
-    volume: 0.6,
-    global: { ...GLIDE, kParamPortamentoTime: 0.08 },
-    layers: [{ wave: SUGAR, seconds: 0.4, octave: 0, volume: 0.4 }],
-    settings: {
-      ...plain(1, SAW, 0.7, { kParamUnison: 7, kParamDetune: 0.18, kParamUnisonStereo: 90 }),
-      ...plain(2, SQUARE, 0.6, { kParamOctave: -1, kParamUnison: 3, kParamDetune: 0.08 }),
-    },
-    release: 0.06,
-    sub: 0.55,
-    drop: [12, 0.03],
-    effects: [...LOUD, body(4, 0), room(0, 35), TIGHT],
-    modulations: [
-      [macro, "FXDistortion 1", "kParamDrive", 50],
-      [macro + 1, "FXReverb 3", "kParamWet", 40],
-      [modWheel, "Oscillator 1", "kParamDetune", 30],
-    ],
-    macros: ["Too loud", "Heaven"],
-  }),
   moving({
     name: "Sugar Blip",
     tags: ["Hyperpop", "Pluck", "Cute"],

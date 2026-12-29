@@ -4,6 +4,7 @@ import { ARGENT_METAL } from "./argent-metal.ts";
 import { ARGENT_TEXTURES } from "./argent-textures.ts";
 import { CHORD_ARPS } from "./arp-chords.ts";
 import { RIFF_ARPS } from "./arp-riffs.ts";
+import { ARTIST_SOUNDS } from "./artist-sounds.ts";
 import { FRENCH_ELECTRO, FRENCH_HOUSE, LIQUID_NEURO, PSY_ROCK } from "./artist-styles.ts";
 import { BASICS } from "./basics.ts";
 import { BASSES } from "./bass.ts";
@@ -13,6 +14,7 @@ import { BOUNCE } from "./bounce.ts";
 import { DARIACORE, DECONSTRUCTED, HEXD } from "./chaos-styles.ts";
 import { CLOCKS } from "./clocks.ts";
 import { AMAPIANO, DRIFT_PHONK, GQOM, HARD_TECHNO } from "./club-styles.ts";
+import { CORE_SOUNDS } from "./core-sounds.ts";
 import { DIDGERIDOO } from "./didgeridoo.ts";
 import { DREAM_ARPS } from "./dream-arps.ts";
 import { DREAM_TEXTURES } from "./dream-textures.ts";
@@ -21,8 +23,10 @@ import { DREAM_MACHINES, DREAMWAVE, RETROWAVE } from "./dreamwave.ts";
 import { EIGHTIES, VHS } from "./eighties.ts";
 import { ENGINES } from "./engines.ts";
 import { FOLEY } from "./foley.ts";
+import { GENRE_SOUNDS } from "./genre-sounds.ts";
 import { GLITCH_HOP } from "./glitch-hop.ts";
 import { GLITCH_VOCALS } from "./glitch-vocals.ts";
+import { GOTH_SOUNDS } from "./goth-sounds.ts";
 import {
   AGGROTECH,
   COLDWAVE,
@@ -51,6 +55,7 @@ import { PHAT } from "./phat.ts";
 import { PSYTRANCE } from "./psytrance.ts";
 import { REAL_CHOPS } from "./real-chops.ts";
 import { make, type Recipe } from "./recipe.ts";
+import { REWORKED_SOUNDS } from "./reworked-sounds.ts";
 import { SERVER_FARMS } from "./server-farm.ts";
 import { SHREDDED } from "./shredded.ts";
 import { SITARS } from "./sitar.ts";
@@ -130,12 +135,20 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Clocks", CLOCKS],
 ];
 
+const MORE: Record<string, Recipe[]>[] = [
+  GOTH_SOUNDS,
+  ARTIST_SOUNDS,
+  GENRE_SOUNDS,
+  CORE_SOUNDS,
+  REWORKED_SOUNDS,
+];
+
 const isArp = ({ pattern, settings }: Recipe) =>
   pattern !== undefined || settings["Arp 0"]?.kParamEnabled === true;
 
 /** Presets of our own, so that there is something to play before the user adds their own */
 export const STARTERS: Starter[] = FOLDERS.flatMap(([folder, recipes]) =>
-  recipes.map((recipe) => ({
+  [...recipes, ...MORE.flatMap((sounds) => sounds[folder] ?? [])].map((recipe) => ({
     id: `starter:${recipe.name}`,
     name: recipe.name,
     folder,

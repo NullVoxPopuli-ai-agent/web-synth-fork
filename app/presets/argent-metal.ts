@@ -225,45 +225,6 @@ export const ARGENT_METAL: Recipe[] = [
     macros: ["Panic"],
   },
   {
-    name: "Rip Lead",
-    tags: ["Argent metal", "Lead", "Industrial"],
-    settings: {
-      "Oscillator 0": { kParamVolume: 0.75, kParamUnison: 2, kParamDetune: 0.06 },
-      "WTOsc 0": { kParamTablePos: SAW, kParamWarpMenu: "kSync", kParamWarp: 0.25 },
-      "Oscillator 1": { kParamEnable: true, kParamOctave: 0, kParamVolume: 0.5 },
-      "WTOsc 1": { kParamTablePos: SQUARE },
-      "RoutingSlot 1": { kParamRoutingDest: TO_FILTER },
-      "VoiceFilter 0": {
-        kParamEnable: true,
-        kParamType: "LadderMg",
-        kParamFreq: 0.78,
-        kParamReso: 25,
-        kParamDrive: 45,
-      },
-      "Env 1": { kParamDecay: 0.7, kParamSustain: 0.2, kParamRelease: 0.3 },
-      "LFO 0": { kParamBeatSync: false, kParamRate: 5.8, kParamRise: 0.6 },
-      Global: {
-        ...MONO,
-        kParamMasterVolume: 0.68,
-
-        kParamPortamentoTime: 0.09,
-        kParamBendRangeUp: 12,
-        kParamBendRangeDn: -12,
-      },
-    },
-    effects: [
-      ["FXDistortion", { kParamMode: "kOverdrive", kParamDrive: 50 }],
-      ["FXDelay", { kParamWet: 22 }],
-      ["FXReverb", { kParamWet: 16 }],
-    ],
-    modulations: [
-      [env + 1, "WTOsc 0", "kParamWarp", 35],
-      [lfo, "Oscillator 0", "kParamFine", 10],
-      [lfo, "Oscillator 1", "kParamFine", 10],
-      [modWheel, "WTOsc 0", "kParamWarp", 40],
-    ],
-  },
-  {
     name: "Death Stomp",
     tags: ["Argent metal", "Percussion", "Industrial"],
     settings: {

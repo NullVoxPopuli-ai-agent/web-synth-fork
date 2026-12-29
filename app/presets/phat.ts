@@ -1,6 +1,6 @@
 import { SOURCES } from "#synth/patch.ts";
 
-import { CLEAN_BASS, GROWL_BASS, ROUND_BASS, RUBBER_BASS, SLAP_BASS } from "./bounce-waves.ts";
+import { CLEAN_BASS, ROUND_BASS, RUBBER_BASS, SLAP_BASS } from "./bounce-waves.ts";
 import { SUGAR } from "./hyper-waves.ts";
 import { dirt, type Effect, GLIDE, type Modulations, moving, squash } from "./moving.ts";
 import {
@@ -175,18 +175,6 @@ export const PHAT: Recipe[] = [
     shape: [0.001, 0.8, 0.7, 0.07],
     effects: [dirt("kTapeSat", 30, 60), tone(3, 0)],
   }),
-  phat("Cellar Reese", ["Bass", "Reese", "Dark", "Mono"], 0.61, {
-    voices: [
-      [SAW, 0.75, -1, 4, 0.14],
-      [SAW, 0.6, -1, 3, 0.2],
-    ],
-    sub: 0.7,
-    filter: [0.56, 15, 40],
-    pluck: [0, 0.3],
-    settings: { "LFO 0": { kParamBeatSync: false, kParamRate: 0.35, kParamMode: "Free" } },
-    effects: [dirt("kTube", 40, 70), squash(35), tone(2, 0)],
-    modulations: [[lfo, "VoiceFilter 0", "kParamFreq", 14]],
-  }),
   phat("Velvet Hammer", ["Bass", "Round", "Pluck", "Mono"], 0.67, {
     voices: [
       [TRIANGLE, 0.85, -1],
@@ -233,17 +221,6 @@ export const PHAT: Recipe[] = [
     ],
     macros: ["Open", "Dirt", "Faster"],
   }),
-  phat("Truck Horn Bass", ["Bass", "Distorted", "Heavy", "Mono"], 0.51, {
-    voices: [
-      [SAW, 0.8, -1, 5, 0.1],
-      [DRIVEN, 0.7, -1, 2, 0.05],
-      [SAW, 0.55, 0, 3, 0.12],
-    ],
-    sub: 0.9,
-    filter: [0.62, 15, 70],
-    pluck: [15, 0.2],
-    effects: [dirt("kDiode1", 55, 75), squash(50), dirt("kSoftSat", 30, 60), tone(3, -1)],
-  }),
   moving({
     name: "Big Rubber Boots",
     tags: ["Phat", "Bass", "Bouncy", "Funk", "Mono"],
@@ -264,44 +241,6 @@ export const PHAT: Recipe[] = [
       [macro + 1, "FXDistortion 0", "kParamDrive", 50],
     ],
     macros: ["Stretch", "Dirt"],
-  }),
-  moving({
-    name: "Growl Daddy",
-    tags: ["Phat", "Bass", "Growl", "Mono"],
-    volume: 0.55,
-    sub: 0.9,
-    layers: [
-      { wave: GROWL_BASS, seconds: 0.4, repeats: bars(1 / 4) },
-      { wave: ROUND_BASS, seconds: 0.4, repeats: bars(1 / 4), volume: 0.7 },
-    ],
-    settings: {
-      "Oscillator 2": {
-        kParamEnable: true,
-        kParamVolume: 0.5,
-        kParamOctave: -1,
-        kParamUnison: 4,
-        kParamDetune: 0.1,
-      },
-      "WTOsc 2": { kParamTablePos: SAW },
-      "RoutingSlot 2": { kParamRoutingDest: TO_FILTER },
-      "VoiceFilter 0": {
-        kParamEnable: true,
-        kParamType: "LadderMg",
-        kParamFreq: 0.4,
-        kParamReso: 30,
-        kParamDrive: 60,
-      },
-    },
-    release: 0.05,
-    effects: [dirt("kTube", 45, 80), squash(50), tone(3, 0), TIGHT],
-    modulations: [
-      [lfo, "VoiceFilter 0", "kParamFreq", 35],
-      [macro, "LFO 0", "kParamRate", 8],
-      [macro, "LFO 1", "kParamRate", 8],
-      [macro + 1, "FXDistortion 0", "kParamDrive", 45],
-      [modWheel, "VoiceFilter 0", "kParamFreq", 30],
-    ],
-    macros: ["Faster", "Dirt"],
   }),
   moving({
     name: "Subwoofer Test",
@@ -344,17 +283,6 @@ export const PHAT: Recipe[] = [
       [lfo, "Oscillator 2", "kParamFine", 7],
     ],
   }),
-  phat("Stadium Lead", ["Lead", "Supersaw", "Wide", "Mono"], 0.63, {
-    voices: [
-      [SAW, 0.8, 0, 7, 0.17],
-      [SAW, 0.7, -1, 5, 0.12],
-      [SQUARE, 0.45, 0, 2, 0.06],
-    ],
-    sub: 0.6,
-    filter: [0.82, 5, 25],
-    pluck: [10, 0.2],
-    effects: [dirt("kTube", 30, 60), squash(35), tone(3, 0)],
-  }),
   phat("Sync Monster", ["Lead", "Bass", "Aggressive", "Mono"], 0.58, {
     voices: [
       [SAW, 0.8, -1, 2, 0.05],
@@ -393,30 +321,6 @@ export const PHAT: Recipe[] = [
     pluck: [38, 0.16],
     shape: [0.001, 0.28, 0, 0.05],
     effects: [dirt("kTube", 35, 70), squash(40), tone(3, 0)],
-  }),
-  phat("Brass Knuckles", ["Chords", "Brass", "Big"], 0.51, {
-    voices: [
-      [SAW, 0.8, 0, 4, 0.09],
-      [SAW, 0.75, -1, 3, 0.07],
-      [PULSE, 0.4, 0],
-    ],
-    global: POLY,
-    sub: 0.35,
-    filter: [0.42, 10, 50],
-    pluck: [0, 0.3],
-    shape: [0.012, 0.5, 0.85, 0.08],
-    settings: {
-      // the lips need a moment, and then the horn opens
-      "Env 3": {
-        kParamAttack: 0.045,
-        kParamDecay: 0.45,
-        kParamSustain: 0.55,
-        kParamRelease: 0.08,
-      },
-      ...PUNCH,
-    },
-    effects: [dirt("kTapeSat", 35, 70), squash(30), tone(2, 0)],
-    modulations: [[env + 3, "VoiceFilter 0", "kParamFreq", 36], ...punch(-1)],
   }),
   phat("Warm Blanket", ["Pad", "Chords", "Warm", "Analog"], 0.49, {
     voices: [

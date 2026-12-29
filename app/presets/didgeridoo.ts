@@ -184,7 +184,6 @@ const hit = scenes("Didgeridoo", "Longer pipe", -12);
 const OO_EE = line([0, 0], [0.12, 0.1], [0.38, 0.95], [0.55, 1], [0.8, 0.25], [1, 0]);
 const WAKKA = line([0, 0.05], [0.28, 1], [0.5, 0.3], [0.62, 0.05], [0.82, 0.75], [1, 0.05]);
 const TUH = line([0, 1], [0.12, 0.55], [0.5, 0.12], [1, 0]);
-const PUFF = line([0, 0.1], [0.08, 1], [0.45, 0.65], [0.85, 0.5], [0.95, 0], [1, 0.1]);
 
 export const DIDGERIDOO: Recipe[] = [
   didge("Didgeridoo", ["Drone", "Natural", "Mono"], 0.75, {
@@ -192,25 +191,6 @@ export const DIDGERIDOO: Recipe[] = [
     tongue: OO_EE,
     rate: 0.22,
     isFree: true,
-  }),
-  didge("Circular Breathing", ["Drone", "Natural", "Breathing"], 0.8, {
-    mouth: [520, 1900],
-    tongue: line([0, 0.9], [0.15, 0.35], [0.5, 0.1], [0.82, 0.3], [0.9, 1], [1, 0.9]),
-    rate: 1 / 2,
-    puffs: PUFF,
-    breath: 13,
-  }),
-  didge("Wakka Wakka", ["Rhythm", "Natural", "Talking"], 0.76, {
-    mouth: [480, 2300],
-    tongue: WAKKA,
-    rate: 2,
-    puffs: line([0, 1], [0.4, 0.5], [0.55, 0.2], [0.62, 0.9], [1, 0.5]),
-  }),
-  didge("Tongue Twister", ["Rhythm", "Talking", "Fast"], 0.79, {
-    mouth: [450, 2600],
-    tongue: steps(0, 0.8, 0.2, 1, 0.1, 0.5, 0.9, 0.3, 0, 1, 0.4, 0.7, 0.15, 0.85, 0.5, 1),
-    rate: 1,
-    puffs: steps(1, 0.5, 0.8, 0.4, 1, 0.5, 0.9, 0.3, 1, 0.6, 0.7, 0.4, 1, 0.8, 0.3, 0.9),
   }),
   didge("Dingo in the Pipe", ["Rhythm", "Barking", "Animal"], 0.78, {
     settings: { "Oscillator 0": { kParamVolume: 0.2 } },
@@ -224,25 +204,6 @@ export const DIDGERIDOO: Recipe[] = [
       rate: 1,
       semitones: 14,
       hz: [600, 760],
-    },
-  }),
-  didge("Kookaburra Gossip", ["Rhythm", "Laughing", "Animal"], 0.77, {
-    mouth: [520, 1600],
-    tongue: OO_EE,
-    rate: 1,
-    voice: {
-      level: 0.9,
-      when: line(
-        ...Array.from({ length: 9 }, (_, i): [number, number][] => [
-          [i / 14, i === 0 ? 0 : 0.1],
-          [i / 14 + 0.025, 1 - i * 0.06],
-        ]).flat(),
-        [0.66, 0],
-        [1, 0],
-      ),
-      rate: 1 / 2,
-      semitones: 27,
-      hz: [900, 1500],
     },
   }),
   didge("Red Dust Drone", ["Drone", "Pad", "Wide", "Huge"], 0.58, {
@@ -268,19 +229,6 @@ export const DIDGERIDOO: Recipe[] = [
       hz: [700, 2200],
     },
     settings: { "Oscillator 0": { kParamPan: 25 }, "Oscillator 1": { kParamPan: 75 } },
-  }),
-  didge("Growling Hollow Log", ["Drone", "Growl", "Dirty"], 0.64, {
-    mouth: [420, 1100],
-    tongue: OO_EE,
-    rate: 1 / 2,
-    voice: {
-      level: 0.8,
-      when: line([0, 0.6], [0.3, 1], [0.6, 0.5], [1, 0.6]),
-      rate: 1 / 2,
-      semitones: 7,
-      hz: [560, 900],
-    },
-    effects: [dirt("kTube", 55, 80), squash(45), tone(4, -1)],
   }),
   didge("Drainpipe Virtuoso", ["Lead", "Buzzing", "Bright"], 0.6, {
     mouth: [900, 3000],

@@ -25,7 +25,6 @@ import {
 import { line } from "./speech.ts";
 import { arp, filter, join, layer, scenes, style } from "./styles.ts";
 import { NO_LOWS, thin } from "./takes.ts";
-import { SEMITONE } from "./vocals.ts";
 import { SHATTERED, SYLLABLES } from "./voice-waves.ts";
 
 const { alternate1, alternate2, env, lfo, macro, modWheel, random1, velocity } = SOURCES;
@@ -37,83 +36,6 @@ const cyber = style("Cyberpunk", 105);
 const machine = scenes("Cyberpunk", "Bigger", -12);
 
 export const CYBERPUNK: Recipe[] = [
-  cyber("Zero Day Bass", ["Bass", "Distorted", "Growl", "Mono"], 0.5, {
-    voices: [
-      [SAW, 0.8, -1, 3, 0.08],
-      [DRIVEN, 0.7, -1],
-      [SQUARE, 0.4, 0, 2, 0.07],
-    ],
-    warps: [["kSync", 0.05]],
-    sub: 0.9,
-    type: "DirtyMg",
-    filter: [0.34, 35, 70],
-    settings: { "LFO 1": { kParamRate: bars(1 / 2) } },
-    curves: { 1: steps(0.1, 1, 0.3, 0.7, 0, 0.9, 0.5, 0.2) },
-    effects: [dirt("kDiode2", 55, 80), squash(45), tone(4, 0)],
-    modulations: [
-      [lfo + 1, "VoiceFilter 0", "kParamFreq", 32],
-      [lfo + 1, "WTOsc 0", "kParamWarp", 35],
-    ],
-  }),
-  cyber("Rain on Chrome", ["Pad", "Dark", "Cinematic"], 0.51, {
-    voices: [
-      [SAW, 0.75, 0, 7, 0.17],
-      [PULSE, 0.55, -1, 4, 0.12],
-      [HOLLOW, 0.35, 1, 3, 0.1],
-    ],
-    isPoly: true,
-    sub: 0.45,
-    type: "MgL24",
-    filter: [0.44, 20, 35],
-    pluck: [20, 1.4],
-    wobble: { rate: 0.1, amount: 22, isFree: true },
-    shape: [0.05, 1, 0.85, 0.35],
-    noise: { amount: 5, isHeld: true },
-    effects: [
-      dirt("kTapeSat", 30, 60),
-      ["FXPhaser", { kParamWet: 25, kParamRate: 0.1 }],
-      tone(4, -1),
-      room(12, 65),
-    ],
-    modulations: [[macro + 2, "FXReverb 3", "kParamWet", 35]],
-    macros: ["Open", "Dirt", "Skyline"],
-  }),
-  cyber("Megacorp Anthem", ["Brass", "Chords", "Huge"], 0.52, {
-    voices: [
-      [SAW, 0.8, -1, 6, 0.13],
-      [SAW, 0.65, 0, 5, 0.14],
-      [SQUARE, 0.45, -1, 2, 0.05],
-    ],
-    isPoly: true,
-    sub: 0.6,
-    filter: [0.32, 12, 55],
-    pluck: [38, 0.9],
-    shape: [0.02, 0.9, 0.8, 0.12],
-    settings: { "Env 1": { kParamAttack: 0.12, kParamDecay: 0.9, kParamSustain: 0.3 } },
-    effects: [dirt("kSoftSat", 45, 70), squash(45), tone(4, 0), room(6, 50)],
-  }),
-  cyber("Riot Van Siren", ["Lead", "Siren", "Glide", "Mono"], 0.58, {
-    voices: [
-      [SAW, 0.75, 0, 4, 0.1],
-      [SQUARE, 0.7, 0],
-      [SAW, 0.6, -1, 2, 0.05],
-    ],
-    global: { ...GLIDE, kParamPortamentoTime: 0.2 },
-    sub: 0.5,
-    filter: [0.52, 35, 60],
-    settings: { "LFO 1": { kParamRate: bars(1 / 2) } },
-    effects: [dirt("kOverdrive", 45, 70), squash(40), tone(5, -1)],
-    modulations: [
-      ...[0, 1, 2].map((id): [number, string, string, number, number] => [
-        lfo + 1,
-        `Oscillator ${id}`,
-        "kParamCoarsePit",
-        7 * SEMITONE,
-        modWheel,
-      ]),
-      [lfo + 1, "VoiceFilter 0", "kParamFreq", 20],
-    ],
-  }),
   cyber("Firewall Breach", ["Arpeggio", "Bass", "Sequence"], 0.53, {
     voices: [
       [SAW, 0.8, -1, 2, 0.05],
@@ -243,19 +165,6 @@ export const CYBERPUNK: Recipe[] = [
       ],
     },
   ),
-  cyber("Hover Taxi", ["Lead", "Glide", "Sci-fi", "Mono"], 0.6, {
-    voices: [
-      [PULSE, 0.75, 0, 3, 0.09],
-      [TRIANGLE, 0.7, -1],
-      [SAW, 0.45, 0, 4, 0.14],
-    ],
-    global: { ...GLIDE, kParamPortamentoTime: 0.24 },
-    sub: 0.5,
-    type: "FlangeHL6P",
-    filter: [0.55, 40, 35],
-    wobble: { rate: 0.35, amount: 35, isFree: true },
-    effects: [dirt("kSoftSat", 40, 65), squash(35), tone(4, 0), room(6, 45)],
-  }),
   cyber("Implant Rejection", ["Bass", "Glitch", "Gated", "Mono"], 0.58, {
     voices: [
       [DRIVEN, 0.8, -1, 2, 0.06],
@@ -345,29 +254,6 @@ export const SYNTHWAVE: Recipe[] = [
       octaves(0, 3, -4, -5),
       "0! 0 0 0 0! 0 0 0 -4! -4 -4 -4 -2! -2 -2 5",
     ],
-  }),
-  retro("Convertible Lead", ["Lead", "Analog", "Vibrato", "Mono"], 0.55, {
-    voices: [
-      [SAW, 0.8, 0, 2, 0.07],
-      [PULSE, 0.65, 0, 2, 0.06],
-      [SAW, 0.6, -1],
-    ],
-    global: { ...GLIDE, kParamPortamentoTime: 0.07 },
-    sub: 0.25,
-    filter: [0.58, 15, 40],
-    pluck: [22, 0.4],
-    settings: { "LFO 1": { ...free(5.6), kParamDelay: 0.25, kParamRise: 0.4 } },
-    effects: [dirt("kTube", 35, 60), CHORUS, squash(30), tone(4, 0), room(8, 45)],
-    modulations: [
-      ...[0, 1, 2].map((id): [number, string, string, number] => [
-        lfo + 1,
-        `Oscillator ${id}`,
-        "kParamCoarsePit",
-        0.35 * SEMITONE,
-      ]),
-      more(4),
-    ],
-    macros: ROOMY,
   }),
   retro("Neon Palm Brass", ["Brass", "Chords", "Poly"], 0.53, {
     voices: [
@@ -528,70 +414,6 @@ export const SYNTHWAVE: Recipe[] = [
     effects: [dirt("kTube", 40, 60), squash(35), tone(4, 0)],
     modulations: [[macro + 2, "Env 2", "kParamDecay", 20]],
     macros: ["Open", "Dirt", "Longer laser"],
-  }),
-  retro("Sunset Speedway", ["Chords", "Supersaw", "Pumping"], 0.54, {
-    voices: [
-      [SAW, 0.8, 0, 7, 0.14],
-      [SAW, 0.65, -1, 4, 0.09],
-      [PULSE, 0.4, 1, 2, 0.06],
-    ],
-    isPoly: true,
-    sub: 0.5,
-    filter: [0.58, 10, 30],
-    gate: { curve: line([0, 0], [0.2, 0.15], [0.7, 1], [1, 1]), rate: 1 / 4 },
-    effects: [dirt("kSoftSat", 35, 60), CHORUS, squash(40), tone(4, 1), room(5, 45)],
-    modulations: [more(4)],
-    macros: ROOMY,
-  }),
-  retro("Training Montage", ["Bass", "Kick", "Sequence"], 0.56, {
-    voices: [
-      [SAW, 0.8, -1, 2, 0.06],
-      [PULSE, 0.55, 0, 2, 0.07],
-      [SAW, 0.45, 0, 5, 0.13],
-    ],
-    sub: 1,
-    kick: { duck: true },
-    filter: [0.46, 18, 45],
-    pluck: [28, 0.12],
-    shape: [0.0005, 0.35, 0.7, 0.03],
-    effects: [dirt("kTube", 40, 65), squash(40), tone(3, 1)],
-    riffs: [
-      "0! _ 0 12 0! _ 7 12 -4! _ -4 8 -2! _ 5 10",
-      "0! _ 3 7 0! _ 3 8 -5! _ 2 7 -5! _ 2 -1",
-      "0! _ 12 12x2 0! _ 10 12 3! _ 15 15x2 5! _ 17 12",
-    ],
-  }),
-  retro("Leather Jacket Solo", ["Lead", "Guitar", "Distorted", "Mono"], 0.58, {
-    voices: [
-      [SAW, 0.8, 0],
-      [PULSE, 0.6, 0, 2, 0.04],
-      [SAW, 0.6, -1],
-    ],
-    global: { ...GLIDE, kParamPortamentoTime: 0.06 },
-    warps: [["kSync", 0.1]],
-    sub: 0.35,
-    filter: [0.55, 25, 90],
-    pluck: [18, 0.3],
-    drop: -2,
-    settings: { "LFO 1": { ...free(6), kParamDelay: 0.3, kParamRise: 0.3 } },
-    effects: [
-      dirt("kOverdrive", 60, 85),
-      dirt("kTube", 30, 50),
-      squash(35),
-      tone(4, -3),
-      room(6, 40),
-    ],
-    modulations: [
-      ...[0, 1, 2].map((id): [number, string, string, number] => [
-        lfo + 1,
-        `Oscillator ${id}`,
-        "kParamCoarsePit",
-        0.45 * SEMITONE,
-      ]),
-      [modWheel, "WTOsc 0", "kParamWarp", 50],
-      more(4),
-    ],
-    macros: ROOMY,
   }),
   moving({
     name: "Night Drive Engine",

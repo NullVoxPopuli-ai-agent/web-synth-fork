@@ -3,16 +3,7 @@ import { SOURCES } from "#synth/patch.ts";
 import { CHIP, GLASS_KEYS, PLUSH_KEYS, SKY_LEAD } from "./arcadia-waves.ts";
 import { RUBBER_BASS } from "./bounce-waves.ts";
 import { BUBBLE_POP, GLITTER, MOUTH_POP, SQUEAK_EE, SUGAR } from "./hyper-waves.ts";
-import {
-  clear,
-  dirt,
-  type Effect,
-  type Modulations,
-  moving,
-  room,
-  squash,
-  wide,
-} from "./moving.ts";
+import { clear, dirt, type Effect, type Modulations, moving, room, squash } from "./moving.ts";
 import { STACCATO, TIGHT, tone } from "./phat.ts";
 import {
   bars,
@@ -54,29 +45,6 @@ const vibrato = (rate: number) => ({
 const kawaii = style("Kawaii future bass", 150);
 
 export const MORE_KAWAII: Recipe[] = [
-  kawaii("Pudding Jiggle", ["Chords", "Wobble", "Bouncy"], 0.54, {
-    voices: [
-      [SAW, 0.8, 0, 7, 0.17],
-      [SQUARE, 0.5, -1, 2, 0.04],
-      [SAW, 0.45, 1, 5, 0.14],
-    ],
-    isPoly: true,
-    sub: 0.45,
-    filter: [0.38, 20, 25],
-    wobble: {
-      rate: 1 / 2,
-      curve: line([0, 0], [0.12, 1], [0.25, 0.1], [0.4, 0.9], [0.55, 0.2], [0.7, 0.7], [1, 0]),
-      amount: 45,
-      isFree: false,
-    },
-    effects: [dirt("kSoftSat", 30, 60), squash(45), tone(3, 3), HALL],
-    modulations: [
-      [lfo, "Oscillator 0", "kParamFine", 12],
-      [modWheel, "LFO 0", "kParamRate", 9],
-      air(3),
-    ],
-    macros: AIRY,
-  }),
   kawaii("Cloud Hamster", ["Chords", "Soft", "Swell"], 0.53, {
     voices: [
       [SAW, 0.75, 0, 7, 0.14],
@@ -232,47 +200,6 @@ const hardwave = style("Hardwave", 145);
 const ICE = tone(3, 2);
 
 export const MORE_HARDWAVE: Recipe[] = [
-  hardwave("Avalanche Warning", ["Lead", "Huge", "Trance", "Mono"], 0.54, {
-    voices: [
-      [SAW, 0.8, 0, 9, 0.2],
-      [SAW, 0.6, 1, 7, 0.16],
-      [SAW, 0.6, -1, 3, 0.08],
-    ],
-    global: slide(0.07),
-    sub: 0.6,
-    filter: [0.6, 10, 30],
-    pluck: [28, 0.5],
-    settings: vibrato(5.5),
-    effects: [dirt("kSoftSat", 35, 65), squash(50), ICE, wide(15), room(6, 55)],
-    modulations: [
-      [lfo + 1, "Oscillator 0", "kParamFine", 18, modWheel],
-      [lfo + 1, "Oscillator 1", "kParamFine", 18, modWheel],
-      air(4),
-    ],
-    macros: AIRY,
-  }),
-  hardwave("Frostbite Growl", ["Bass", "Growl", "Cold", "Mono"], 0.6, {
-    voices: [
-      [SAW, 0.8, -1, 4, 0.13],
-      [HOLLOW, 0.65, -1, 2, 0.06],
-      [THIN_PULSE, 0.4, 0, 3, 0.1],
-    ],
-    warps: [["kFM_OSC", 0.08]],
-    sub: 0.95,
-    type: "FormantONE",
-    filter: [0.2, 35, 55],
-    wobble: {
-      rate: 1 / 2,
-      curve: line([0, 0], [0.25, 1], [0.6, 0.35], [1, 0]),
-      amount: 50,
-      isFree: false,
-    },
-    effects: [dirt("kTapeSat", 50, 75), squash(45), tone(4, 1)],
-    modulations: [
-      [lfo, "WTOsc 0", "kParamWarp", 15],
-      [modWheel, "LFO 0", "kParamRate", 9],
-    ],
-  }),
   hardwave("Drone Over the Tundra", ["Pad", "Dark", "Wide"], 0.53, {
     voices: [
       [SAW, 0.75, -1, 6, 0.16],

@@ -1,6 +1,6 @@
 import { SOURCES } from "#synth/patch.ts";
 
-import { BENT_BASS, GLASS_KEYS, SINGING_BASS } from "./arcadia-waves.ts";
+import { BENT_BASS } from "./arcadia-waves.ts";
 import { CRUNCH_BASS, GROWL_BASS } from "./bounce-waves.ts";
 import { METAL_BASS, SUGAR } from "./hyper-waves.ts";
 import { dirt, type Effect, moving, squash } from "./moving.ts";
@@ -109,32 +109,6 @@ export const MORE_COLOR_BASS: Recipe[] = [
       "0! 12 0 15! _ 0x3 0! 10 0 14! _ 5x3 7x6 _",
     ],
   }),
-  color("Bismuth Crystal", ["Chords", "Growl", "Wide"], 0.5, {
-    voices: [
-      [SAW, 0.75, 0, 5, 0.13],
-      [HOLLOW, 0.7, 0, 3, 0.08],
-      [DRIVEN, 0.5, -1],
-    ],
-    warps: [
-      ["kOff", 0],
-      ["kFM_OSC", 0.12],
-    ],
-    isPoly: true,
-    sub: 0.5,
-    type: "FormantTWO",
-    filter: [0.25, 40, 30],
-    wobble: {
-      rate: 1 / 4,
-      curve: line([0, 0], [0.4, 1], [1, 0.1]),
-      amount: 55,
-      isFree: false,
-    },
-    effects: [dirt("kTube", 40, 65), squash(60), tone(3, 3)],
-    modulations: [
-      [lfo, "WTOsc 1", "kParamWarp", 18],
-      [modWheel, "LFO 0", "kParamRate", 9],
-    ],
-  }),
   color("Church of Refraction", ["Chords", "Organ", "Gated"], 0.47, {
     voices: [
       [HOLLOW, 0.75, 0, 3, 0.05],
@@ -189,25 +163,6 @@ export const MORE_COLOR_BASS: Recipe[] = [
     ],
     macros: ["Major to minor", "Dirt"],
   }),
-  moving({
-    name: "Glass Dolphin Growl",
-    tags: ["Color bass", "Bass", "Vocal", "Glassy", "Mono"],
-    volume: 0.62,
-    sub: 0.95,
-    layers: [
-      { wave: SINGING_BASS, seconds: 0.5, volume: 0.8, repeats: 0.6 },
-      { wave: GLASS_KEYS, seconds: 0.4, octave: 1, volume: 0.45 },
-      { wave: METAL_BASS, seconds: 0.3, octave: 0, volume: 0.4 },
-    ],
-    release: 0.05,
-    effects: [dirt("kSoftSat", 45, 70), phaser(0.5, 40), squash(55), tone(3, 2), TIGHT],
-    modulations: [
-      [macro, "Oscillator 1", "kParamVolume", 40],
-      [macro + 1, "FXDistortion 0", "kParamDrive", 45],
-      [modWheel, "FXPhaser 1", "kParamRate", 35],
-    ],
-    macros: ["Glass", "Dirt"],
-  }),
 ];
 
 const midtempo = style("Midtempo bass", 100);
@@ -244,28 +199,6 @@ export const MORE_MIDTEMPO: Recipe[] = [
       "0! _ . 0 . 0 12! . 0! _ . 0 3 . -2 .",
       "0! _ 0 0 . 3! _ . 0! _ . 7 6! _ 5 3",
       "0! . 0x3 _ . 12! 10 0! . 0x3 _ 1! _ -2 .",
-    ],
-  }),
-  midtempo("Subway Predator", ["Bass", "Growl", "Hollow", "Mono"], 0.57, {
-    voices: [
-      [HOLLOW, 0.8, -1, 2, 0.05],
-      [SAW, 0.7, -1, 4, 0.15],
-      [SINE, 0.5, 0],
-    ],
-    warps: [["kFM_OSC", 0.18]],
-    sub: 0.9,
-    type: "FormantTWO",
-    filter: [0.12, 45, 60],
-    wobble: {
-      rate: 1 / 2,
-      curve: line([0, 0], [0.1, 0.7], [0.3, 0.15], [0.55, 1], [0.8, 0.3], [1, 0]),
-      amount: 60,
-      isFree: false,
-    },
-    effects: [dirt("kOverdrive", 50, 80), squash(50), tone(5, -1)],
-    modulations: [
-      [lfo, "WTOsc 0", "kParamWarp", 25],
-      [modWheel, "LFO 0", "kParamRate", 9],
     ],
   }),
   midtempo("Red Room Strobe", ["Chords", "Gated", "Dark"], 0.51, {

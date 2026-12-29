@@ -508,24 +508,6 @@ export const MORE_HEXD: Recipe[] = [
     ],
     macros: ["Smaller", "Crush"],
   }),
-  hexd("Blue Screen Bass", ["Bass", "Growl", "Bitcrushed", "Mono"], 0.55, {
-    voices: [
-      [SAW, 0.8, -1, 3, 0.1],
-      [SQUARE, 0.65, -1],
-      [VOCAL, 0.5, 0, 2, 0.05],
-    ],
-    sub: 0.95,
-    type: "FormantTWO",
-    filter: [0.2, 35, 55],
-    wobble: {
-      rate: 1 / 4,
-      curve: steps(0.1, 0.9, 0.4, 0.7, 0.2, 1, 0.5, 0.3),
-      amount: 50,
-      isFree: false,
-    },
-    effects: [crush(16, 70), dirt("kHardClip", 45, 75), squash(45), tone(4, -3)],
-    modulations: [[modWheel, "LFO 0", "kParamRate", 9]],
-  }),
   moving({
     name: "Haunted Flip Phone",
     tags: ["Hexd", "Bell", "Bitcrushed", "Arp", "Hold a chord", "160 BPM"],

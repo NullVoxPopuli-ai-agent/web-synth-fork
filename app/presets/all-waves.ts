@@ -7,6 +7,7 @@ import "./engine-waves.ts";
 import "./foley-waves.ts";
 import "./hyper-waves.ts";
 import "./shred-waves.ts";
+import "./palette-waves.ts";
 import "./sitar-waves.ts";
 import "./string-waves.ts";
 import "./voice-waves.ts";

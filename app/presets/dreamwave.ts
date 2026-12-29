@@ -11,7 +11,6 @@ import {
   roomy,
   slide,
   sweep,
-  sweeping,
   synced,
   VIBRATO,
   vibrato,
@@ -206,21 +205,6 @@ export const DREAMWAVE: Recipe[] = [
     modulations: [roomy(5)],
     macros: ROOMY,
   }),
-  wave("Fireworks Over the Pier", ["Lead", "Supersaw", "Happy ending"], 0.53, {
-    voices: [
-      [SAW, 0.75, 0, 7, 0.15],
-      [SAW, 0.5, 1, 5, 0.13],
-      [SQUARE, 0.45, -1, 2, 0.05],
-    ],
-    isPoly: true,
-    sub: 0.35,
-    filter: [0.62, 5, 20],
-    pluck: [12, 0.3],
-    shape: [0.002, 0.5, 0.85, 0.18],
-    effects: [dirt("kSoftSat", 25, 55), wide(20), squash(35), tone(3, 3), room(14, 65)],
-    modulations: [roomy(4)],
-    macros: ROOMY,
-  }),
   wave("Letters Never Sent", ["Keys", "Electric piano", "Sad"], 0.55, {
     voices: [
       [SINE, 0.85, 0],
@@ -243,20 +227,6 @@ export const DREAMWAVE: Recipe[] = [
 const retro = style("Synthwave", 105);
 
 export const RETROWAVE: Recipe[] = [
-  retro("Radio Tower at Sundown", ["Retrowave", "Lead", "Soaring", "Mono"], 0.56, {
-    voices: [
-      [SAW, 0.8, 0, 2, 0.07],
-      [SAW, 0.6, 1, 2, 0.09],
-      [PULSE, 0.5, -1],
-    ],
-    global: slide(0.1),
-    sub: 0.45,
-    filter: [0.6, 12, 40],
-    settings: VIBRATO,
-    effects: [dirt("kTube", 35, 65), CHORUS, squash(40), tone(3, 2), room(10, 60)],
-    modulations: [...vibrato(25), roomy(4)],
-    macros: ROOMY,
-  }),
   retro("Eight Track Bassline", ["Retrowave", "Bass", "Octaves"], 0.59, {
     voices: [
       [SAW, 0.8, -1, 2, 0.05],
@@ -302,51 +272,6 @@ export const RETROWAVE: Recipe[] = [
     shape: [0.12, 0.8, 0.9, 0.3],
     effects: [dirt("kSoftSat", 30, 60), PHASER, squash(35), tone(3, 2), room(14, 65)],
     modulations: [roomy(4)],
-    macros: ROOMY,
-  }),
-  retro("Knight Driver", ["Retrowave", "Sequence", "Tense"], 0.6, {
-    voices: [
-      [SAW, 0.8, -1, 2, 0.05],
-      [SQUARE, 0.5, 0],
-      [DRIVEN, 0.35, -1],
-    ],
-    sub: 0.36,
-    filter: [0.49, 32, 50],
-    pluck: [28, 0.07],
-    settings: { "LFO 1": synced(8) },
-    effects: [dirt("kTube", 40, 70), squash(35), tone(3, 1)],
-    modulations: [[lfo + 1, "VoiceFilter 0", "kParamFreq", 22]],
-    riffs: ["0! 1 0 0 0! 1 0 0 -2! -1 -2 -2 -4! -4 -2 -1", "0! 0 1 0 7! 0 1 0 0! 0 1 0 8! 7 1 0"],
-  }),
-  retro("Miami Homicide Brass", ["Retrowave", "Brass", "Stab"], 0.5, {
-    voices: [
-      [SAW, 0.8, 0, 3, 0.09],
-      [SAW, 0.65, -1, 3, 0.07],
-      [PULSE, 0.4, 1],
-    ],
-    isPoly: true,
-    sub: 0.28,
-    filter: [0.51, 14, 45],
-    pluck: [34, 0.22],
-    drop: -1,
-    shape: [0.008, 0.35, 0.65, 0.07],
-    effects: [dirt("kTube", 40, 70), CHORUS, squash(45), tone(4, 2), room(8, 50)],
-    modulations: [roomy(4)],
-    macros: ROOMY,
-  }),
-  retro("Sunset Boulevard Sync", ["Retrowave", "Lead", "Sync", "Mono"], 0.55, {
-    voices: [
-      [SAW, 0.85, 0, 2, 0.05],
-      [SQUARE, 0.55, -1],
-      [SAW, 0.4, 0],
-    ],
-    warps: [["kSync", 0.12]],
-    global: slide(0.05),
-    sub: 0.45,
-    filter: [0.62, 12, 45],
-    pluck: [10, 0.4],
-    effects: [dirt("kTapeSat", 40, 70), CHORUS, squash(45), tone(3, 1), room(8, 50)],
-    modulations: [warping(env + 1, 0, 45), warping(modWheel, 0, 40), roomy(4)],
     macros: ROOMY,
   }),
   retro("Betamax Heartbeat", ["Retrowave", "Chords", "Pumping"], 0.54, {
@@ -436,20 +361,6 @@ export const DREAM_MACHINES: Recipe[] = [
       "0! 3x2 1 4 2x3 5 . 3 6! 4x2 2 . 5 3x4 1 0",
       "6! 5 4x3 . 3 2 1x2 . 4! 0+3 . 5x6 2 . 1+4 .",
     ],
-  }),
-  dream("Titanium Unicorn Charge", ["Lead", "Huge", "Pitch drop", "Mono"], 0.41, {
-    voices: [
-      [SAW, 0.8, 0, 7, 0.17],
-      [SAW, 0.65, -1, 5, 0.12],
-      [SQUARE, 0.45, 1, 2, 0.06],
-    ],
-    global: slide(0.07),
-    sub: 0.75,
-    filter: [0.62, 14, 50],
-    drop: 24,
-    effects: [dirt("kTube", 45, 75), sweep("PP12", 0.55, 35), squash(55), tone(4, 2), room(8, 60)],
-    modulations: [sweeping(env + 1, 1, 30), sweeping(modWheel, 1, 40), roomy(4)],
-    macros: ROOMY,
   }),
   dream("Moonlit Datacenter Waltz", ["Chords", "Gated", "Melancholic", "Triplet"], 0.55, {
     voices: [

@@ -391,19 +391,6 @@ const electro = style("French electro", 122);
 const CHOPS = steps(1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1);
 
 export const FRENCH_ELECTRO: Recipe[] = [
-  electro("Leather Cathedral", ["Organ", "Distorted", "Chords", "Huge"], 0.45, {
-    voices: [
-      [SQUARE, 0.75, 0, 3, 0.06],
-      [SAW, 0.75, -1, 4, 0.1],
-      [PULSE, 0.5, 1, 2, 0.05],
-    ],
-    isPoly: true,
-    sub: 0.5,
-    filter: [0.62, 10, 65],
-    shape: [0.001, 0.4, 0.95, 0.03],
-    effects: [dirt("kDiode2", 55, 80), sweep("LPH12", 0.74, 10), squash(60), tone(4, 0)],
-    modulations: [sweeping(modWheel, 1, -30)],
-  }),
   electro("Phantom Opera Bass", ["Bass", "Chopped", "Distorted"], 0.52, {
     voices: [
       [SAW, 0.85, -1, 2, 0.04],
@@ -440,20 +427,6 @@ export const FRENCH_ELECTRO: Recipe[] = [
       "0! . 12x2 . 0 . 10! 12 . 0 0? 7! . 12x2 10",
       "0! 0? . 12! . 0? 3 . 5! 5? . 17! . 5? 6 7",
     ],
-  }),
-  electro("Waters of Gasoline", ["Lead", "Overdriven", "Mono"], 0.52, {
-    voices: [
-      [SAW, 0.8, 0, 2, 0.05],
-      [SAW, 0.7, -1],
-      [SQUARE, 0.5, 0],
-    ],
-    tune: [0, 0, 7],
-    global: slide(0.04),
-    sub: 0.55,
-    type: "Scream",
-    filter: [0.6, 30, 60],
-    effects: [dirt("kDiode2", 70, 95), squash(55), tone(4, -1)],
-    modulations: [[velocity, "VoiceFilter 0", "kParamReso", 25]],
   }),
   electro("Gospel in the Garage", ["Vocals", "Choir", "Chopped", "Chords"], 0.47, {
     voices: [
@@ -518,21 +491,6 @@ export const FRENCH_ELECTRO: Recipe[] = [
       higher(lfo + 1, 2, 3),
       [modWheel, "LFO 1", "kParamRate", 12],
     ],
-  }),
-  electro("Hoover in Church", ["Lead", "Hoover", "Mono"], 0.52, {
-    voices: [
-      [PULSE, 0.8, 0, 5, 0.18],
-      [SAW, 0.7, -1, 3, 0.14],
-      [SQUARE, 0.45, 1, 2, 0.1],
-    ],
-    global: slide(0.08),
-    sub: 0.6,
-    filter: [0.6, 15, 50],
-    drop: -7,
-    settings: { "LFO 1": free(5) },
-    effects: [dirt("kDiode1", 45, 75), CHORUS, squash(55), tone(4, 0), room(6, 50)],
-    modulations: [warping(lfo + 1, 0, 10), roomy(4)],
-    macros: ROOMY,
   }),
   electro("Tape Splice Riot", ["Glitch", "Chopped", "Bass"], 0.45, {
     voices: [
@@ -675,25 +633,6 @@ export const LIQUID_NEURO: Recipe[] = [
     effects: [dirt("kTapeSat", 50, 80), sweep("B12", 0.52, 35), squash(50), tone(4, 2)],
     modulations: [sweeping(env + 1, 1, 35), [random1, "VoiceFilter 0", "kParamFreq", 25]],
     riffs: ["0! _ . 0? 3 . 0x3 . . -5! _ . 7x4 . 0? .", "0! . 12? 10x3 _ . 0! . . 6x4 5 . 3! 0x6"],
-  }),
-  hop("Fractal Zipper", ["Bass", "Tearing", "Fast", "Mono"], 0.5, {
-    voices: [
-      [SAW, 0.85, -1, 2, 0.05],
-      [SQUARE, 0.5, 0],
-      [SAW, 0.45, -1, 3, 0.15],
-    ],
-    warps: [["kSync", 0.1]],
-    sub: 0.9,
-    filter: [0.58, 20, 60],
-    settings: { "LFO 0": synced(1 / 2), "LFO 1": synced(1 / 16) },
-    curves: { 0: line([0, 0], [0.4, 0.9], [0.6, 0.35], [1, 1]) },
-    effects: [dirt("kDiode1", 50, 80), sweep("NN12", 0.4, 45), squash(60), tone(3, 2)],
-    modulations: [
-      warping(lfo, 0, 60),
-      sweeping(lfo, 1, 40),
-      [lfo + 1, "VoiceFilter 0", "kParamFreq", 25],
-      faster(0),
-    ],
   }),
   hop("Porcelain Pinecone", ["Pluck", "Bell", "Glitch"], 0.59, {
     voices: [

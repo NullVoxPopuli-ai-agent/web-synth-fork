@@ -62,19 +62,6 @@ export const MORE_DRIFT_PHONK: Recipe[] = [
       "12!x2 . 12 15! . 14 12 . 8! . 7x3 . 5! 3 1",
     ],
   }),
-  phonk("Blown Subwoofer", ["Bass", "808", "Destroyed", "Mono"], 0.52, {
-    voices: [
-      [SINE, 1, -1],
-      [DRIVEN, 0.45, -1],
-      [SQUARE, 0.3, 0],
-    ],
-    global: slide(0.1),
-    filter: [0.5, 10, 100],
-    pluck: [30, 0.2],
-    shape: [0.0005, 1.8, 0.4, 0.06],
-    drop: 30,
-    effects: [dirt("kHardClip", 75, 95), dirt("kDownsample", 7, 35), squash(30), tone(5, -4)],
-  }),
   phonk("Cowbell Swarm", ["Cowbell", "Chaos", "Fast"], 0.52, {
     voices: [
       [SQUARE, 0.75, 0, 3, 0.12],

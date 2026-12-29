@@ -44,18 +44,6 @@ const { alternate1, env, lfo, modWheel, random1, random2, velocity } = SOURCES;
 const dark = style("Darkwave", 118);
 
 export const DARKWAVE: Recipe[] = [
-  dark("Velvet Coffin Bass", ["Bass", "Chorus", "Post-punk", "Mono"], 0.66, {
-    voices: [
-      [SAW, 0.75, -1],
-      [PULSE, 0.6, -1, 2, 0.04],
-      [TRIANGLE, 0.5, 0],
-    ],
-    sub: 0.42,
-    filter: [0.61, 10, 35],
-    pluck: [24, 0.15],
-    shape: [0.0005, 0.6, 0.55, 0.05],
-    effects: [dirt("kSoftSat", 30, 60), DEEP_CHORUS, squash(30), tone(3, 2)],
-  }),
   dark("Crying in the Belfry", ["Strings", "Pad", "Minor"], 0.54, {
     voices: [
       [SAW, 0.75, 0, 4, 0.11],
@@ -327,23 +315,6 @@ export const EBM: Recipe[] = [
     modulations: [warping(env + 1, 0, 35), warping(velocity, 0, 15)],
     riffs: ["0! 0 7 0 0! 0 10 0 0! 0 7 0 12! 10 7 3", "0! 0 . 0 0! . 0 12 -4! -4 . -4 -2! . -2 10"],
   }),
-  ebm("Drill Sergeant Stab", ["Stab", "Orders", "Hard"], 0.5, {
-    voices: [
-      [SAW, 0.8, 0, 3, 0.09],
-      [SQUARE, 0.65, -1],
-      [DRIVEN, 0.45, 0],
-    ],
-    tune: [0, 0, 7],
-    isPoly: true,
-    sub: 0.55,
-    filter: [0.54, 20, 65],
-    pluck: [30, 0.07],
-    drop: 5,
-    shape: [0.0005, 0.18, 0.3, 0.03],
-    effects: [dirt("kDiode1", 45, 75), squash(50), tone(3, 1), room(5, 35, "kPlate")],
-    modulations: [roomy(3)],
-    macros: ROOMY,
-  }),
   ebm("Oil Drum Discipline", ["Percussion", "Metal", "Drums"], 0.58, {
     voices: [
       [SINE, 0.85, 0],
@@ -435,21 +406,6 @@ export const EBM: Recipe[] = [
 const aggro = style("Aggrotech", 138);
 
 export const AGGROTECH: Recipe[] = [
-  aggro("Cyber Goth Stomp Lead", ["Lead", "Supersaw", "Club"], 0.5, {
-    voices: [
-      [SAW, 0.8, 0, 7, 0.17],
-      [SAW, 0.6, 1, 5, 0.13],
-      [SQUARE, 0.55, -1, 2, 0.05],
-    ],
-    isPoly: true,
-    sub: 0.45,
-    filter: [0.64, 12, 50],
-    pluck: [15, 0.12],
-    shape: [0.0005, 0.25, 0.75, 0.05],
-    effects: [dirt("kDiode1", 50, 70), squash(55), tone(4, 0), room(7, 50)],
-    modulations: [roomy(3)],
-    macros: ROOMY,
-  }),
   aggro("Toxic Glowstick Bass", ["Bass", "Acidic", "Distorted"], 0.5, {
     voices: [
       [SAW, 0.85, -1, 2, 0.06],
@@ -514,25 +470,6 @@ export const AGGROTECH: Recipe[] = [
     filter: [0.62, 15, 50],
     gate: { curve: hits(0, 1, 1, 0.8, 0, 1, 0.8, 1, 0, 1, 1, 0.8, 0, 1, 1, 1) },
     effects: [dirt("kDiode1", 45, 70), wide(15), squash(55), tone(4, 0)],
-  }),
-  aggro("Biohazard Hoover", ["Lead", "Hoover", "Mono"], 0.51, {
-    voices: [
-      [PULSE, 0.8, 0, 5, 0.2],
-      [SAW, 0.7, -1, 4, 0.16],
-      [DRIVEN, 0.4, 0],
-    ],
-    global: slide(0.07),
-    sub: 0.6,
-    filter: [0.6, 22, 60],
-    drop: 12,
-    settings: { "LFO 1": free(6.5) },
-    effects: [dirt("kDiode2", 50, 75), squash(55), tone(4, 0), room(6, 50)],
-    modulations: [
-      [lfo + 1, "Oscillator 0", "kParamFine", 25],
-      [lfo + 1, "Oscillator 1", "kParamFine", 25],
-      roomy(3),
-    ],
-    macros: ROOMY,
   }),
   aggro("Distorted Kick Congregation", ["Kick", "Drums", "Hard"], 0.58, {
     voices: [
@@ -847,24 +784,6 @@ export const FUTUREPOP: Recipe[] = [
 const witch = style("Witch house", 70);
 
 export const WITCH_HOUSE: Recipe[] = [
-  witch("Triangle Coven", ["Lead", "Supersaw", "Slow", "Detuned"], 0.49, {
-    voices: [
-      [SAW, 0.8, 0, 7, 0.24],
-      [SAW, 0.6, -1, 5, 0.18],
-      [SQUARE, 0.4, 1, 2, 0.1],
-    ],
-    isPoly: true,
-    sub: 0.5,
-    filter: [0.56, 10, 40],
-    settings: { "LFO 1": free(0.6) },
-    effects: [dirt("kTapeSat", 50, 75), crush(4, 35), squash(50), tone(4, 1), room(18, 80)],
-    modulations: [
-      [lfo + 1, "Oscillator 0", "kParamFine", 22],
-      [lfo + 1, "Oscillator 1", "kParamFine", 22],
-      roomy(4),
-    ],
-    macros: ROOMY,
-  }),
   witch("Salt Circle Sub", ["Bass", "808", "Distorted", "Mono"], 0.61, {
     voices: [
       [SINE, 0.95, -1],

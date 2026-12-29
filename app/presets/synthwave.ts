@@ -1,7 +1,7 @@
 import { SOURCES } from "#synth/patch.ts";
 
 import { dirt, type Effect, type Modulations, room, squash } from "./moving.ts";
-import { STACCATO, tone } from "./phat.ts";
+import { tone } from "./phat.ts";
 import {
   bars,
   DRIVEN,
@@ -20,7 +20,7 @@ import { line } from "./speech.ts";
 import { style } from "./styles.ts";
 import { SEMITONE } from "./vocals.ts";
 
-const { env, lfo, macro, modWheel, random1, velocity } = SOURCES;
+const { lfo, macro, random1 } = SOURCES;
 
 const retro = style("Synthwave", 100);
 const free = (rate: number) => ({ kParamBeatSync: false, kParamRate: rate });
@@ -64,21 +64,6 @@ export const MORE_SYNTHWAVE: Recipe[] = [
       "0! _ 12 0 _ 0! 12 _ -4! _ 8 -4 _ -2! 10 5",
     ],
   }),
-  retro("Chrome Stallion", ["Lead", "Hollow", "Glide", "Mono"], 0.6, {
-    voices: [
-      [PULSE, 0.8, 0, 3, 0.08],
-      [SQUARE, 0.6, -1],
-      [SAW, 0.4, 1, 2, 0.07],
-    ],
-    global: LEAD,
-    sub: 0.3,
-    filter: [0.6, 18, 45],
-    pluck: [18, 0.5],
-    settings: { "LFO 1": SINGING, "LFO 2": free(0.45) },
-    effects: [dirt("kTube", 40, 65), CHORUS, squash(35), tone(4, 0), room(8, 45)],
-    modulations: [...sings(0.4), ...breathing(9, 0), more(4)],
-    macros: ROOMY,
-  }),
   retro("Red Coupe at Dusk", ["Pad", "Warm", "Analog", "Moving"], 0.52, {
     voices: [
       [SAW, 0.7, 0, 5, 0.12],
@@ -94,23 +79,6 @@ export const MORE_SYNTHWAVE: Recipe[] = [
     settings: { "LFO 2": free(0.31) },
     effects: [dirt("kSoftSat", 30, 60), CHORUS, squash(25), tone(3, 0), room(10, 55)],
     modulations: [...breathing(10, 1), more(4)],
-    macros: ROOMY,
-  }),
-  retro("Heatwave Brass Stabs", ["Brass", "Stab", "Chords"], 0.45, {
-    voices: [
-      [SAW, 0.8, 0, 4, 0.1],
-      [SAW, 0.75, -1, 3, 0.07],
-      [DRIVEN, 0.35, 0],
-    ],
-    isPoly: true,
-    sub: 0.5,
-    type: "MgL24",
-    filter: [0.32, 18, 50],
-    pluck: [52, 0.2],
-    shape: [0.002, 0.32, 0.25, 0.08],
-    drop: 0.6,
-    effects: [dirt("kTube", 35, 60), CHORUS, squash(45), tone(4, 2), room(6, 40)],
-    modulations: [[velocity, "VoiceFilter 0", "kParamFreq", 14], more(4)],
     macros: ROOMY,
   }),
   retro("Neon Grid Runner", ["Arpeggio", "Pluck", "Analog"], 0.59, {
@@ -135,21 +103,6 @@ export const MORE_SYNTHWAVE: Recipe[] = [
       "0! _ 2 4 _ 1 3 _ 5! _ 3 1 _ 4 2 6",
     ],
   }),
-  retro("Final Boss Credits", ["Chords", "Supersaw", "Huge"], 0.5, {
-    voices: [
-      [SAW, 0.8, 0, 7, 0.15],
-      [SAW, 0.7, -1, 5, 0.1],
-      [VOCAL, 0.35, 0, 3, 0.09],
-    ],
-    isPoly: true,
-    sub: 0.6,
-    filter: [0.62, 8, 35],
-    pluck: [16, 0.5],
-    shape: [0.004, 0.8, 0.85, 0.12],
-    effects: [dirt("kSoftSat", 40, 65), CHORUS, squash(50), tone(4, 1), room(8, 55)],
-    modulations: [more(4)],
-    macros: ROOMY,
-  }),
   retro("Slow Motion Hero", ["Pad", "Swell", "Brass", "Cinematic"], 0.5, {
     voices: [
       [SAW, 0.8, 0, 5, 0.1],
@@ -166,26 +119,6 @@ export const MORE_SYNTHWAVE: Recipe[] = [
     effects: [dirt("kTube", 35, 60), CHORUS, squash(35), tone(4, 1), room(10, 60)],
     modulations: [more(4)],
     macros: ROOMY,
-  }),
-  retro("Turbo Button", ["Bass", "Sync", "Aggressive", "Mono"], 0.6, {
-    voices: [
-      [SAW, 0.8, -1],
-      [SQUARE, 0.65, -1, 2, 0.05],
-      [SAW, 0.4, 0, 3, 0.09],
-    ],
-    warps: [["kSync", 0.08]],
-    global: STACCATO,
-    sub: 0.85,
-    filter: [0.46, 25, 60],
-    pluck: [28, 0.18],
-    shape: [0.0005, 0.5, 0.65, 0.04],
-    effects: [dirt("kDiode1", 45, 70), squash(45), tone(4, 1)],
-    modulations: [
-      [env + 1, "WTOsc 0", "kParamWarp", 42],
-      [modWheel, "WTOsc 0", "kParamWarp", 35],
-      [macro + 2, "WTOsc 0", "kParamWarp", 45],
-    ],
-    macros: ["Open", "Dirt", "Turbo"],
   }),
   retro("Moonlit Marina", ["Pluck", "Soft", "Glassy"], 0.57, {
     voices: [
@@ -293,23 +226,5 @@ export const MORE_SYNTHWAVE: Recipe[] = [
     effects: [dirt("kTube", 50, 75), squash(45), tone(4, 0)],
     modulations: [[macro + 2, "LFO 0", "kParamRate", 12]],
     macros: ["Open", "Dirt", "Rotor speed"],
-  }),
-  retro("Last Train to Neo City", ["Bass", "Melody", "Sequence"], 0.6, {
-    voices: [
-      [SQUARE, 0.75, -1, 2, 0.04],
-      [SAW, 0.65, 0, 3, 0.1],
-      [PULSE, 0.5, -1],
-    ],
-    sub: 0.7,
-    type: "MgL24",
-    filter: [0.42, 28, 45],
-    pluck: [34, 0.12],
-    shape: [0.0005, 0.25, 0.35, 0.04],
-    effects: [dirt("kTapeSat", 45, 70), CHORUS, squash(35), tone(4, 1)],
-    riffs: [
-      "0! 7 12 7 15! 12 7 12 -4! 3 8 3 12! 8 3 7",
-      "0! 0 12 0 15! 0 14 0 -4! -4 8 -4 12! -4 10 -4",
-      "0! 12 7 15 12! 7 19 12 -2! 10 5 14 10! 5 17 10",
-    ],
   }),
 ];
