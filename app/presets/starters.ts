@@ -24,11 +24,23 @@ import { GLITCH_VOCALS } from "./glitch-vocals.ts";
 import { HYPERPOP } from "./hyperpop.ts";
 import { KICKS } from "./kicks.ts";
 import { ATMOSPHERIC, HARDWAVE, KAWAII } from "./melodic-styles.ts";
+import { MORE_COLOR_BASS, MORE_MIDTEMPO } from "./more-bass-styles.ts";
+import { MORE_DARIACORE, MORE_DECONSTRUCTED, MORE_HEXD } from "./more-chaos-styles.ts";
+import {
+  MORE_AMAPIANO,
+  MORE_DRIFT_PHONK,
+  MORE_GQOM,
+  MORE_HARD_TECHNO,
+} from "./more-club-styles.ts";
+import { MORE_DREAMSYNTH } from "./more-dreamsynth.ts";
+import { MORE_ATMOSPHERIC, MORE_HARDWAVE, MORE_KAWAII } from "./more-melodic-styles.ts";
+import { MORE_NEUROFUNK } from "./neurofunk.ts";
 import { CYBERPUNK, SYNTHWAVE } from "./night-styles.ts";
 import { PHAT } from "./phat.ts";
 import { PSYTRANCE } from "./psytrance.ts";
 import { REAL_CHOPS } from "./real-chops.ts";
 import { make, type Recipe } from "./recipe.ts";
+import { SERVER_FARMS } from "./server-farm.ts";
 import { SHREDDED } from "./shredded.ts";
 import { SITARS } from "./sitar.ts";
 import { STRINGS } from "./strings.ts";
@@ -66,26 +78,26 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Vocal", [...VOCALS, ...VOCAL_CHOPS, ...GLITCH_VOCALS, ...REAL_CHOPS, ...SHREDDED]],
   ["Hyperpop", HYPERPOP],
   ["Whimsy", WHIMSY],
-  ["Cyberpunk", CYBERPUNK],
+  ["Cyberpunk", [...CYBERPUNK, ...SERVER_FARMS]],
   ["Didgeridoo", DIDGERIDOO],
   ["Synthwave", [...SYNTHWAVE, ...MORE_SYNTHWAVE]],
   ["VHS", VHS],
   ["80s", EIGHTIES],
-  ["Color bass", COLOR_BASS],
-  ["Kawaii future bass", KAWAII],
-  ["Hardwave", HARDWAVE],
-  ["Midtempo bass", MIDTEMPO],
-  ["Neurofunk", NEUROFUNK],
-  ["Drift phonk", DRIFT_PHONK],
-  ["Gqom", GQOM],
-  ["Amapiano", AMAPIANO],
-  ["Hard techno", HARD_TECHNO],
-  ["Atmospheric drum and bass", ATMOSPHERIC],
-  ["Dariacore", DARIACORE],
-  ["Deconstructed club", DECONSTRUCTED],
-  ["Hexd", HEXD],
+  ["Color bass", [...COLOR_BASS, ...MORE_COLOR_BASS]],
+  ["Kawaii future bass", [...KAWAII, ...MORE_KAWAII]],
+  ["Hardwave", [...HARDWAVE, ...MORE_HARDWAVE]],
+  ["Midtempo bass", [...MIDTEMPO, ...MORE_MIDTEMPO]],
+  ["Neurofunk", [...NEUROFUNK, ...MORE_NEUROFUNK]],
+  ["Drift phonk", [...DRIFT_PHONK, ...MORE_DRIFT_PHONK]],
+  ["Gqom", [...GQOM, ...MORE_GQOM]],
+  ["Amapiano", [...AMAPIANO, ...MORE_AMAPIANO]],
+  ["Hard techno", [...HARD_TECHNO, ...MORE_HARD_TECHNO]],
+  ["Atmospheric drum and bass", [...ATMOSPHERIC, ...MORE_ATMOSPHERIC]],
+  ["Dariacore", [...DARIACORE, ...MORE_DARIACORE]],
+  ["Deconstructed club", [...DECONSTRUCTED, ...MORE_DECONSTRUCTED]],
+  ["Hexd", [...HEXD, ...MORE_HEXD]],
   ["Psytrance", PSYTRANCE],
-  ["Dreamsynth", [...DREAMSYNTH, ...DREAM_TEXTURES, ...DREAM_ARPS]],
+  ["Dreamsynth", [...DREAMSYNTH, ...DREAM_TEXTURES, ...DREAM_ARPS, ...MORE_DREAMSYNTH]],
   ["Argent metal", [...ARGENT_METAL, ...ARGENT_TEXTURES, ...ARGENT_ARPS]],
   ["Sci-fi engines", ENGINES],
   ["Foley", FOLEY],

@@ -10,13 +10,13 @@ import {
   steps,
   stepsOf,
   TO_FILTER,
-  TO_MAIN,
   type Values,
 } from "./recipe.ts";
 import { line } from "./speech.ts";
 import {
   BASS_BOW,
   BASS_FINGER,
+  type Bowed,
   CELLO_BOW,
   HARP_STRING,
   HARPSICHORD_STRING,
@@ -33,7 +33,6 @@ import {
 } from "./string-waves.ts";
 import { SEMITONE } from "./vocals.ts";
 
-import type { Wave } from "./waves.ts";
 import type { Curve } from "#synth/curve.ts";
 
 const { env, fixed, lfo, macro, modWheel, note, random1, random2, velocity } = SOURCES;
@@ -121,7 +120,14 @@ function pluck(
       Global: { kParamMasterVolume: volume, kParamPolyCount: 16, ...settings.Global },
       "Oscillator 0": { kParamVolume: 0, ...two, ...settings["Oscillator 0"] },
       "WTOsc 0": table,
-      "RoutingSlot 0": { kParamRoutingDest: TO_MAIN, ...settings["RoutingSlot 0"] },
+      "RoutingSlot 1": { kParamRoutingDest: TO_FILTER, ...settings["RoutingSlot 1"] },
+      "VoiceFilter 0": {
+        kParamEnable: true,
+        kParamType: "L12",
+        kParamFreq: 0.57,
+        kParamReso: 0,
+        ...settings["VoiceFilter 0"],
+      },
       "Oscillator 1": {
         kParamEnable: true,
         kParamVolume: 0.85,
@@ -149,6 +155,7 @@ function pluck(
       byKey(1),
       [lfo + 9, "WTOsc 2", "kParamTablePos", 100],
       [env + 1, "Oscillator 0", "kParamVolume", 85],
+      [env, "VoiceFilter 0", "kParamFreq", 43],
       ...fade(0, ringing * length, slowKeys),
       ...fade(1, extra, fastKeys),
       ...modulations,
@@ -167,105 +174,99 @@ interface Bow {
   /** The hair of the bow on the string. It is dull on thick strings. */
   hair?: number;
   isDull?: boolean;
-  /** Octaves above the played key */
-  second?: { wave: Wave; octave: number; volume: number };
 }
 
-/**
- * Oscillator A is the string, and the filter is how hard the bow presses: harder with the velocity
- * and the mod wheel. More than one player also needs oscillator B, with a vibrato of its own.
- */
 function bow(
-  wave: Wave,
-  {
-    attack = 0.06,
-    release = 0.15,
-    players = 1,
-    vibrato = 30,
-    hair = 0.07,
-    isDull = false,
-    second,
-  }: Bow,
+  { close, far }: Bowed,
+  { attack = 0.06, release = 0.15, players = 1, vibrato = 30, hair = 0.2, isDull = false }: Bow,
   { volume, settings = {}, modulations = [], ...rest }: More,
 ): Recipe {
   const isGroup = players > 1;
-  const group: Values = isGroup
-    ? { kParamUnison: Math.ceil(players / 2), kParamDetune: 0.07, kParamUnisonStereo: 90 }
-    : {};
+  const group = (part: number): Values =>
+    isGroup
+      ? { kParamUnison: Math.ceil(players * part), kParamDetune: 0.07, kParamUnisonStereo: 90 }
+      : {};
   const table = { kParamTablePos: 1, kParamRandomPhase: 100 };
-  const other = second ?? (isGroup ? { wave, octave: 0, volume: 0.75 } : undefined);
+  const shake = (rate: number, phase: number): Values => ({
+    kParamBeatSync: false,
+    kParamRate: rate,
+    kParamPhase: phase,
+    kParamDelay: isGroup ? 0 : 0.25,
+    kParamRise: 0.5,
+  });
+  const rate = Number(settings["LFO 0"]?.["kParamRate"] ?? 5.4);
 
   return {
     ...rest,
     curves: { 8: ARM, 9: ARM, ...rest.curves },
-    waves: other ? { 0: wave, 1: other.wave } : { 0: wave },
+    waves: isGroup ? { 0: close, 1: far, 2: close } : { 0: close, 1: far },
     settings: {
       ...settings,
       Global: { kParamMasterVolume: volume, ...settings.Global },
       "Oscillator 0": {
-        kParamVolume: isGroup ? 0.75 : 0.9,
+        kParamVolume: isGroup ? 0.7 : 0.85,
         kParamFine: -vibrato / 2,
-        ...group,
+        ...group(0.4),
         ...settings["Oscillator 0"],
       },
       "WTOsc 0": table,
-      ...(other
+      "Oscillator 1": {
+        kParamEnable: true,
+        kParamVolume: isGroup ? 0.7 : 0.66,
+        kParamFine: -vibrato / 2,
+        ...group(0.4),
+        ...settings["Oscillator 1"],
+      },
+      "WTOsc 1": table,
+      "RoutingSlot 1": { kParamRoutingDest: TO_FILTER },
+      ...(isGroup
         ? {
-            "Oscillator 1": {
+            "Oscillator 2": {
               kParamEnable: true,
-              kParamVolume: other.volume,
-              kParamOctave: other.octave,
+              kParamVolume: 0.55,
               kParamFine: -vibrato / 2,
-              ...group,
-              ...settings["Oscillator 1"],
+              ...group(0.2),
+              ...settings["Oscillator 2"],
             },
-            "WTOsc 1": table,
-            "RoutingSlot 1": { kParamRoutingDest: TO_FILTER },
+            "WTOsc 2": table,
+            "RoutingSlot 2": { kParamRoutingDest: TO_FILTER },
           }
         : {}),
-      "Oscillator 3": { kParamEnable: true, kParamVolume: hair },
-      "NoiseOsc 3": { kParamNoiseType: isDull ? "Pink" : "White" },
+      "Oscillator 3": { kParamEnable: true, kParamVolume: hair * 0.55 },
+      "NoiseOsc 3": { kParamNoiseType: isDull ? "Brown" : "Pink" },
       "RoutingSlot 3": { kParamRoutingDest: TO_FILTER },
       "VoiceFilter 0": {
         kParamEnable: true,
         kParamType: "L6",
-        kParamFreq: 0.54,
+        kParamFreq: 0.6,
         kParamReso: 0,
         ...settings["VoiceFilter 0"],
       },
       "Env 0": { kParamAttack: attack, kParamRelease: release, ...settings["Env 0"] },
-      // the hair scratches the most before the string starts to move
-      "Env 1": fades(0.25),
-      "LFO 0": {
-        kParamBeatSync: false,
-        kParamRate: 5.4,
-        kParamDelay: isGroup ? 0 : 0.25,
-        kParamRise: 0.5,
-        ...settings["LFO 0"],
-      },
-      "LFO 1": { kParamBeatSync: false, kParamRate: 4.7, ...settings["LFO 1"] },
+      "Env 1": fades(0.35),
+      "LFO 0": { ...shake(rate, 0), ...settings["LFO 0"] },
+      "LFO 1": { ...shake(isGroup ? rate * 0.87 : rate, 80), ...settings["LFO 1"] },
+      "LFO 7": shake(rate * 1.09, 200),
       "LFO 8": { kParamBeatSync: false, kParamRate: 0.8, kParamMode: "Free" },
       "LFO 9": { kParamBeatSync: false, kParamRate: 0.66, kParamMode: "Free" },
     },
     modulations: [
       byKey(0),
+      byKey(1),
       [lfo, "Oscillator 0", "kParamFine", vibrato / 2],
-      ...(other
-        ? ([byKey(1), [lfo + 1, "Oscillator 1", "kParamFine", vibrato / 2]] as Modulations)
+      [lfo + 1, "Oscillator 1", "kParamFine", vibrato / 2],
+      ...(isGroup
+        ? ([byKey(2), [lfo + 7, "Oscillator 2", "kParamFine", vibrato / 2]] satisfies Modulations)
         : []),
-      [env + 1, "Oscillator 3", "kParamVolume", hair * 100],
-      [lfo + 8, "Oscillator 0", "kParamVolume", -20],
+      [lfo + 8, "LFO 0", "kParamRate", 2],
+      [lfo + 8, "LFO 1", "kParamRate", 2],
+      [env + 1, "Oscillator 3", "kParamVolume", Math.min(100, hair * 230)],
+      [lfo + 8, "Oscillator 3", "kParamVolume", hair * 15],
+      [env + 1, "Oscillator 0", "kParamFine", -8],
+      [lfo + 8, "Oscillator 0", "kParamVolume", -18],
+      [lfo + 9, "Oscillator 1", "kParamVolume", -18],
       [lfo + 9, "Oscillator 0", "kParamFine", 3],
-      // each overtone goes its own way then
-      [lfo + 9, "WTOsc 0", "kParamTablePos", 4],
-      [fixed, "WTOsc 0", "kParamTablePos", -2],
-      ...(other
-        ? ([
-            [lfo + 9, "Oscillator 1", "kParamVolume", -20],
-            [lfo + 8, "WTOsc 1", "kParamTablePos", 4],
-            [fixed, "WTOsc 1", "kParamTablePos", -2],
-          ] as Modulations)
-        : []),
+      [lfo + 8, "Oscillator 1", "kParamFine", 4],
       [velocity, "VoiceFilter 0", "kParamFreq", 28],
       [modWheel, "VoiceFilter 0", "kParamFreq", 25],
       ...modulations,
@@ -312,11 +313,12 @@ export const STRINGS: Recipe[] = [
     {
       name: "Solo Violin",
       tags: ["Strings", "Bowed", "Lead", "Mono"],
-      volume: 0.9,
+      volume: 0.97,
       settings: { Global: LEGATO },
       effects: [room(20)],
       modulations: [
         [macro, "Oscillator 0", "kParamFine", 20, lfo],
+        [macro, "Oscillator 1", "kParamFine", 20, lfo + 1],
         [macro + 1, "FXReverb 0", "kParamWet", 40],
       ],
       macros: ["More vibrato", "Church"],
@@ -328,7 +330,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Solo Cello",
       tags: ["Strings", "Bowed", "Lead", "Mono"],
-      volume: 0.83,
+      volume: 0.84,
       settings: {
         Global: LEGATO,
         "LFO 0": { kParamRate: 5.6 },
@@ -336,6 +338,7 @@ export const STRINGS: Recipe[] = [
       effects: [room(20)],
       modulations: [
         [macro, "Oscillator 0", "kParamFine", 20, lfo],
+        [macro, "Oscillator 1", "kParamFine", 20, lfo + 1],
         [macro + 1, "FXReverb 0", "kParamWet", 40],
       ],
       macros: ["More vibrato", "Church"],
@@ -343,11 +346,11 @@ export const STRINGS: Recipe[] = [
   ),
   bow(
     BASS_BOW,
-    { attack: 0.11, vibrato: 14, hair: 0.09, isDull: true },
+    { attack: 0.16, vibrato: 14, hair: 0.2, isDull: true },
     {
       name: "Bowed Double Bass",
       tags: ["Strings", "Bowed", "Bass", "Dark"],
-      volume: 0.63,
+      volume: 0.62,
       effects: [room(14)],
       modulations: [[macro, "FXReverb 0", "kParamWet", 40]],
       macros: ["Cave"],
@@ -359,7 +362,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Violin Section",
       tags: ["Strings", "Bowed", "Section", "Pad"],
-      volume: 0.68,
+      volume: 0.76,
       effects: [room(26, 60)],
       modulations: [
         [macro, "Env 0", "kParamAttack", 35],
@@ -374,7 +377,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Cello Section",
       tags: ["Strings", "Bowed", "Section", "Dark"],
-      volume: 0.56,
+      volume: 0.61,
       effects: [room(24, 60)],
       modulations: [
         [macro, "Env 0", "kParamAttack", 35],
@@ -389,7 +392,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Whole String Orchestra",
       tags: ["Strings", "Bowed", "Section", "Pad", "Cinematic"],
-      volume: 0.59,
+      volume: 0.63,
       effects: [room(32, 70)],
       modulations: [
         [macro, "Env 0", "kParamAttack", 35],
@@ -400,11 +403,11 @@ export const STRINGS: Recipe[] = [
   ),
   bow(
     ORCHESTRA_BOW,
-    { attack: 0.05, players: 14, hair: 0.12 },
+    { attack: 0.05, players: 14, hair: 0.26 },
     {
       name: "Tremolo Strings",
       tags: ["Strings", "Bowed", "Section", "Tension", "Cinematic"],
-      volume: 0.63,
+      volume: 0.62,
       settings: {
         "Oscillator 0": { kParamVolume: 0.5 },
         "Oscillator 1": { kParamVolume: 0.4 },
@@ -424,11 +427,11 @@ export const STRINGS: Recipe[] = [
   ),
   bow(
     ORCHESTRA_BOW,
-    { attack: 0.008, release: 0.14, players: 12, vibrato: 0, hair: 0.16 },
+    { attack: 0.008, release: 0.14, players: 12, vibrato: 0, hair: 0.35 },
     {
       name: "Spiccato Strings",
       tags: ["Strings", "Bowed", "Section", "Short"],
-      volume: 0.75,
+      volume: 0.85,
       settings: {
         "Env 0": { kParamDecay: 0.42, kParamSustain: 0, kParamCurve2: 62, kParamRelease: 0.16 },
       },
@@ -442,11 +445,11 @@ export const STRINGS: Recipe[] = [
   ),
   bow(
     ORCHESTRA_BOW,
-    { attack: 0.008, release: 0.1, players: 12, vibrato: 0, hair: 0.15 },
+    { attack: 0.008, release: 0.1, players: 12, vibrato: 0, hair: 0.33 },
     {
       name: "Staccato Chase",
       tags: ["Strings", "Bowed", "Section", "Arp", "Hold one key", "Cinematic"],
-      volume: 0.75,
+      volume: 0.86,
       settings: {
         "Env 0": { kParamDecay: 0.3, kParamSustain: 0, kParamCurve2: 60 },
         "ArpClip 0": { kParamRate: stepsOf(1 / 16), kParamGate: 70 },
@@ -467,11 +470,11 @@ export const STRINGS: Recipe[] = [
   ),
   bow(
     VIOLINS_BOW,
-    { attack: 0.02, release: 0.4, players: 16, vibrato: 60, hair: 0.18 },
+    { attack: 0.02, release: 0.4, players: 16, vibrato: 60, hair: 0.4 },
     {
       name: "Shower Scene",
       tags: ["Strings", "Bowed", "Horror", "Funny"],
-      volume: 0.51,
+      volume: 0.49,
       settings: {
         // the players do not agree about the note
         "Oscillator 0": { kParamDetune: 0.4 },
@@ -493,11 +496,11 @@ export const STRINGS: Recipe[] = [
   ),
   bow(
     PSALTERY_BOW,
-    { attack: 0.2, release: 1.2, vibrato: 3, hair: 0.05 },
+    { attack: 0.2, release: 1.2, vibrato: 3, hair: 0.11 },
     {
       name: "Bowed Psaltery",
       tags: ["Strings", "Bowed", "Folk", "Bright"],
-      volume: 0.9,
+      volume: 0.91,
       effects: [room(34, 65)],
       modulations: [[macro, "FXReverb 0", "kParamWet", 40]],
       macros: ["Church"],
@@ -509,7 +512,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Violin Pizzicato",
       tags: ["Strings", "Plucked", "Short"],
-      volume: 0.72,
+      volume: 0.73,
       effects: [room(22)],
       modulations: [[macro, "FXReverb 0", "kParamWet", 40]],
       macros: ["Church"],
@@ -521,7 +524,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Sneaky Pizzicato",
       tags: ["Strings", "Plucked", "Arp", "Hold one key", "Funny"],
-      volume: 0.8,
+      volume: 0.81,
       settings: {
         "ArpClip 0": { kParamRate: stepsOf(1 / 8), kParamGate: 90 },
       },
@@ -542,7 +545,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Upright Bass",
       tags: ["Strings", "Plucked", "Bass", "Jazz"],
-      volume: 0.62,
+      volume: 0.64,
       effects: [room(8, 25)],
       modulations: [[macro, "Oscillator 2", "kParamVolume", 40]],
       macros: ["Slap"],
@@ -554,7 +557,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Walking Bass",
       tags: ["Strings", "Plucked", "Bass", "Jazz", "Arp", "Hold one key"],
-      volume: 0.72,
+      volume: 0.75,
       settings: {
         Global: { kParamSwing: 66 },
         "ArpClip 0": { kParamRate: stepsOf(1 / 8), kParamGate: 95 },
@@ -603,7 +606,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Twelve Strings",
       tags: ["Strings", "Plucked", "Guitar", "Wide"],
-      volume: 0.57,
+      volume: 0.56,
       settings: {
         "Oscillator 1": { kParamUnison: 4, kParamUnisonStack: "kOctave1" },
       },
@@ -673,7 +676,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Concert Harp",
       tags: ["Strings", "Plucked", "Harp"],
-      volume: 0.68,
+      volume: 0.69,
       effects: [room(26, 60)],
       modulations: [[macro, "FXReverb 0", "kParamWet", 40]],
       macros: ["Heaven"],
@@ -685,7 +688,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Dream Sequence Harp",
       tags: ["Strings", "Plucked", "Harp", "Arp", "Hold one key", "Funny"],
-      volume: 0.6,
+      volume: 0.61,
       settings: {
         Global: { kParamPolyCount: 24 },
         "ArpClip 0": { kParamRate: stepsOf(1 / 32), kParamGate: 100 },
@@ -709,7 +712,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Harpsichord",
       tags: ["Strings", "Plucked", "Keys", "Baroque"],
-      volume: 0.62,
+      volume: 0.63,
       effects: [room(18, 45)],
       modulations: [[macro, "FXReverb 0", "kParamWet", 40]],
       macros: ["Castle"],
@@ -721,7 +724,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Vampire Harpsichord",
       tags: ["Strings", "Plucked", "Keys", "Baroque", "Arp", "Hold one key", "Dark"],
-      volume: 0.67,
+      volume: 0.68,
       settings: { "ArpClip 0": SIXTEENTHS },
       pattern: riff("0! 12 7 12 3! 12 7 12 -1! 11 7 11 2! 11 7 11"),
       variations: [
@@ -740,7 +743,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Strumstick",
       tags: ["Strings", "Plucked", "Folk", "Bright"],
-      volume: 0.64,
+      volume: 0.62,
       effects: [room(12, 35)],
       modulations: [[macro, "FXReverb 0", "kParamWet", 40]],
       macros: ["Barn"],
@@ -752,7 +755,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Bending Zither",
       tags: ["Strings", "Plucked", "World", "Lead"],
-      volume: 0.68,
+      volume: 0.67,
       settings: {
         "LFO 1": { kParamBeatSync: false, kParamRate: 5.8, kParamDelay: 0.18, kParamRise: 0.3 },
       },
@@ -777,7 +780,7 @@ export const STRINGS: Recipe[] = [
     {
       name: "Broken Music Machine",
       tags: ["Strings", "Plucked", "Glitch", "Arp", "Hold a chord"],
-      volume: 0.58,
+      volume: 0.57,
       settings: {
         "ArpClip 0": SIXTEENTHS,
         "LFO 2": { kParamRate: bars(1) },
