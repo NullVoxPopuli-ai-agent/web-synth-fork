@@ -28,7 +28,17 @@ import type { Wave } from "./waves.ts";
 
 const { alternate1, alternate2, lfo, modWheel, random2, velocity } = SOURCES;
 
-const shredded = scenes("Shredded", "Smaller", 12);
+const NATURAL_AT_C3 = 12;
+
+const played = scenes("Shredded", "Smaller", 12);
+const shredded: typeof played = (name, tags, volume, takes, ...rest) =>
+  played(
+    name,
+    tags,
+    volume,
+    takes.map((take) => ({ ...take, pitch: NATURAL_AT_C3 + (take.pitch ?? 0) })),
+    ...rest,
+  );
 
 const LOUD: Effect[] = [dirt("kTube", 24, 60), squash(25), tone(4, 0)];
 
@@ -84,8 +94,8 @@ const hook = (
     },
   );
 
-const sub = (volume: number, octave = -1) =>
-  plain(4, SINE, volume, { kParamOctave: octave }, TO_DIRECT);
+const sub = (volume: number) =>
+  plain(4, SINE, volume, { kParamOctave: 0 }, TO_DIRECT);
 
 function cuts(text: string) {
   const count = text.length;
@@ -152,7 +162,7 @@ export const SHREDDED: Recipe[] = [
     ["0 _ _ . 0x3 . -2 _ . . 3x4 . 0 . -5x2 -5x6", "0 _ . 0x2 . . 0x4 . -7 _ _ . -5x3 . -2x6 -2x8"],
     {
       gate: 92,
-      settings: sub(0.5, 0),
+      settings: sub(0.5),
       effects: [dirt("kTube", 45, 80), squash(35), tone(5, 0)],
     },
   ),
@@ -205,12 +215,12 @@ export const SHREDDED: Recipe[] = [
     "Throat Drill Bass",
     ["Vocal", "Bass", "Vocal fry", "Dirty"],
     0.61,
-    [{ wave: HELD_CREAK, volume: 0.6, pitch: -12, route: TO_FILTER }],
+    [{ wave: HELD_CREAK, volume: 0.6, pitch: -24, route: TO_FILTER }],
     [dirt("kTube", 50, 85), squash(35), tone(4, 0)],
     {
       release: 0.06,
       settings: join(
-        sub(0.6, -1),
+        sub(0.6),
         plain(1, SAW, 0.3, { kParamOctave: -1, kParamUnison: 3, kParamDetune: 0.06 }, TO_FILTER),
         filter("LadderMg", 0.38, 25, 40),
         { "LFO 4": { kParamRate: bars(1) } },
