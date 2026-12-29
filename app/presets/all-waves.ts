@@ -1,7 +1,9 @@
+import "./arcadia-waves.ts";
 import "./bounce-waves.ts";
 import "./engine-waves.ts";
 import "./foley-waves.ts";
 import "./hyper-waves.ts";
+import "./sitar-waves.ts";
 import "./string-waves.ts";
 import "./voice-waves.ts";
 

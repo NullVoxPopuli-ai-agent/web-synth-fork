@@ -8,6 +8,8 @@ if (typeof module !== "undefined") {
     launch_in_ci: ["Chrome"],
     launch_in_dev: ["Chrome"],
     browser_start_timeout: 120,
+    // on a busy machine, the page can take a while to find its way back to the runner
+    browser_disconnect_timeout: 60,
     browser_args: {
       Chrome: {
         ci: [

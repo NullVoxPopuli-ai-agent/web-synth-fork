@@ -1,7 +1,8 @@
-import { module, test } from "qunit";
+import QUnit, { module, test } from "qunit";
 
 import { fromLink, toLink } from "#files/share.ts";
 import { WAVES } from "#presets/all-waves.ts";
+import { ARCADIA } from "#presets/arcadia.ts";
 import { BOUNCE } from "#presets/bounce.ts";
 import { ENGINES } from "#presets/engines.ts";
 import { FOLEY } from "#presets/foley.ts";
@@ -10,6 +11,7 @@ import { HYPERPOP } from "#presets/hyperpop.ts";
 import { KICKS } from "#presets/kicks.ts";
 import { REAL_CHOPS } from "#presets/real-chops.ts";
 import { make } from "#presets/recipe.ts";
+import { SITARS } from "#presets/sitar.ts";
 import { CELLOS } from "#presets/string-spectra.ts";
 import { measured, overtonesOf, VIOLIN_BOW } from "#presets/string-waves.ts";
 import { STRINGS } from "#presets/strings.ts";
@@ -75,7 +77,12 @@ module("foley", function () {
     KICKS,
     ENGINES,
     HYPERPOP,
-  })) {
+    ARCADIA,
+    SITARS,
+  }).flatMap(([folder, recipes]) => [
+    [`${folder}, first half`, recipes.slice(0, recipes.length / 2)] as const,
+    [`${folder}, second half`, recipes.slice(recipes.length / 2)] as const,
+  ])) {
     test(`${folder}: the wavetables are inside, and a link stays short`, async function (assert) {
       for (const recipe of recipes) {
         const file = make(recipe);
@@ -88,7 +95,8 @@ module("foley", function () {
           undefined,
           recipe.name,
         );
-        assert.deepEqual((await fromLink(link!)).state, file.state, recipe.name);
+        // deepEqual would send all of the waves to the test runner, until it gives up
+        assert.true(QUnit.equiv((await fromLink(link!)).state, file.state), recipe.name);
       }
     });
   }
