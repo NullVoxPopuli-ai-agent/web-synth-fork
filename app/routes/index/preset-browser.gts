@@ -38,11 +38,22 @@ export class PresetBrowser extends Component<Signature> {
   @tracked isBusy = false;
   @tracked result: AddResult | undefined;
 
+  /** Before the search, and with the presets of all folders */
+  @cached
+  get shown() {
+    const { entries, onlyDefaultShapes, withDefaultShapes } = this.library;
+
+    return onlyDefaultShapes ? entries.filter(({ id }) => withDefaultShapes.has(id)) : entries;
+  }
+
   @cached
   get folders() {
     const counts = new Map<string, number>();
 
-    for (const { folder, alsoIn } of this.library.entries) {
+    // a folder stays in the list when the filter leaves nothing in it
+    for (const { folder } of this.library.entries) counts.set(folder, 0);
+
+    for (const { folder, alsoIn } of this.shown) {
       counts.set(folder, (counts.get(folder) ?? 0) + 1);
       if (alsoIn !== undefined) counts.set(alsoIn, (counts.get(alsoIn) ?? 0) + 1);
     }
@@ -53,7 +64,7 @@ export class PresetBrowser extends Component<Signature> {
   get entries() {
     const words = this.query.toLowerCase().split(/\s+/).filter(Boolean);
 
-    return this.library.entries.filter(({ name, author, folder, alsoIn, tags }) => {
+    return this.shown.filter(({ name, author, folder, alsoIn, tags }) => {
       if (this.folder !== undefined && folder !== this.folder && alsoIn !== this.folder)
         return false;
 
@@ -150,6 +161,17 @@ export class PresetBrowser extends Component<Signature> {
         {{on "input" this.search}}
       />
 
+      <label class="shapes" title="Hides presets with other wavetables, samples or our own waves">
+        <input
+          type="checkbox"
+          data-test-default-shapes
+          checked={{this.library.onlyDefaultShapes}}
+          {{on "change" this.library.toggleDefaultShapes}}
+        />
+        Only default shapes
+        {{#if this.library.isCheckingShapes}}<span role="status">Reading the presets</span>{{/if}}
+      </label>
+
       <div class="lists">
         <ul class="folders" aria-label="Folders">
           <li>
@@ -157,7 +179,7 @@ export class PresetBrowser extends Component<Signature> {
               type="button"
               aria-pressed="{{this.isFolder undefined}}"
               {{on "click" (fn this.choose undefined)}}
-            >All <span>{{this.library.entries.length}}</span></button>
+            >All <span>{{this.shown.length}}</span></button>
           </li>
           {{#each this.folders key="name" as |folder|}}
             <li>
@@ -192,7 +214,9 @@ export class PresetBrowser extends Component<Signature> {
               {{/unless}}
             </li>
           {{else}}
-            <li class="empty">No preset matches this.</li>
+            {{#unless this.library.isCheckingShapes}}
+              <li class="empty">No preset matches this.</li>
+            {{/unless}}
           {{/each}}
         </ul>
       </div>
@@ -229,6 +253,20 @@ export class PresetBrowser extends Component<Signature> {
         background: #0a1020;
         border: 1px solid var(--app-line);
         border-radius: 0.3rem;
+      }
+
+      .shapes {
+        display: flex;
+        gap: 0.4rem;
+        align-items: center;
+        justify-self: start;
+        font-size: 0.88rem;
+        cursor: pointer;
+      }
+
+      .shapes input {
+        margin: 0;
+        accent-color: var(--app-accent);
       }
 
       .lists {

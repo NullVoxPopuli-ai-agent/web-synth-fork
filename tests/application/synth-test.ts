@@ -595,6 +595,35 @@ module("Application | synth", function (hooks) {
     assert.deepEqual(JSON.parse(localStorage.getItem("web-synth:open-tiles")!), []);
   });
 
+  test("the list can have only presets with the default shapes", async function (assert) {
+    const plain = newPreset("Plain");
+    const stored = { author: "", folder: "User", tags: [], addedAt: 1 };
+
+    await storage.presets.put({ ...stored, id: "a", name: "Plain", bytes: writeSerumFile(plain) });
+    await storage.folder.put(
+      await makeFolder({
+        "Presets/User/My Bass.SerumPreset": writeSerumFile(presetFile()),
+        "Presets/User/On disk.SerumPreset": writeSerumFile(newPreset("On disk")),
+      }),
+    );
+
+    await visit("/");
+    await openList();
+    await waitUntil(() => presetNames().includes("My Bass"));
+
+    const all = presetNames().length;
+
+    await click("[data-test-default-shapes]");
+    await waitUntil(() => presetNames().includes("On disk"), { timeout: 10_000 });
+    assert.true(presetNames().includes("Plain"));
+    assert.true(presetNames().includes("Init"));
+    assert.false(presetNames().includes("My Bass"));
+    assert.true(presetNames().length < all);
+
+    await click("[data-test-default-shapes]");
+    assert.strictEqual(presetNames().length, all);
+  });
+
   test("the presets have a tile that the app remembers", async function (assert) {
     await visit("/");
     assert.dom("ul[aria-label=Presets]").doesNotExist();

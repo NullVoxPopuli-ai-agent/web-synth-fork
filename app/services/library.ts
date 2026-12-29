@@ -15,7 +15,7 @@ import {
   readSerumHeader,
   type SerumFile,
 } from "#serum/container.ts";
-import { learnSettingNumbers } from "#serum/document.ts";
+import { hasOnlyDefaultShapes, learnSettingNumbers } from "#serum/document.ts";
 
 import type FilesService from "./files.ts";
 import type { PickedFile } from "./files.ts";
@@ -53,6 +53,10 @@ const OPEN_KEY = "web-synth:open";
 const PRESET_FILE = /\.serumpreset$/i;
 /** How many files are read at the same time */
 const AT_ONCE = 24;
+/** How long the page may wait for a check of the presets, in milliseconds */
+const SLICE = 8;
+/** How often the list shows what a long check found, in milliseconds */
+const SHOW_EVERY = 300;
 /** A longer one is not from Serum */
 const LONGEST_HEADER = 1024 * 1024;
 
@@ -109,6 +113,8 @@ async function readEntry({ path, open }: DiskFile): Promise<DiskPreset> {
   return { entry, hash, open };
 }
 
+const pause = () => new Promise((resolve) => setTimeout(resolve));
+
 /** The presets in the user's folder, the ones that were added or saved here, and our own */
 export default class LibraryService extends Service {
   @service declare files: FilesService;
@@ -117,11 +123,20 @@ export default class LibraryService extends Service {
   @tracked stored: readonly StoredPreset[] = [];
   /** The presets in the user's folder. They are only read when they are opened. */
   @tracked onDisk: readonly DiskPreset[] = [];
+  /** Whether the list only has presets that play nothing but the default shapes */
+  @tracked onlyDefaultShapes = false;
+  /** The ids of the presets that are known to play only the default shapes */
+  @tracked withDefaultShapes: ReadonlySet<string> = new Set();
+  @tracked isCheckingShapes = false;
   /** What is wrong with the preset that did not open */
   @tracked problem = "";
 
   /** Goes up with each preset that is opened, so that a slow one does not come after a newer one */
   #turn = 0;
+  /** Goes up with each check of the shapes, so that a new one ends the one before */
+  #check = 0;
+  /** What the checks found. A preset that is saved again is a new object. */
+  #shapes = new WeakMap<object, boolean>();
   /** The preset of the last visit, while its folder is not open yet */
   #waitingFor: string | undefined;
 
@@ -221,6 +236,7 @@ export default class LibraryService extends Service {
     }
 
     this.onDisk = found;
+    void this.#checkShapes();
 
     const wanted = this.#waitingFor;
 
@@ -249,6 +265,80 @@ export default class LibraryService extends Service {
     return onDisk
       ? readSerumFile(new Uint8Array(await (await onDisk.open()).arrayBuffer()))
       : this.#read(id);
+  }
+
+  toggleDefaultShapes = () => {
+    this.onlyDefaultShapes = !this.onlyDefaultShapes;
+    void this.#checkShapes();
+  };
+
+  /**
+   * Which waveforms a preset plays is in its contents, which the list does not read. So this only
+   * reads them while the user asks for it, in short turns, because there can be thousands.
+   */
+  async #checkShapes() {
+    const check = ++this.#check;
+
+    if (!this.onlyDefaultShapes) {
+      this.isCheckingShapes = false;
+
+      return;
+    }
+
+    const presets = [
+      ...STARTERS.map((starter) => ({ id: starter.id, source: starter, read: starter.sketch })),
+      ...this.stored.map((preset) => ({
+        id: preset.id,
+        source: preset,
+        read: () => readSerumFile(preset.bytes),
+      })),
+      ...this.onDisk.map((preset) => ({
+        id: preset.entry.id,
+        source: preset,
+        read: async () => readSerumFile(new Uint8Array(await (await preset.open()).arrayBuffer())),
+      })),
+    ];
+    const show = () => {
+      this.withDefaultShapes = new Set(
+        presets.filter(({ source }) => this.#shapes.get(source)).map(({ id }) => id),
+      );
+    };
+
+    this.isCheckingShapes = true;
+
+    let paused = performance.now();
+    let shown = paused;
+
+    for (const { source, read } of presets) {
+      if (this.#shapes.has(source)) continue;
+
+      let isDefault = false;
+
+      try {
+        const file = read();
+
+        isDefault = hasOnlyDefaultShapes((file instanceof Promise ? await file : file).state);
+      } catch {
+        // opening it says what is wrong
+      }
+
+      this.#shapes.set(source, isDefault);
+
+      if (performance.now() - paused > SLICE) {
+        await pause();
+        paused = performance.now();
+      }
+
+      if (this.isDestroying || check !== this.#check) return;
+
+      if (performance.now() - shown > SHOW_EVERY) {
+        show();
+        shown = performance.now();
+      }
+    }
+
+    show();
+    this.isCheckingShapes = false;
   }
 
   #onHash = () => void this.openLink();
@@ -387,6 +477,7 @@ export default class LibraryService extends Service {
     const ids = new Set(presets.map(({ id }) => id));
 
     this.stored = [...this.stored.filter(({ id }) => !ids.has(id)), ...presets];
+    void this.#checkShapes();
 
     try {
       for (const preset of presets) await storage.presets.put(preset);
