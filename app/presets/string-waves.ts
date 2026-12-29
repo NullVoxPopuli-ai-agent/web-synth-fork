@@ -110,16 +110,38 @@ export function overtonesOf(notes: Measured[], part: number, key: number, body: 
 const LOWEST = 12;
 const HIGHEST_USUAL = 33;
 
+interface Look {
+  body: number;
+  phase: number;
+  grain?: number;
+}
+
+const MODES = 70;
+
+function woodOf(grain: number, random: Random) {
+  const modes = Array.from({ length: HIGHEST / MODES + 2 }, () => random(-1, 1) + random(-1, 1));
+
+  return (hz: number) => {
+    const at = Math.min(hz / MODES, modes.length - 2);
+    const index = Math.floor(at);
+    const low = modes[index] ?? 0;
+
+    return 10 ** ((grain * (low + ((modes[index + 1] ?? 0) - low) * (at - index))) / 20);
+  };
+}
+
 /** All parts of a string, with every key equally loud */
-function render({ notes }: Strings, body: number, phase: number, random: Random): Sound[] {
+function render({ notes }: Strings, { body, phase, grain = 0 }: Look, random: Random): Sound[] {
   const known = measured(notes);
   const parts = known[0]?.parts.length ?? 0;
   const phases = Array.from({ length: FRAME_SIZE / 2 }, () => random(-phase, phase) * Math.PI);
   const out = Array.from({ length: parts }, () => new Float32Array(FRAMES * FRAME_SIZE));
+  const wood = woodOf(grain, random);
 
   for (let frame = 0; frame < FRAMES; frame++) {
+    const key = (frame * 127) / (FRAMES - 1);
     const levels = out.map((_, part) =>
-      overtonesOf(known, part, (frame * 127) / (FRAMES - 1), body),
+      overtonesOf(known, part, key, body).map((level, i) => level * wood((i + 1) * hertz(key))),
     );
     const power = levels.flat().reduce((sum, level) => sum + level ** 2, 0);
 
@@ -147,7 +169,7 @@ function render({ notes }: Strings, body: number, phase: number, random: Random)
   return out;
 }
 
-function tables(names: string[], strings: Strings, body: number, phase: number): Wave[] {
+function tables(names: string[], strings: Strings, look: Look, seed = 0): Wave[] {
   let parts: Sound[] | undefined;
 
   return names.map((name, part) => {
@@ -156,7 +178,7 @@ function tables(names: string[], strings: Strings, body: number, phase: number):
       seconds: 0,
       isLoop: true,
       samples: () => {
-        parts ??= render(strings, body, phase, randomFrom(part + 1));
+        parts ??= render(strings, look, randomFrom(seed + part + 1));
 
         return parts[part] ?? new Float32Array(FRAME_SIZE);
       },
@@ -184,7 +206,17 @@ const BOWED = 1;
 const PLUCKED = 0.75;
 
 /** A bow pulls the string along and lets it go once per wave, so the overtones start close together */
-const bowed = (name: string, strings: Strings) => tables([name], strings, BOWED, 0.5)[0]!;
+export interface Bowed {
+  close: Wave;
+  far: Wave;
+}
+
+const GRAIN = 6;
+
+const bowed = (name: string, strings: Strings): Bowed => ({
+  close: tables([name], strings, { body: BOWED, phase: 0.5, grain: GRAIN })[0]!,
+  far: tables([`${name} Room`], strings, { body: BOWED, phase: 1, grain: GRAIN }, 1)[0]!,
+});
 
 /** The finger, and the wood that it shakes: a lot of short overtones that belong to no key */
 const knockOf = ({ knock = [] }: Strings, random: Random) => {
@@ -200,8 +232,12 @@ const knockOf = ({ knock = [] }: Strings, random: Random) => {
   return ring(modes.join(" "), random);
 };
 
-function plucked(name: string, strings: Strings): Plucked {
-  const [fast, slow] = tables([`${name} Attack`, `${name} Ring`], strings, PLUCKED, 1);
+function plucked(name: string, strings: Strings, grain = 3): Plucked {
+  const [fast, slow] = tables([`${name} Attack`, `${name} Ring`], strings, {
+    body: PLUCKED,
+    phase: 1,
+    grain,
+  });
 
   return {
     strings,
@@ -239,7 +275,7 @@ export const VIOLIN_FINGER = plucked("Violin Pizzicato", VIOLIN_PIZZICATO);
 export const BASS_FINGER = plucked("Bass Pizzicato", BASS_PIZZICATO);
 export const HARP_STRING = plucked("Harp", HARP);
 export const NYLON_STRING = plucked("Nylon Guitar", NYLON_GUITAR);
-export const STEEL_STRING = plucked("Steel Guitar", STEEL_GUITAR);
-export const HARPSICHORD_STRING = plucked("Harpsichord", HARPSICHORD);
+export const STEEL_STRING = plucked("Steel Guitar", STEEL_GUITAR, 4);
+export const HARPSICHORD_STRING = plucked("Harpsichord", HARPSICHORD, 8);
 export const STRUMSTICK_STRING = plucked("Strumstick", STRUMSTICK);
 export const ZITHER_STRING = plucked("Zither", ZITHER);

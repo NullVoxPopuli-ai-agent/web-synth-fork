@@ -105,7 +105,7 @@ module("foley", function () {
   }
 
   test("a string has other overtones on each key", function (assert) {
-    const waves = VIOLIN_BOW.samples();
+    const waves = VIOLIN_BOW.close.samples();
     const [low, high] = [55, 88].map((key) => {
       const start = Math.round((key / 127) * 42) * FRAME_SIZE;
 
@@ -113,6 +113,13 @@ module("foley", function () {
     });
 
     assert.notDeepEqual(low, high);
+  });
+
+  test("the two parts of a bowed string have overtones of their own", function (assert) {
+    assert.notDeepEqual(
+      VIOLIN_BOW.close.samples().slice(0, FRAME_SIZE),
+      VIOLIN_BOW.far.samples().slice(0, FRAME_SIZE),
+    );
   });
 
   test("between two measured keys, the loudest pitches of a string stay where they are", function (assert) {
