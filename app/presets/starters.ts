@@ -4,6 +4,7 @@ import { ARGENT_METAL } from "./argent-metal.ts";
 import { ARGENT_TEXTURES } from "./argent-textures.ts";
 import { CHORD_ARPS } from "./arp-chords.ts";
 import { RIFF_ARPS } from "./arp-riffs.ts";
+import { FRENCH_ELECTRO, FRENCH_HOUSE, LIQUID_NEURO, PSY_ROCK } from "./artist-styles.ts";
 import { BASICS } from "./basics.ts";
 import { BASSES } from "./bass.ts";
 import { COLOR_BASS, MIDTEMPO, NEUROFUNK } from "./bass-styles.ts";
@@ -16,11 +17,21 @@ import { DIDGERIDOO } from "./didgeridoo.ts";
 import { DREAM_ARPS } from "./dream-arps.ts";
 import { DREAM_TEXTURES } from "./dream-textures.ts";
 import { DREAMSYNTH } from "./dreamsynth.ts";
+import { DREAM_MACHINES, DREAMWAVE, RETROWAVE } from "./dreamwave.ts";
 import { EIGHTIES, VHS } from "./eighties.ts";
 import { ENGINES } from "./engines.ts";
 import { FOLEY } from "./foley.ts";
 import { GLITCH_HOP } from "./glitch-hop.ts";
 import { GLITCH_VOCALS } from "./glitch-vocals.ts";
+import {
+  AGGROTECH,
+  COLDWAVE,
+  DARKWAVE,
+  EBM,
+  FUTUREPOP,
+  INDUSTRIAL,
+  WITCH_HOUSE,
+} from "./goth-styles.ts";
 import { HYPERPOP } from "./hyperpop.ts";
 import { KICKS } from "./kicks.ts";
 import { ATMOSPHERIC, HARDWAVE, KAWAII } from "./melodic-styles.ts";
@@ -80,9 +91,21 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Whimsy", WHIMSY],
   ["Cyberpunk", [...CYBERPUNK, ...SERVER_FARMS]],
   ["Didgeridoo", DIDGERIDOO],
-  ["Synthwave", [...SYNTHWAVE, ...MORE_SYNTHWAVE]],
+  ["Synthwave", [...SYNTHWAVE, ...MORE_SYNTHWAVE, ...RETROWAVE]],
+  ["Dreamwave", DREAMWAVE],
   ["VHS", VHS],
   ["80s", EIGHTIES],
+  ["French house", FRENCH_HOUSE],
+  ["French electro", FRENCH_ELECTRO],
+  ["Psy rock", PSY_ROCK],
+  ["Liquid neuro", LIQUID_NEURO],
+  ["Darkwave", DARKWAVE],
+  ["Coldwave", COLDWAVE],
+  ["EBM", EBM],
+  ["Aggrotech", AGGROTECH],
+  ["Industrial", INDUSTRIAL],
+  ["Futurepop", FUTUREPOP],
+  ["Witch house", WITCH_HOUSE],
   ["Color bass", [...COLOR_BASS, ...MORE_COLOR_BASS]],
   ["Kawaii future bass", [...KAWAII, ...MORE_KAWAII]],
   ["Hardwave", [...HARDWAVE, ...MORE_HARDWAVE]],
@@ -97,7 +120,10 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Deconstructed club", [...DECONSTRUCTED, ...MORE_DECONSTRUCTED]],
   ["Hexd", [...HEXD, ...MORE_HEXD]],
   ["Psytrance", PSYTRANCE],
-  ["Dreamsynth", [...DREAMSYNTH, ...DREAM_TEXTURES, ...DREAM_ARPS, ...MORE_DREAMSYNTH]],
+  [
+    "Dreamsynth",
+    [...DREAMSYNTH, ...DREAM_TEXTURES, ...DREAM_ARPS, ...MORE_DREAMSYNTH, ...DREAM_MACHINES],
+  ],
   ["Argent metal", [...ARGENT_METAL, ...ARGENT_TEXTURES, ...ARGENT_ARPS]],
   ["Sci-fi engines", ENGINES],
   ["Foley", FOLEY],
