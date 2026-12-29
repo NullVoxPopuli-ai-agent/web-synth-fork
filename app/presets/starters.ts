@@ -24,6 +24,7 @@ import { GLITCH_VOCALS } from "./glitch-vocals.ts";
 import { HYPERPOP } from "./hyperpop.ts";
 import { KICKS } from "./kicks.ts";
 import { ATMOSPHERIC, HARDWAVE, KAWAII } from "./melodic-styles.ts";
+import { MORE_NEUROFUNK } from "./neurofunk.ts";
 import { CYBERPUNK, SYNTHWAVE } from "./night-styles.ts";
 import { PHAT } from "./phat.ts";
 import { PSYTRANCE } from "./psytrance.ts";
@@ -75,7 +76,7 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Kawaii future bass", KAWAII],
   ["Hardwave", HARDWAVE],
   ["Midtempo bass", MIDTEMPO],
-  ["Neurofunk", NEUROFUNK],
+  ["Neurofunk", [...NEUROFUNK, ...MORE_NEUROFUNK]],
   ["Drift phonk", DRIFT_PHONK],
   ["Gqom", GQOM],
   ["Amapiano", AMAPIANO],
