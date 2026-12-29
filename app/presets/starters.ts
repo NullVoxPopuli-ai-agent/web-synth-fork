@@ -59,6 +59,7 @@ import { REAL_CHOPS } from "./real-chops.ts";
 import { make, type Recipe } from "./recipe.ts";
 import { REWORKED_SOUNDS } from "./reworked-sounds.ts";
 import { SERVER_FARMS } from "./server-farm.ts";
+import { SHAPE_SOUNDS } from "./shape-sounds.ts";
 import { SHREDDED } from "./shredded.ts";
 import { SITARS } from "./sitar.ts";
 import { STRINGS } from "./strings.ts";
@@ -148,6 +149,7 @@ const MORE: Record<string, Recipe[]>[] = [
   GENRE_SOUNDS,
   CORE_SOUNDS,
   REWORKED_SOUNDS,
+  SHAPE_SOUNDS,
 ];
 
 const isArp = ({ pattern, settings }: Recipe) =>
