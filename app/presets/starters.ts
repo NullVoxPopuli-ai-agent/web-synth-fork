@@ -10,6 +10,7 @@ import { COLOR_BASS, MIDTEMPO, NEUROFUNK } from "./bass-styles.ts";
 import { BELLS } from "./bells.ts";
 import { BOUNCE } from "./bounce.ts";
 import { DARIACORE, DECONSTRUCTED, HEXD } from "./chaos-styles.ts";
+import { CLOCKS } from "./clocks.ts";
 import { AMAPIANO, DRIFT_PHONK, GQOM, HARD_TECHNO } from "./club-styles.ts";
 import { DREAM_ARPS } from "./dream-arps.ts";
 import { DREAM_TEXTURES } from "./dream-textures.ts";
@@ -79,6 +80,7 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Argent metal", [...ARGENT_METAL, ...ARGENT_TEXTURES, ...ARGENT_ARPS]],
   ["Sci-fi engines", ENGINES],
   ["Foley", FOLEY],
+  ["Clocks", CLOCKS],
 ];
 
 const isArp = ({ pattern, settings }: Recipe) =>

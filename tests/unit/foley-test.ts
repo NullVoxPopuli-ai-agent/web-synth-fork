@@ -4,6 +4,7 @@ import { fromLink, toLink } from "#files/share.ts";
 import { WAVES } from "#presets/all-waves.ts";
 import { ARCADIA } from "#presets/arcadia.ts";
 import { BOUNCE } from "#presets/bounce.ts";
+import { CLOCKS } from "#presets/clocks.ts";
 import { ENGINES } from "#presets/engines.ts";
 import { FOLEY } from "#presets/foley.ts";
 import { randomFrom, silence, toWaves } from "#presets/foley-render.ts";
@@ -79,6 +80,7 @@ module("foley", function () {
     HYPERPOP,
     ARCADIA,
     SITARS,
+    CLOCKS,
   }).flatMap(([folder, recipes]) => [
     [`${folder}, first half`, recipes.slice(0, recipes.length / 2)] as const,
     [`${folder}, second half`, recipes.slice(recipes.length / 2)] as const,
