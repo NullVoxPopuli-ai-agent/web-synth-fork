@@ -3,7 +3,7 @@ import { SOURCES } from "#synth/patch.ts";
 import { LONG_KICK, THICK_KICK } from "./bounce-waves.ts";
 import { CLAP } from "./eighties-waves.ts";
 import { LOW_MACHINE_LOOP } from "./engine-waves.ts";
-import { dirt, type Effect, type Modulations, room, squash } from "./moving.ts";
+import { clear, dirt, type Effect, type Modulations, room, squash } from "./moving.ts";
 import { STACCATO, tone } from "./phat.ts";
 import {
   bars,
@@ -24,7 +24,7 @@ import {
 } from "./recipe.ts";
 import { line } from "./speech.ts";
 import { style } from "./styles.ts";
-import { scene } from "./takes.ts";
+import { NO_LOWS, scene, thin } from "./takes.ts";
 import { SEMITONE } from "./vocals.ts";
 import { SYLLABLES } from "./voice-waves.ts";
 
@@ -268,21 +268,22 @@ export const MORE_GQOM: Recipe[] = [
   scene({
     name: "Corrugated Roof",
     tags: ["Gqom", "Drums", "Clap", "Metal", "Arp", "Hold one key", "126 BPM"],
-    volume: 0.58,
+    volume: 0.66,
     global: HIT,
     release: 0.04,
     size: -12,
     takes: [
-      { wave: THICK_KICK, volume: 0, pitch: 12 },
-      { wave: CLAP, volume: 0, pitch: -3 },
+      { wave: THICK_KICK, volume: 0, pitch: 5, follow: 0.35 },
+      thin({ wave: CLAP, volume: 0, follow: 0.35 }),
     ],
     settings: {
+      ...NO_LOWS,
       "Oscillator 2": { kParamEnable: true, kParamVolume: 0.35 },
       "WTOsc 2": { kParamTablePos: HOLLOW, kParamWarpMenu: "kFM_OSC", kParamWarp: 0.3 },
       "ArpClip 0": { kParamRate: stepsOf(1 / 16), kParamGate: 60 },
       "Oscillator 4": { kParamEnable: true, kParamVolume: 0.5, kParamOctave: -1 },
     },
-    effects: [dirt("kTube", 50, 80), squash(50), tone(4, 0)],
+    effects: [dirt("kTube", 50, 80), squash(30), clear(4, 1)],
     modulations: [
       [alternate1, "Oscillator 0", "kParamVolume", 95],
       [alternate2, "Oscillator 1", "kParamVolume", 80],

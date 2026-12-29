@@ -13,7 +13,7 @@ import {
   SQUEAK_AW,
   SQUEAK_HEY,
 } from "./hyper-waves.ts";
-import { dirt, type Effect, moving, room, squash } from "./moving.ts";
+import { clear, dirt, type Effect, moving, room, squash } from "./moving.ts";
 import { STACCATO, TIGHT, tone } from "./phat.ts";
 import {
   bars,
@@ -35,7 +35,7 @@ import {
 } from "./recipe.ts";
 import { line } from "./speech.ts";
 import { style } from "./styles.ts";
-import { scene } from "./takes.ts";
+import { NO_LOWS, scene, thin } from "./takes.ts";
 import { SEMITONE } from "./vocals.ts";
 import { HELD_EE, HELD_OO, SYLLABLES } from "./voice-waves.ts";
 
@@ -92,20 +92,21 @@ export const MORE_DARIACORE: Recipe[] = [
   scene({
     name: "Saturday Morning Overdose",
     tags: ["Dariacore", "Chop", "Toy", "Chaos", "Arp", "Hold one key", "175 BPM"],
-    volume: 0.61,
+    volume: 0.69,
     global: STACCATO,
     release: 0.03,
     size: 12,
     takes: [
-      { wave: SQUEAK_HEY, volume: 0, pitch: 0 },
-      { wave: ORCHESTRA, volume: 0, pitch: 0 },
-      { wave: SMALL_KICK, volume: 0.7, pitch: 12 },
+      thin({ wave: SQUEAK_HEY, volume: 0, pitch: 7 }),
+      thin({ wave: ORCHESTRA, volume: 0, pitch: 12 }),
+      { wave: SMALL_KICK, volume: 0.7, pitch: 5, follow: 0.35 },
     ],
     settings: {
+      ...NO_LOWS,
       "Oscillator 4": { kParamEnable: true, kParamVolume: 0.35, kParamOctave: -2 },
       "ArpClip 0": SIXTEENTHS,
     },
-    effects: [crush(4, 35), ...LOUD, tone(4, -1)],
+    effects: [crush(4, 35), ...LOUD, clear(5, 2)],
     modulations: [
       [alternate1, "Oscillator 0", "kParamVolume", 75],
       [alternate2, "Oscillator 1", "kParamVolume", 80],
@@ -177,17 +178,20 @@ export const MORE_DARIACORE: Recipe[] = [
   scene({
     name: "Group Chat Argument",
     tags: ["Dariacore", "Vocals", "Chop", "Glitch"],
-    volume: 0.62,
+    volume: 0.7,
     global: STACCATO,
     release: 0.03,
     size: 12,
     takes: [
-      { wave: SYLLABLES.hey, volume: 0.7, pitch: 0, wild: 7 },
-      { wave: SYLLABLES.yeah, volume: 0.6, pitch: -5, wild: 9 },
-      { wave: SQUEAK_AW, volume: 0.5, wild: 12 },
+      thin({ wave: SYLLABLES.hey, volume: 0.7, pitch: 3, wild: 7, follow: 0.35 }),
+      thin({ wave: SYLLABLES.yeah, volume: 0.6, wild: 9, follow: 0.35 }),
+      thin({ wave: SQUEAK_AW, volume: 0.5, wild: 12, follow: 0.35 }),
     ],
-    settings: { "Oscillator 4": { kParamEnable: true, kParamVolume: 0.4, kParamOctave: -2 } },
-    effects: [crush(5, 40), ...LOUD, tone(4, -1)],
+    settings: {
+      ...NO_LOWS,
+      "Oscillator 4": { kParamEnable: true, kParamVolume: 0.4, kParamOctave: -2 },
+    },
+    effects: [crush(5, 40), ...LOUD, clear(5, 2)],
     modulations: [
       [velocity, "Oscillator 2", "kParamVolume", 25],
       [macro + 1, "FXDistortion 0", "kParamDrive", 35],
@@ -229,16 +233,16 @@ export const MORE_DECONSTRUCTED: Recipe[] = [
   scene({
     name: "Marble Statue Falls",
     tags: ["Deconstructed club", "Impact", "Metal", "Hit"],
-    volume: 0.51,
+    volume: 0.64,
     release: 0.12,
     size: -12,
     takes: [
-      { wave: BIG_KICK, volume: 0.85, pitch: 12 },
-      { wave: OTHER_DRAWER, volume: 0.55, pitch: -9, wild: 3 },
-      { wave: PLATE_HIT, volume: 0.5, pitch: -12, wild: 2 },
+      { wave: BIG_KICK, volume: 0.85, pitch: 5, follow: 0.35 },
+      thin({ wave: OTHER_DRAWER, volume: 0.6, pitch: -3, wild: 3, follow: 0.35 }),
+      thin({ wave: PLATE_HIT, volume: 0.5, pitch: -5, wild: 2, follow: 0.35 }),
     ],
-    settings: LOW_HIT,
-    effects: [dirt("kHardClip", 45, 70), squash(55), tone(4, -1), room(0, 40, "kPlate")],
+    settings: { ...LOW_HIT, ...NO_LOWS },
+    effects: [dirt("kHardClip", 45, 70), squash(30), clear(5, -3), room(0, 40, "kPlate")],
     modulations: [
       ...LOW_MOVES,
       [macro + 1, "FXReverb 3", "kParamWet", 40],
@@ -286,17 +290,17 @@ export const MORE_DECONSTRUCTED: Recipe[] = [
   scene({
     name: "Cutlery Vogue",
     tags: ["Deconstructed club", "Percussion", "Metal", "Arp", "Hold one key", "135 BPM"],
-    volume: 0.53,
+    volume: 0.59,
     global: STACCATO,
     release: 0.04,
     size: -12,
     takes: [
-      { wave: FORK_HIT, volume: 0, pitch: -7, wild: 5 },
-      { wave: SKY_SNARE, volume: 0, pitch: 0 },
-      { wave: SKY_KICK, volume: 0.75, pitch: 0 },
+      thin({ wave: FORK_HIT, volume: 0, wild: 5, follow: 0.35 }),
+      thin({ wave: SKY_SNARE, volume: 0, pitch: 3, follow: 0.35 }),
+      { wave: SKY_KICK, volume: 0.75, pitch: 5, follow: 0.35 },
     ],
-    settings: { "ArpClip 0": SIXTEENTHS },
-    effects: [dirt("kTube", 45, 70), squash(55), tone(4, -1)],
+    settings: { ...NO_LOWS, "ArpClip 0": SIXTEENTHS },
+    effects: [dirt("kTube", 45, 70), squash(30), clear(5, 1)],
     modulations: [
       [alternate1, "Oscillator 0", "kParamVolume", 75],
       [alternate2, "Oscillator 1", "kParamVolume", 65],
@@ -350,16 +354,17 @@ export const MORE_DECONSTRUCTED: Recipe[] = [
   scene({
     name: "Latex Glove Percussion",
     tags: ["Deconstructed club", "Percussion", "Rubber", "Weird"],
-    volume: 0.56,
+    volume: 0.69,
     global: STACCATO,
     release: 0.05,
     size: -12,
     takes: [
-      { wave: LATEX_CHIRP, volume: 0.7, pitch: -5, wild: 9 },
-      { wave: BIG_KICK, volume: 0.75, pitch: 12 },
-      { wave: BUBBLE_POP, volume: 0.6, pitch: -12, wild: 7 },
+      thin({ wave: LATEX_CHIRP, volume: 0.7, wild: 9, follow: 0.35 }),
+      { wave: BIG_KICK, volume: 0.75, pitch: 5, follow: 0.35 },
+      thin({ wave: BUBBLE_POP, volume: 0.6, wild: 7, follow: 0.35 }),
     ],
-    effects: [dirt("kSoftSat", 50, 75), squash(50), tone(4, 0)],
+    settings: NO_LOWS,
+    effects: [dirt("kSoftSat", 50, 75), squash(25), clear(5, 2)],
     modulations: [
       [velocity, "Oscillator 0", "kParamVolume", 25],
       [macro + 1, "FXDistortion 0", "kParamDrive", 45],
