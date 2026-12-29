@@ -26,7 +26,6 @@ import {
   hits,
   HOLLOW,
   PULSE,
-  PUMP,
   type Recipe,
   SAW,
   SINE,
@@ -349,27 +348,6 @@ export const EBM: Recipe[] = [
       "0! 12 0 0 12! 0 0 12 0! 12 0 0 15! 14 12 10",
       "0! 0x2 12 0 0! 0x2 12 0 -5! -5x2 7 -5 -4! 8 -4 -2",
     ],
-  }),
-  ebm("Megaphone Command", ["Lead", "Voice-like", "Harsh", "Mono"], 0.46, {
-    voices: [
-      [SAW, 0.8, 0],
-      [VOCAL, 0.65, 0, 2, 0.05],
-      [SQUARE, 0.45, -1],
-    ],
-    global: STACCATO,
-    sub: 0.35,
-    type: "FormantONE",
-    filter: [0.3, 50, 60],
-    pluck: [45, 0.12],
-    effects: [
-      dirt("kHardClip", 50, 80),
-      sweep("BEQ12", 0.62, 30),
-      squash(50),
-      tone(3, 0),
-      room(5, 35),
-    ],
-    modulations: [[random1, "VoiceFilter 0", "kParamFreq", 25], roomy(4)],
-    macros: ROOMY,
   }),
   ebm("Sequencer Muscle Memory", ["Acid", "Rolling", "Hypnotic"], 0.6, {
     voices: [
@@ -743,20 +721,6 @@ export const FUTUREPOP: Recipe[] = [
     shape: [0.2, 1, 0.95, 0.4],
     effects: [dirt("kTapeSat", 20, 50), CHORUS, squash(30), tone(3, 3), room(20, 75)],
     modulations: [roomy(4)],
-    macros: ROOMY,
-  }),
-  future("Heartbeat Protocol", ["Chords", "Pumping", "Dance"], 0.54, {
-    voices: [
-      [SAW, 0.8, 0, 5, 0.12],
-      [PULSE, 0.5, 0, 2, 0.05],
-      [SAW, 0.5, -1, 3, 0.07],
-    ],
-    isPoly: true,
-    sub: 0.45,
-    filter: [0.58, 10, 30],
-    gate: { curve: PUMP, rate: 1 / 4 },
-    effects: [dirt("kSoftSat", 35, 65), squash(45), tone(4, 2), room(6, 55)],
-    modulations: [roomy(3)],
     macros: ROOMY,
   }),
   future("Vocoder Confession", ["Vocal-like", "Robot", "Chords"], 0.55, {

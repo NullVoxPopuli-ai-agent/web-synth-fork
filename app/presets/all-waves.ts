@@ -5,6 +5,7 @@ import "./didgeridoo-waves.ts";
 import "./eighties-waves.ts";
 import "./engine-waves.ts";
 import "./foley-waves.ts";
+import "./growl-waves.ts";
 import "./hyper-waves.ts";
 import "./shred-waves.ts";
 import "./palette-waves.ts";

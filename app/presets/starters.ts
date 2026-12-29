@@ -36,6 +36,7 @@ import {
   INDUSTRIAL,
   WITCH_HOUSE,
 } from "./goth-styles.ts";
+import { GROWLS } from "./growls.ts";
 import { HYPERPOP } from "./hyperpop.ts";
 import { KICKS } from "./kicks.ts";
 import { ATMOSPHERIC, HARDWAVE, KAWAII } from "./melodic-styles.ts";
@@ -86,6 +87,7 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Bells", BELLS],
   ["Glitch-hop", GLITCH_HOP],
   ["Bass", BASSES],
+  ["Growls", GROWLS],
   ["Bouncy", BOUNCE],
   ["Kicks", KICKS],
   [ARPS, [...CHORD_ARPS, ...RIFF_ARPS]],
