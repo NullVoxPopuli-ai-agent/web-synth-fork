@@ -4,6 +4,7 @@ import Service, { service } from "@ember/service";
 
 import { type DiskFile } from "#files/folder.ts";
 import { fromLink, isSoundLink } from "#files/share.ts";
+import { onSoundThread } from "#files/sound-thread.ts";
 import { storage, type StoredPreset } from "#files/storage.ts";
 import { STARTERS } from "#presets/starters.ts";
 import { asText } from "#serum/cbor.ts";
@@ -15,7 +16,7 @@ import {
   readSerumHeader,
   type SerumFile,
 } from "#serum/container.ts";
-import { hasOnlyDefaultShapes, learnSettingNumbers } from "#serum/document.ts";
+import { learnSettingNumbers } from "#serum/document.ts";
 
 import type FilesService from "./files.ts";
 import type { PickedFile } from "./files.ts";
@@ -53,8 +54,6 @@ const OPEN_KEY = "web-synth:open";
 const PRESET_FILE = /\.serumpreset$/i;
 /** How many files are read at the same time */
 const AT_ONCE = 24;
-/** How long the page may wait for a check of the presets, in milliseconds */
-const SLICE = 8;
 /** How often the list shows what a long check found, in milliseconds */
 const SHOW_EVERY = 300;
 /** A longer one is not from Serum */
@@ -112,8 +111,6 @@ async function readEntry({ path, open }: DiskFile): Promise<DiskPreset> {
 
   return { entry, hash, open };
 }
-
-const pause = () => new Promise((resolve) => setTimeout(resolve));
 
 /** The presets in the user's folder, the ones that were added or saved here, and our own */
 export default class LibraryService extends Service {
@@ -274,7 +271,8 @@ export default class LibraryService extends Service {
 
   /**
    * Which waveforms a preset plays is in its contents, which the list does not read. So this only
-   * reads them while the user asks for it, in short turns, because there can be thousands.
+   * reads the user's own ones while the filter is on, and on the thread for sounds, because
+   * there can be thousands, and a wavetable inside of one takes long to read.
    */
   async #checkShapes() {
     const check = ++this.#check;
@@ -286,48 +284,41 @@ export default class LibraryService extends Service {
     }
 
     const presets = [
-      ...STARTERS.map((starter) => ({ id: starter.id, source: starter, read: starter.sketch })),
       ...this.stored.map((preset) => ({
         id: preset.id,
         source: preset,
-        read: () => readSerumFile(preset.bytes),
+        open: () => new Blob([preset.bytes]),
       })),
       ...this.onDisk.map((preset) => ({
         id: preset.entry.id,
         source: preset,
-        read: async () => readSerumFile(new Uint8Array(await (await preset.open()).arrayBuffer())),
+        open: preset.open,
       })),
     ];
     const show = () => {
-      this.withDefaultShapes = new Set(
-        presets.filter(({ source }) => this.#shapes.get(source)).map(({ id }) => id),
-      );
+      this.withDefaultShapes = new Set([
+        ...STARTERS.filter((starter) => starter.hasOnlyDefaultShapes).map(({ id }) => id),
+        ...presets.filter(({ source }) => this.#shapes.get(source)).map(({ id }) => id),
+      ]);
     };
+    const unknown = presets.filter(({ source }) => !this.#shapes.has(source));
 
-    this.isCheckingShapes = true;
+    show();
+    this.isCheckingShapes = unknown.length > 0;
 
-    let paused = performance.now();
-    let shown = paused;
+    let shown = performance.now();
 
-    for (const { source, read } of presets) {
-      if (this.#shapes.has(source)) continue;
-
+    // one after the other, so that a sound that the user opens only waits for one of them
+    for (const { source, open } of unknown) {
       let isDefault = false;
 
       try {
-        const file = read();
-
-        isDefault = hasOnlyDefaultShapes((file instanceof Promise ? await file : file).state);
+        isDefault = await onSoundThread("defaultShapes", { file: await open() });
       } catch {
         // opening it says what is wrong
       }
 
       this.#shapes.set(source, isDefault);
-
-      if (performance.now() - paused > SLICE) {
-        await pause();
-        paused = performance.now();
-      }
 
       if (this.isDestroying || check !== this.#check) return;
 
@@ -337,7 +328,7 @@ export default class LibraryService extends Service {
       }
     }
 
-    show();
+    if (unknown.length > 0) show();
     this.isCheckingShapes = false;
   }
 
