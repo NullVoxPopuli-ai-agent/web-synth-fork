@@ -213,20 +213,15 @@ export const CARDBOARD = drum("Cardboard Snare", real.CARDBOARD);
 export const SNAP = drum("Finger Snap", real.SNAP);
 export const CROWD = drum("Clapping Crowd", real.CROWD);
 export const ONE_CLAP = drum("Single Clap", real.ONE_CLAP);
-export const PRESS_ROLL = wave(
-  "Press Roll",
-  1.365,
-  (random) => {
-    const out = silence(1.6);
-    const tap = strike(real.STUDIO, random, { length: 0.5, tilt: 1 });
+export const BUZZ_STROKE = wave("Buzz Stroke", 0.5, (random) => {
+  const out = silence(0.5);
+  const tap = strike(real.STUDIO, random, { length: 0.4, tilt: 1 });
 
-    for (let at = 0; at < 1.36; at += random(0.024, 0.036))
-      add(out, tap, at, random(0.5, 1), random(0.94, 1.06));
+  for (let at = 0, level = 1; at < 0.24; at += random(0.018, 0.026), level *= 0.8)
+    add(out, tap, at, level, random(0.96, 1.04));
 
-    return out;
-  },
-  true,
-);
+  return out;
+});
 export const FLAM = wave("Flam", 0.5, (random) =>
   mix(
     0.5,
