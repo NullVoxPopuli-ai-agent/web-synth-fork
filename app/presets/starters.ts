@@ -62,6 +62,7 @@ import { SERVER_FARMS } from "./server-farm.ts";
 import { SHAPE_SOUNDS } from "./shape-sounds.ts";
 import { SHREDDED } from "./shredded.ts";
 import { SITARS } from "./sitar.ts";
+import { SLAP_HOUSE } from "./slap-house.ts";
 import { STRINGS } from "./strings.ts";
 import { MORE_SYNTHWAVE } from "./synthwave.ts";
 import { VOCAL_CHOPS } from "./vocal-chops.ts";
@@ -106,6 +107,7 @@ const FOLDERS: [folder: string, recipes: Recipe[]][] = [
   ["Whimsy", WHIMSY],
   ["Cyberpunk", [...CYBERPUNK, ...SERVER_FARMS]],
   ["Didgeridoo", DIDGERIDOO],
+  ["Slap house", SLAP_HOUSE],
   ["Synthwave", [...SYNTHWAVE, ...MORE_SYNTHWAVE, ...RETROWAVE]],
   ["Dreamwave", DREAMWAVE],
   ["VHS", VHS],
