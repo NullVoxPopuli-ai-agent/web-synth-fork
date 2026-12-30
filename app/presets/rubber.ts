@@ -247,7 +247,7 @@ export const rubber =
               "LFO 1": tick,
               "LFO 4": { ...tick, kParamSmooth: 2 },
             }
-          : {}),
+          : { "Oscillator 0": { kParamEnable: false } }),
         ...(second
           ? plain(1, second)
           : knocks > 0

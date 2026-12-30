@@ -57,7 +57,7 @@ export const SLAP_HOUSE: Recipe[] = [
     fx: [["FXChorus", { kParamWet: 40, kParamRate: 5.5, kParamDepth: 6 }]],
     tone: [1500, 6],
   }),
-  slap("Bungee Cord Instructor", ["Hold one key", "Kick and bass", "Minor", "Plucky"], 0.64, {
+  slap("Bungee Cord Instructor", ["Hold one key", "Kick and bass", "Minor", "Plucky"], 0.66, {
     ...BOTH,
     ...HITS,
     clap: 0.7,
@@ -85,7 +85,7 @@ export const SLAP_HOUSE: Recipe[] = [
     },
     second: { shape: SQUARE, octave: 2, volume: 1.1, more: { kParamPitch: 3 } },
   }),
-  slap("Weightlifter on a Trampoline", ["Hold one key", "Kick and bass", "Distorted"], 0.56, {
+  slap("Weightlifter on a Trampoline", ["Hold one key", "Kick and bass", "Distorted"], 0.55, {
     kick: 0.95,
     bass: 0.85,
     ...HITS,
@@ -100,7 +100,7 @@ export const SLAP_HOUSE: Recipe[] = [
       opens: 60,
     },
   }),
-  slap("Slingshot Basement", ["Hold one key", "Kick and bass", "Galloping", "Acid"], 0.63, {
+  slap("Slingshot Basement", ["Hold one key", "Kick and bass", "Galloping", "Acid"], 0.64, {
     ...BOTH,
     ...HITS,
     clap: 0.4,
@@ -209,7 +209,7 @@ export const SLAP_HOUSE: Recipe[] = [
     moves: [higher(lfo + 6, 2, 12)],
     tone: [2600, 3],
   }),
-  slap("Duck, Kick, Repeat", ["Bass", "Offbeat", "Add your own kick"], 0.68, {
+  slap("Duck, Kick, Repeat", ["Bass", "Offbeat", "Add your own kick"], 0.67, {
     bass: 0.8,
     knock: [0.96, 38.9, 49],
     click: 0.2,
@@ -244,7 +244,7 @@ export const SLAP_HOUSE: Recipe[] = [
     },
     moves: [higher(lfo + 1, 2, 19)],
   }),
-  slap("Everything Ducks for the Kick", ["Chords", "Pumping", "Wide", "Add your own kick"], 0.5, {
+  slap("Everything Ducks for the Kick", ["Chords", "Pumping", "Wide", "Add your own kick"], 0.53, {
     isPoly: true,
     layer: {
       octave: 0,
@@ -259,7 +259,7 @@ export const SLAP_HOUSE: Recipe[] = [
     fx: [CHORUS],
     release: 0.12,
   }),
-  slap("Inflatable Pool Organ", ["Chords", "Organ", "Pumping", "Warm"], 0.5, {
+  slap("Inflatable Pool Organ", ["Chords", "Organ", "Pumping", "Warm"], 0.53, {
     isPoly: true,
     layer: {
       shape: SINE,
@@ -280,7 +280,7 @@ export const SLAP_HOUSE: Recipe[] = [
     fx: [["FXChorus", { kParamWet: 45, kParamRate: 6, kParamDepth: 7 }]],
     tone: [1800, 7],
   }),
-  slap("Suspension Bridge at Rush Hour", ["Chords", "Strings", "Pumping", "Slow"], 0.48, {
+  slap("Suspension Bridge at Rush Hour", ["Chords", "Strings", "Pumping", "Slow"], 0.44, {
     isPoly: true,
     layer: {
       shape: SAW,
@@ -309,7 +309,7 @@ export const SLAP_HOUSE: Recipe[] = [
     fx: [DEEP_CHORUS, PHASER],
     release: 0.2,
   }),
-  slap("Sidechain Therapy", ["Chords", "Pumping", "Lo-fi", "Breathing"], 0.45, {
+  slap("Sidechain Therapy", ["Chords", "Pumping", "Lo-fi", "Breathing"], 0.5, {
     isPoly: true,
     layer: {
       shape: TRIANGLE,
@@ -353,7 +353,7 @@ export const SLAP_HOUSE: Recipe[] = [
     click: 0.35,
     drive: ["kSoftSat", 45, 70],
   }),
-  slap("Rubber Glove Snap", ["Bass", "Single hit", "Slap", "Snappy"], 0.59, {
+  slap("Rubber Glove Snap", ["Bass", "Single hit", "Slap", "Snappy"], 0.6, {
     isOnce: true,
     bass: 0.75,
     octave: 0.9,
